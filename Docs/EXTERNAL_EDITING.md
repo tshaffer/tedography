@@ -668,7 +668,7 @@ The exported TIFF does not preserve the Photoshop layer structure or the full Li
 ### 10.1 Verify that tedography recognizes the returned file
 
 1. Return to tedography.
-2. Open the Edit Queue.
+2. Open the Edit Queue. If it is already open, click the **Refresh** icon next to the close button.
 3. Locate the Returned Files section.
 4. Confirm that the finished TIFF is listed.
 5. Confirm that its status is Ready to import.

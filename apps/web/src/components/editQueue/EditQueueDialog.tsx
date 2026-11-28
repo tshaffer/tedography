@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, type CSSProperties, type ReactElement } from 'react';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import { EditType, EDIT_TYPE_LABELS, EDIT_TYPE_VALUES } from '@tedography/domain';
 import type {
   ExportItemResult,
@@ -16,6 +17,7 @@ interface EditQueueDialogProps {
   open: boolean;
   entries: EditQueueEntryWithFilename[];
   loading: boolean;
+  refreshing: boolean;
   error: string | null;
   exporting: boolean;
   importResults: ImportEditedResult[] | null;
@@ -33,6 +35,7 @@ interface EditQueueDialogProps {
   classifyCandidates: EditedFileCandidate[];
   classifyCommitting: boolean;
   onClose: () => void;
+  onRefresh: () => void;
   onRemove: (assetId: string) => void;
   onExport: (assetIds: string[]) => void;
   onImport: () => void;
@@ -345,6 +348,7 @@ export function EditQueueDialog({
   open,
   entries,
   loading,
+  refreshing,
   error,
   exporting,
   importResults,
@@ -361,6 +365,7 @@ export function EditQueueDialog({
   classifyCandidates,
   classifyCommitting,
   onClose,
+  onRefresh,
   onRemove,
   onExport,
   onImport,
@@ -432,6 +437,7 @@ export function EditQueueDialog({
   const allSelected = visibleEntries.length > 0 && visibleEntries.every((e) => selectedIds.has(e.assetId));
   const selectedCount = selectedIds.size;
   const selectedAssetIds = Array.from(selectedIds);
+  const refreshDisabled = refreshing || loading || exporting || importing;
 
   function toggleSelectAll(): void {
     setSelectedIds((prev) => {
@@ -515,7 +521,21 @@ export function EditQueueDialog({
               ? `Classify Edited Files (${classifyCandidates.length})`
               : `Edit Queue${entries.length > 0 ? ` (${entries.length})` : ''}`}
           </h2>
-          <button type="button" style={closeButtonStyle} onClick={onClose} aria-label="Close">×</button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {isClassifying ? null : (
+              <button
+                type="button"
+                style={{ ...closeButtonStyle, display: 'flex', ...(refreshDisabled ? { opacity: 0.4, cursor: 'default' } : {}) }}
+                onClick={onRefresh}
+                disabled={refreshDisabled}
+                title="Refresh — check the return folder again and reload the queue"
+                aria-label="Refresh"
+              >
+                <RefreshIcon sx={{ fontSize: 20 }} />
+              </button>
+            )}
+            <button type="button" style={closeButtonStyle} onClick={onClose} aria-label="Close">×</button>
+          </div>
         </div>
 
         <div style={bodyStyle}>

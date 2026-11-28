@@ -4499,6 +4499,7 @@ export default function App() {
   const [setLocationDialogOpen, setSetLocationDialogOpen] = useState(false);
   const [editQueueEntries, setEditQueueEntries] = useState<EditQueueEntryWithFilename[]>([]);
   const [editQueueLoading, setEditQueueLoading] = useState(false);
+  const [editQueueRefreshing, setEditQueueRefreshing] = useState(false);
   const [editQueueError, setEditQueueError] = useState<string | null>(null);
   const [addToEditQueueDialogOpen, setAddToEditQueueDialogOpen] = useState(false);
   // 'add' = bulk-add the current selection (toolbar); 'edit' = change the note &
@@ -6079,8 +6080,8 @@ export default function App() {
     }
   }
 
-  async function loadEditQueue(): Promise<void> {
-    setEditQueueLoading(true);
+  async function loadEditQueue({ showLoading = true } = {}): Promise<void> {
+    if (showLoading) setEditQueueLoading(true);
     setEditQueueError(null);
     try {
       const entries = await getEditQueue();
@@ -6113,6 +6114,14 @@ export default function App() {
     } catch {
       setEditQueueImportCandidateCount(0);
     }
+  }
+
+  // Picks up changes made outside Tedography (e.g. an edit just saved from
+  // Lightroom). The queue stays on screen so the scroll position is kept.
+  async function refreshEditQueueDialog(): Promise<void> {
+    setEditQueueRefreshing(true);
+    await Promise.all([loadEditFolderFiles(), refreshImportCandidateCount(), loadEditQueue({ showLoading: false })]);
+    setEditQueueRefreshing(false);
   }
 
   function rememberRecentKeywordIds(keywordIds: string[]): void {
@@ -15833,6 +15842,7 @@ export default function App() {
         open={editQueueDialogOpen}
         entries={editQueueEntries}
         loading={editQueueLoading}
+        refreshing={editQueueRefreshing}
         error={editQueueError}
         exporting={editQueueExporting}
         importResults={editQueueImportResults}
@@ -15852,6 +15862,7 @@ export default function App() {
           setEditQueueDialogOpen(false);
           handleCancelClassifyImport();
         }}
+        onRefresh={() => void refreshEditQueueDialog()}
         onRemove={(assetId) => void handleRemoveFromEditQueue(assetId)}
         onExport={(assetIds) => void handleExportEditQueue(assetIds)}
         onImport={() => void handleImportEditedFiles()}
