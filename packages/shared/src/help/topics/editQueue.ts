@@ -6,7 +6,9 @@ export const editQueue: HelpTopic = {
   category: 'Editing',
   order: 2,
   keywords: ['edit queue', 'export', 'manifest', 'edited', 'lightroom', 'photoshop', 'ai edit', 'edit history', 'find', 'search', 'lookup', 'archive', 're-edit', 'chain', 'round trip', 'orphaned'],
-  body: `The Edit Queue exports original photos to an external folder so you can edit them in any tool (Lightroom, Photoshop, an AI tool, etc.) and imports the results back into Tedography. An original can have any number of edited versions — several manual and several AI edits can coexist (the thumbnail badge only shows one indicator per method; use Search to see the actual count).
+  body: `For the Lightroom Classic and Photoshop workflow, step by step, see the **External Editing** help topics.
+
+The Edit Queue exports original photos to an external folder so you can edit them in any tool (Lightroom, Photoshop, an AI tool, etc.) and imports the results back into Tedography. An original can have any number of edited versions — several manual and several AI edits can coexist (the thumbnail badge only shows one indicator per method; use Search to see the actual count).
 
 **Setup:** add \`TEDOGRAPHY_EDIT_PATH=/absolute/path/to/edit/folder\` to \`apps/api/.env\` — this folder holds \`manifest.json\` and \`notes.txt\`. Optionally split the work into two more folders: \`TEDOGRAPHY_EDIT_EXPORT_PATH\` (where exported originals are copied — e.g. a Lightroom-watched "Active Edits" folder) and \`TEDOGRAPHY_EDIT_RETURN_PATH\` (where you drop finished edits for import — e.g. "Exported TIFFs"). Set both or neither; with neither, everything shares the edit folder as before. The two folders must be separate from each other and from your photo storage, or Tedography refuses to use them. Restart the API after changing \`.env\`.
 

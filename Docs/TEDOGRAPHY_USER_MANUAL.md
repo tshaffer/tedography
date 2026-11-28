@@ -883,6 +883,8 @@ Neither deletes the person or removes them from confirmed photos.
 
 ## 11. Editing Photos
 
+The Lightroom Classic and Photoshop workflow, from export to cleanup, is described in the [External Editing guide](EXTERNAL_EDITING.md). It also appears in the app's Help under **External Editing**.
+
 ### 11.1 Edit Queue
 
 The Edit Queue exports original photos to an external folder so you can edit them in any tool — a traditional editor (Lightroom, Photoshop, etc.) or an AI tool — then imports the results back into Tedography. Imported files inherit key metadata from their source. There's no limit on how many edited versions an original can have — for example, several manual edits and several AI edits can all coexist. Note that the thumbnail badge only shows one indicator per method (Manual / AI) regardless of how many versions of that method exist; to see the actual count, use Search or browse the album.

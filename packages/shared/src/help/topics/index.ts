@@ -11,6 +11,7 @@ import { location } from './location.js';
 import { searching } from './searching.js';
 import { photoAdjustments } from './photoAdjustments.js';
 import { editQueue } from './editQueue.js';
+import { externalEditingTopics } from './externalEditing.generated.js';
 import { sharingAndPrinting } from './sharingAndPrinting.js';
 import { people } from './people.js';
 import { peopleReviewAndMaintenance } from './peopleReviewAndMaintenance.js';
@@ -31,6 +32,7 @@ export const helpTopics: HelpTopic[] = [
   searching,
   photoAdjustments,
   editQueue,
+  ...externalEditingTopics,
   sharingAndPrinting,
   people,
   peopleReviewAndMaintenance,
@@ -45,6 +47,7 @@ export const helpCategoryOrder: string[] = [
   'Organizing',
   'Search',
   'Editing',
+  'External Editing',
   'Sharing',
   'People',
   'Admin',

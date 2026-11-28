@@ -150,6 +150,10 @@ Hierarchical Groups + Albums. Assets belong **only to leaf albums** — parent n
 
 **Sidebar album-row data comes from dedicated server aggregates, not the loaded asset list.** The browser's `assets` array is scoped to whatever's currently checked/viewed (`AssetsBootstrapScope`), not the full library — deriving per-album stats from it left every album outside that scope with no data. Both the date-range caption and the leaf-album count badge instead call a one-shot aggregate at startup: `getAlbumCaptureDateRanges()` / `GET /api/album-tree/capture-date-ranges` and `getAlbumAssetCounts()` / `GET /api/album-tree/asset-counts` (both in `assetRepository.ts`, `$unwind albumIds` + `$group`). The count badge shows this real count unconditionally, but colors it amber vs. green using the *separate*, still-scoped `loadedAssetsScope`/`assetsScopeLoadStatus` state — amber means the count is accurate but that album's actual photos aren't loaded into the browser yet, green means they are. Neither aggregate refreshes automatically after imports/moves; both are startup-only snapshots.
 
+### External Editing (Lightroom Classic / Photoshop)
+
+`Docs/EXTERNAL_EDITING.md` is the single source for the user's editing workflow (folders, Lightroom and Photoshop steps, export preset, returning and revising edits, cleanup). Read it before answering questions or changing Edit Queue behavior, and update it when that behavior changes. The in-app **External Editing** help topics are generated from it by `packages/shared/scripts/generate-external-editing-help.mjs` (run by the shared package's build; its typecheck fails if the output is stale). Every `## N.` section must be assigned to a topic in that script.
+
 ### Smart Albums
 
 Saved filter presets that combine: keyword, photo state, year group, and/or a location substring match (`filterSpec.locationQuery`, matched against city/state/country/locationLabel). Listed in the sidebar for quick access.

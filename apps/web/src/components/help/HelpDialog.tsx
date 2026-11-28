@@ -214,6 +214,9 @@ const markdownComponents = {
   code: (props: HTMLAttributes<HTMLElement>) => (
     <code style={{ backgroundColor: '#f0f0f0', borderRadius: '4px', padding: '1px 5px', fontSize: '12px' }} {...props} />
   ),
+  pre: (props: HTMLAttributes<HTMLPreElement>) => (
+    <pre style={{ backgroundColor: '#f0f0f0', borderRadius: '6px', padding: '8px 10px', overflowX: 'auto', lineHeight: 1.5 }} {...props} />
+  ),
   table: (props: TableHTMLAttributes<HTMLTableElement>) => (
     <table style={{ borderCollapse: 'collapse', fontSize: '12px', margin: '8px 0', width: '100%' }} {...props} />
   ),

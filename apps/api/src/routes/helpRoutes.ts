@@ -2,6 +2,7 @@ import { Router, type Router as RouterType } from 'express';
 import type Anthropic from '@anthropic-ai/sdk';
 import { log } from '../logger.js';
 import { getClaudeClient } from '../ai/claudeClient.js';
+import { config } from '../config.js';
 import { helpTopics } from '@tedography/shared';
 
 export const helpRoutes: RouterType = Router();
@@ -19,7 +20,7 @@ interface HelpConversationTurn {
 
 const systemInstructions = `You are the in-app Help assistant for Tedography, a personal photo archive and curation application.
 
-Your job is to answer the user's question using ONLY the help documentation provided below, by calling the provide_answer tool.
+Your job is to answer the user's question using ONLY the help documentation and installation details provided below, by calling the provide_answer tool.
 
 ## Rules
 - Base your answer strictly on the provided documentation. Do not invent features, menu items, or behavior that isn't described.
@@ -32,6 +33,21 @@ function buildContextBlock(): string {
   return helpTopics
     .map((topic) => `### [${topic.slug}] ${topic.title}\n\n${topic.body}`)
     .join('\n\n---\n\n');
+}
+
+// The documentation names folders as they were when it was written; this reports
+// what this installation is actually configured to use.
+function buildConfigurationBlock(): string {
+  if (!config.editPath) {
+    return '## This installation\n\nNo Edit Queue folder is configured (TEDOGRAPHY_EDIT_PATH is not set).';
+  }
+  return `## This installation
+
+These are the Edit Queue folders currently configured. If the documentation shows a different path for one of them, give the configured path.
+
+- Edit folder (manifest.json and notes.txt): ${config.editPath}
+- Export folder, where originals are exported to ("Active Edits"): ${config.editExportPath ?? config.editPath}
+- Return folder, where finished edits are imported from ("Exported TIFFs"): ${config.editReturnPath ?? config.editPath}`;
 }
 
 function buildHistoryMessages(history: HelpConversationTurn[]): Anthropic.MessageParam[] {
@@ -79,6 +95,7 @@ helpRoutes.post('/ask', async (req, res) => {
           text: buildContextBlock(),
           cache_control: { type: 'ephemeral' },
         },
+        { type: 'text', text: buildConfigurationBlock() },
       ],
       tools: [
         {

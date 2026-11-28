@@ -16,8 +16,8 @@
     "@tedography/domain": "workspace:*"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "node scripts/generate-external-editing-help.mjs && tsc -p tsconfig.json",
+    "typecheck": "node scripts/generate-external-editing-help.mjs --check && tsc -p tsconfig.json --noEmit",
     "clean": "rimraf dist"
   },
   "devDependencies": {
