@@ -88,7 +88,7 @@ This is a temporary transfer folder, not an archive.
 
 Finished images should not normally be added to the Lightroom catalog from this folder.
 
-After successful import into tedography, the returned file should no longer remain in Exported TIFFs.
+After successful import into tedography, the finished file should no longer remain in Exported TIFFs.
 
 ### 2.4 Pending Deletion
 
@@ -208,7 +208,7 @@ The source photo in the tedography library remains unchanged.
 
 The exported working copy retains the original image format and image contents. A new export is given a filename that differs from the library filename, as described in Section 4.3.
 
-Tedography updates manifest.json with the information required to associate the returned edit with the original photo.
+Tedography updates manifest.json with the information required to associate the finished edit with the original photo.
 
 ### 4.3 Unique working filenames
 
@@ -665,15 +665,15 @@ The exported TIFF does not preserve the Photoshop layer structure or the full Li
 
 ## 10. Import the finished image into tedography
 
-### 10.1 Verify that tedography recognizes the returned file
+### 10.1 Verify that tedography recognizes the finished file
 
 1. Return to tedography.
 2. Open the Edit Queue. If it is already open, click the **Refresh** icon next to the close button.
-3. Locate the Returned Files section.
+3. Locate the **Waiting to Import** section.
 4. Confirm that the finished TIFF is listed.
 5. Confirm that its status is Ready to import.
 
-The Import Edited Files button should indicate that a returned file is available for import.
+The Import Edited Files button should indicate that a finished file is available for import.
 
 ### 10.2 Import the finished image
 
@@ -722,15 +722,15 @@ The result should associate the following:
 
 The editing date, edit method and appropriate album or folder should also be present.
 
-### 10.5 Verify the return folder
+### 10.5 Verify the Exported TIFFs folder
 
 Check Exported TIFFs in Finder.
 
 The successfully imported TIFF should no longer remain in this folder.
 
-If other unimported returned files exist, retain them until their corresponding imports have been completed.
+If other files are still waiting to be imported, retain them until their corresponding imports have been completed.
 
-Do not use Clear Returned Files merely as a routine step after every import. It can remove files that have not yet been imported.
+Do not use **Delete Waiting Edits** merely as a routine step after every import. It can remove files that have not yet been imported.
 
 ---
 
@@ -1036,7 +1036,7 @@ The finished TIFF in tedography or Exported TIFFs is normally a rendered image w
 
 When opening the layered working TIFF from Lightroom, use Edit Original rather than Edit a Copy with Lightroom Adjustments.
 
-### 15.5 Tedography does not recognize the returned TIFF
+### 15.5 Tedography does not recognize the finished TIFF
 
 Verify that:
 
@@ -1295,11 +1295,11 @@ The code distinguishes photos that could otherwise have conflicting working file
 
 ### Can tedography recognize Photoshop's `-Edit` suffix?
 
-Yes. The combined Lightroom and Photoshop workflow has been successfully tested with a returned filename ending in `-Edit_edited.tif`.
+Yes. The combined Lightroom and Photoshop workflow has been successfully tested with a finished filename ending in `-Edit_edited.tif`.
 
 ### Can I edit several photos at once?
 
-Yes. Export multiple photos from the Edit Queue, import the desired working files into Lightroom and edit them individually or as a batch. Verify the returned files and their associations before importing them.
+Yes. Export multiple photos from the Edit Queue, import the desired working files into Lightroom and edit them individually or as a batch. Verify the finished files and their associations before importing them.
 
 ### What should I do if I find old files that are not in Lightroom?
 

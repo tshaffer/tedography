@@ -47,7 +47,7 @@ These are the Edit Queue folders currently configured. If the documentation show
 
 - Edit folder (manifest.json and notes.txt): ${config.editPath}
 - Export folder, where originals are exported to ("Active Edits"): ${config.editExportPath ?? config.editPath}
-- Return folder, where finished edits are imported from ("Exported TIFFs"): ${config.editReturnPath ?? config.editPath}`;
+- Finished-edits folder, where edits are imported from ("Exported TIFFs"): ${config.editReturnPath ?? config.editPath}`;
 }
 
 function buildHistoryMessages(history: HelpConversationTurn[]): Anthropic.MessageParam[] {

@@ -49,7 +49,7 @@ const topics = [
     slug: 'returning-edits',
     title: 'How do I return an edited photo to Tedography?',
     sections: [10],
-    keywords: ['import edited files', 'returned files', 'ready to import', 'classify', 'manual', 'ai', 'verify', 'edit history', 'reimport'],
+    keywords: ['import edited files', 'waiting to import', 'ready to import', 'classify', 'manual', 'ai', 'verify', 'edit history', 'reimport'],
   },
   {
     slug: 'finishing-editing-projects',

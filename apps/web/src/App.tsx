@@ -8823,7 +8823,7 @@ export default function App() {
     setEditQueueClearFolderError(null);
     try {
       const result = await clearEditFolder(filenames);
-      setEditQueueClearFolderNotice(`Deleted ${result.deletedCount} returned file${result.deletedCount !== 1 ? 's' : ''}`);
+      setEditQueueClearFolderNotice(`Deleted ${result.deletedCount} waiting edit${result.deletedCount !== 1 ? 's' : ''}`);
       await loadEditFolderFiles();
       await refreshImportCandidateCount();
       await loadEditQueue();

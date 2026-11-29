@@ -341,7 +341,7 @@ const RETURN_STATUS_TITLES: Record<EditFolderFile['importStatus'], string> = {
   ready: 'Matches exactly one exported photo; Import Edited Files will import it.',
   ambiguous: 'Could belong to more than one exported photo, so it will not be imported automatically.',
   unmatched: 'Looks like a finished edit but matches no photo in manifest.json.',
-  other: 'Not named like a finished edit (no _edited); ignored by Import and Clear Returned Files.',
+  other: 'Not named like a finished edit (no _edited); ignored by Import and Delete Waiting Edits.',
 };
 
 export function EditQueueDialog({
@@ -438,6 +438,9 @@ export function EditQueueDialog({
   const selectedCount = selectedIds.size;
   const selectedAssetIds = Array.from(selectedIds);
   const refreshDisabled = refreshing || loading || exporting || importing;
+  // The folder finished edits are imported from, called by its real name.
+  const finishedFolderName = editFolderInfo?.folders.returnPath.split('/').filter(Boolean).pop();
+  const finishedFolder = finishedFolderName ? `${finishedFolderName} folder` : 'finished-edits folder';
 
   function toggleSelectAll(): void {
     setSelectedIds((prev) => {
@@ -528,7 +531,7 @@ export function EditQueueDialog({
                 style={{ ...closeButtonStyle, display: 'flex', ...(refreshDisabled ? { opacity: 0.4, cursor: 'default' } : {}) }}
                 onClick={onRefresh}
                 disabled={refreshDisabled}
-                title="Refresh — check the return folder again and reload the queue"
+                title={`Refresh — check the ${finishedFolder} again and reload the queue`}
                 aria-label="Refresh"
               >
                 <RefreshIcon sx={{ fontSize: 20 }} />
@@ -720,7 +723,7 @@ export function EditQueueDialog({
 
                     {hasAmbiguousEdit ? (
                       <span style={{ color: '#b45309', fontSize: '10px' }}>
-                        Ambiguous returned file{entry.ambiguousEditFilenames.length !== 1 ? 's' : ''} (could belong to more than one photo; not imported): {entry.ambiguousEditFilenames.join(', ')}
+                        Ambiguous file{entry.ambiguousEditFilenames.length !== 1 ? 's' : ''} waiting to import (could belong to more than one photo; not imported): {entry.ambiguousEditFilenames.join(', ')}
                       </span>
                     ) : null}
 
@@ -793,7 +796,7 @@ export function EditQueueDialog({
               style={importing || importCandidateCount === 0 ? disabledButtonStyle : actionButtonStyle}
               onClick={onImport}
               disabled={importing || importCandidateCount === 0}
-              title={importCandidateCount === 0 ? 'No matching _edited files found in the return folder' : 'Scan the return folder for _edited files and import them'}
+              title={importCandidateCount === 0 ? `No matching _edited files found in the ${finishedFolder}` : `Scan the ${finishedFolder} for _edited files and import them`}
             >
               {importing
                 ? 'Importing…'
@@ -833,7 +836,7 @@ export function EditQueueDialog({
               <span style={{ fontWeight: 600 }}>Folders</span>
               {editFolderInfo.folders.legacy ? (
                 <span title={editFolderInfo.folders.editPath}>
-                  Single folder (legacy layout): <code>{editFolderInfo.folders.editPath}</code> — exports, returned edits and manifest all share it.
+                  Single folder (legacy layout): <code>{editFolderInfo.folders.editPath}</code> — exports, finished edits and manifest all share it.
                 </span>
               ) : (
                 <>
@@ -856,17 +859,17 @@ export function EditQueueDialog({
             </div>
           ) : null}
 
-          {/* Returned files — the only files Tedography offers to delete */}
+          {/* Waiting to import — the only files Tedography offers to delete */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
             <span style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280' }}>
-              Returned Files{editFolderFilesLoading ? '' : ` (${editFolderFiles.length})`}
+              Waiting to Import{editFolderFilesLoading ? '' : ` (${editFolderFiles.length})`}
             </span>
             {editFolderFilesLoading ? (
               <span style={{ fontSize: '11px', color: '#9ca3af' }}>Loading…</span>
             ) : editFolderFilesError ? (
               <span style={{ fontSize: '11px', color: '#b00020' }}>{editFolderFilesError}</span>
             ) : editFolderFiles.length === 0 ? (
-              <span style={{ fontSize: '11px', color: '#9ca3af', fontStyle: 'italic' }}>No files waiting in the return folder.</span>
+              <span style={{ fontSize: '11px', color: '#9ca3af', fontStyle: 'italic' }}>Nothing waiting in the {finishedFolder}.</span>
             ) : (
               <div style={editFolderFileListStyle}>
                 {editFolderFiles.map((file) => (
@@ -888,11 +891,11 @@ export function EditQueueDialog({
                       type="button"
                       style={iconButtonStyle}
                       onClick={() => {
-                        if (window.confirm(`Delete "${file.filename}" from the return folder? This cannot be undone.`)) {
+                        if (window.confirm(`Delete "${file.filename}" from the ${finishedFolder}? This cannot be undone.`)) {
                           onDeleteEditFolderFile(file.filename);
                         }
                       }}
-                      title="Delete this file from the return folder"
+                      title={`Delete this file from the ${finishedFolder}`}
                     >
                       ×
                     </button>
@@ -911,12 +914,12 @@ export function EditQueueDialog({
             ) : null}
           </div>
 
-          {/* Clear returned files — lists exactly what will be deleted */}
+          {/* Delete waiting edits — lists exactly what will be deleted */}
           <div style={{ ...footerButtonRowStyle, flexWrap: 'wrap' }}>
             {confirmClearFolder ? (
               <>
                 <span style={{ fontSize: '12px', color: '#374151', flexBasis: '100%' }}>
-                  Delete these {clearableFilenames.length} returned file{clearableFilenames.length !== 1 ? 's' : ''}? Nothing else is touched.
+                  Delete these {clearableFilenames.length} waiting edit{clearableFilenames.length !== 1 ? 's' : ''}? Nothing else is touched.
                   <span style={{ display: 'block', fontFamily: 'monospace', fontSize: '11px', color: '#6b7280' }}>
                     {clearableFilenames.join(', ')}
                   </span>
@@ -938,9 +941,9 @@ export function EditQueueDialog({
                 style={clearableFilenames.length === 0 ? disabledButtonStyle : dangerButtonStyle}
                 onClick={() => setConfirmClearFolder(true)}
                 disabled={clearableFilenames.length === 0}
-                title="Delete the finished-edit (_edited) files waiting in the return folder. Never touches the export folder, manifest.json or notes.txt."
+                title={`Delete the finished-edit (_edited) files waiting in the ${finishedFolder}. Never touches the export folder, manifest.json or notes.txt.`}
               >
-                Clear Returned Files{clearableFilenames.length > 0 ? ` (${clearableFilenames.length})` : ''}
+                Delete Waiting Edits{clearableFilenames.length > 0 ? ` (${clearableFilenames.length})` : ''}
               </button>
             )}
           </div>
@@ -949,7 +952,7 @@ export function EditQueueDialog({
           {importResults && !importError ? (
             <div style={{ fontSize: '12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {importedCount === 0 && importErrorCount === 0 ? (
-                <span style={{ color: '#6b7280' }}>No matching _edited files found in the return folder.</span>
+                <span style={{ color: '#6b7280' }}>No matching _edited files found in the {finishedFolder}.</span>
               ) : null}
               {importedResults.length > 0 ? (
                 <div>

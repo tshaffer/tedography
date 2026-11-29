@@ -392,8 +392,8 @@ editQueueRoutes.delete('/edit-folder', requireFeature('maintenance'), async (req
     log.info(`Cleared ${deleted.length} returned edit file(s) from ${folders.returnPath}`);
     res.json({ ok: true, deletedCount: deleted.length, deleted });
   } catch (error) {
-    log.error('Failed to clear returned files', error);
-    res.status(500).json({ error: 'Failed to clear returned files' });
+    log.error('Failed to delete waiting edits', error);
+    res.status(500).json({ error: 'Failed to delete the waiting edits' });
   }
 });
 
@@ -608,7 +608,7 @@ editQueueRoutes.get('/import/scan', requireFeature('maintenance'), async (_req, 
     });
   } catch (error) {
     log.error('Failed to scan return folder', error);
-    res.status(500).json({ error: 'Failed to scan the return folder' });
+    res.status(500).json({ error: `Failed to scan the ${path.basename(folders.returnPath)} folder` });
   }
 });
 
@@ -668,7 +668,7 @@ editQueueRoutes.post('/import', requireFeature('maintenance'), async (req, res) 
         filename: editedFilename,
         status: 'skipped',
         message: ambiguousFilenames.has(editedFilename)
-          ? 'Ambiguous: more than one exported photo could be the source. Left in the return folder untouched.'
+          ? `Ambiguous: more than one exported photo could be the source. Left in the ${path.basename(folders.returnPath)} folder untouched.`
           : 'No matching manifest entry for source basename',
       });
       continue;
@@ -880,7 +880,7 @@ editQueueRoutes.post('/import', requireFeature('maintenance'), async (req, res) 
         destPath: sourceFileDir,
         ...(placement.returnFileRemoved
           ? {}
-          : { message: 'Imported, but the file could not be deleted from the return folder; remove it manually.' }),
+          : { message: `Imported, but the file could not be deleted from the ${path.basename(folders.returnPath)} folder; remove it manually.` }),
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);

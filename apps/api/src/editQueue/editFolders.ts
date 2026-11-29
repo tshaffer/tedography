@@ -81,7 +81,7 @@ export async function resolveEditFolders(input: EditFolderInput): Promise<EditFo
   const named: Array<[string, string]> = [
     ['TEDOGRAPHY_EDIT_PATH', editPath],
     ['The Edit export folder', exportPath],
-    ['The Edit return folder', returnPath],
+    ['The finished-edits folder', returnPath],
   ];
   for (const [label, folder] of named) {
     for (const protectedPath of protectedPaths) {
@@ -105,12 +105,12 @@ export async function resolveEditFolders(input: EditFolderInput): Promise<EditFo
     if (isSameOrInside(exportPath, returnPath) || isSameOrInside(returnPath, exportPath)) {
       return {
         ok: false,
-        error: `The export folder (${exportPath}) and the return folder (${returnPath}) must be separate folders, neither inside the other.`,
+        error: `The export folder (${exportPath}) and the finished-edits folder (${returnPath}) must be separate folders, neither inside the other.`,
       };
     }
     for (const [label, folder] of [
       ['export', exportPath],
-      ['return', returnPath],
+      ['finished-edits', returnPath],
     ] as const) {
       if (isSameOrInside(editPath, folder)) {
         return {
