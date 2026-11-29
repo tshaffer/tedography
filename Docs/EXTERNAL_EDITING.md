@@ -708,6 +708,8 @@ The expected behavior is for tedography to generate the appropriate display imag
 1. Open the Edit Queue menu in the toolbar and choose **Find in Queue & History…**.
 2. Search for the original basename, working filename or edited filename.
 
+**View Edit History**, in the same menu, shows the same details for each recently processed file.
+
 For example, search for:
 
 `IMG_5458`

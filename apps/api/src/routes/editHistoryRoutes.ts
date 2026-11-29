@@ -16,7 +16,10 @@ import {
   incrementArchiveItemCount,
   deleteArchive,
 } from '../repositories/editHistoryArchiveRepository.js';
-import { findById } from '../repositories/assetRepository.js';
+import { findByIds } from '../repositories/assetRepository.js';
+import { getQueueEntries } from '../repositories/editQueueRepository.js';
+import { listExportNames } from '../repositories/editExportNameRepository.js';
+import { addHistoryDetails } from '../editLookup/historyDetails.js';
 import { listAlbumTreeNodes } from '../repositories/albumTreeRepository.js';
 import type { EditHistoryEntry } from '@tedography/domain';
 
@@ -37,18 +40,19 @@ function buildAlbumPath(albumId: string, nodesById: AlbumNodeMap): string | null
 }
 
 async function enrichEntries(entries: EditHistoryEntry[], nodesById: AlbumNodeMap) {
-  return Promise.all(
-    entries.map(async (entry) => {
-      const navigateAssetId =
-        entry.status === 'succeeded' && entry.editedAssetId
-          ? entry.editedAssetId
-          : entry.sourceAssetId;
-      const asset = navigateAssetId ? await findById(navigateAssetId) : null;
-      const albumId = (asset?.albumIds ?? [])[0] ?? null;
-      const albumPath = albumId ? buildAlbumPath(albumId, nodesById) : null;
-      return { ...entry, navigateAssetId, albumId, albumPath };
-    })
-  );
+  const assetIds = entries.flatMap((e) => [e.sourceAssetId, ...(e.editedAssetId ? [e.editedAssetId] : [])]);
+  const [assets, queueEntries, exportNames] = await Promise.all([
+    findByIds([...new Set(assetIds)]),
+    getQueueEntries(),
+    listExportNames(),
+  ]);
+  return addHistoryDetails({
+    entries,
+    assets,
+    queueEntries,
+    workingNamesByAssetId: new Map(exportNames.map((r) => [r.assetId, r.exportedFilename])),
+    albumPathOf: (albumId) => buildAlbumPath(albumId, nodesById),
+  });
 }
 
 export const editHistoryRoutes: RouterType = Router();

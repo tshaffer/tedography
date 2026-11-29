@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, type CSSProperties, type ReactElement } from 'react';
 import type { EditHistoryArchive } from '@tedography/domain';
 import type { EditHistoryEntryWithNavigation } from '../../api/editHistoryApi.js';
+import { EditHistoryEntryInfo, editMethodLabel } from './EditHistoryEntryInfo';
 
 interface EditHistoryDialogProps {
   open: boolean;
@@ -325,9 +326,7 @@ export function EditHistoryDialog({
                         ✎
                       </button>
                     </div>
-                    {entry.albumPath ? (
-                      <span style={{ color: '#6b7280', fontSize: '10px' }}>{entry.albumPath}</span>
-                    ) : null}
+                    <EditHistoryEntryInfo entry={entry} />
                     {editingNoteId === entry.id ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '2px' }}>
                         <textarea
@@ -353,18 +352,20 @@ export function EditHistoryDialog({
                         </div>
                       </div>
                     ) : entry.note ? (
-                      <span style={{ color: '#6b7280', fontStyle: 'italic', fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={entry.note}>
+                      <span style={{ color: '#6b7280', fontStyle: 'italic', fontSize: '11px', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
                         {entry.note}
                       </span>
                     ) : (
                       <span style={{ color: '#d1d5db', fontStyle: 'italic', fontSize: '11px' }}>no note</span>
                     )}
                     {entry.errorMessage ? (
-                      <span style={{ color: '#b00020', fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={entry.errorMessage}>
+                      <span style={{ color: '#b00020', fontSize: '11px', overflowWrap: 'anywhere' }}>
                         {entry.errorMessage}
                       </span>
                     ) : null}
-                    <span style={{ color: '#9ca3af', fontSize: '10px' }}>{formatDate(entry.processedAt)}</span>
+                    <span style={{ color: '#9ca3af', fontSize: '10px' }}>
+                      {[formatDate(entry.processedAt), editMethodLabel(entry)].filter(Boolean).join(' · ')}
+                    </span>
                   </div>
                 </div>
               ))}

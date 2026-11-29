@@ -957,7 +957,7 @@ The dialog lists the folders in use, and a **Waiting to Import** list of everyth
 
 Every file processed by Import (succeeded or failed) is recorded in **Edit History**. Open it from **Edit Queue → View Edit History**.
 
-The Edit History dialog shows each entry with its source filename, edited filename, import status, and a Note field. You can **edit the Note** on any entry (click the ✎ button) to record what you actually did during editing. Notes are saved to the database immediately.
+The Edit History dialog shows each entry with its source filename, edited filename, import status, date, edit method (manual or AI), working filename, folder, album, and a Note field. It also shows when the source photo is in the Edit Queue again, or is no longer in the library. Archive views show the same details. You can **edit the Note** on any entry (click the ✎ button) to record what you actually did during editing. Notes are saved to the database immediately.
 
 **Edit History Archives** let you move completed entries out of the active list into named, read-only archives. From the Edit History dialog:
 - Select one or more entries and click **Archive Selected** to move them into a new or existing archive.

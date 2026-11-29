@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactElement } from 'react';
 import type { EditHistoryEntryWithNavigation } from '../../api/editHistoryApi.js';
+import { EditHistoryEntryInfo, editMethodLabel } from './EditHistoryEntryInfo';
 
 interface EditHistoryArchiveViewDialogProps {
   open: boolean;
@@ -124,20 +125,20 @@ export function EditHistoryArchiveViewDialog({
                       </span>
                     ) : null}
                   </div>
-                  {entry.albumPath ? (
-                    <span style={{ color: '#6b7280', fontSize: '10px' }}>{entry.albumPath}</span>
-                  ) : null}
+                  <EditHistoryEntryInfo entry={entry} />
                   {entry.note ? (
-                    <span style={{ color: '#6b7280', fontStyle: 'italic', fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={entry.note}>
+                    <span style={{ color: '#6b7280', fontStyle: 'italic', fontSize: '11px', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
                       {entry.note}
                     </span>
                   ) : null}
                   {entry.errorMessage ? (
-                    <span style={{ color: '#b00020', fontSize: '11px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={entry.errorMessage}>
+                    <span style={{ color: '#b00020', fontSize: '11px', overflowWrap: 'anywhere' }}>
                       {entry.errorMessage}
                     </span>
                   ) : null}
-                  <span style={{ color: '#9ca3af', fontSize: '10px' }}>{formatDate(entry.processedAt)}</span>
+                  <span style={{ color: '#9ca3af', fontSize: '10px' }}>
+                    {[formatDate(entry.processedAt), editMethodLabel(entry)].filter(Boolean).join(' · ')}
+                  </span>
                 </div>
               </div>
             ))

@@ -26,6 +26,7 @@ import {
 } from '../repositories/editQueueRepository.js';
 import { createEditHistoryEntry, getAllHistoryEntries } from '../repositories/editHistoryRepository.js';
 import { buildEditLookupResponse, type EditLookupAssetInfo } from '../editLookup/editLookup.js';
+import { originalFolderOf } from '../editLookup/historyDetails.js';
 import { buildDisplayFilePlan } from '../import/displayFilePlanning.js';
 import { convertToDisplayJpeg } from '../import/displayJpegConversion.js';
 import { extractImportMetadata } from '../import/exifMetadata.js';
@@ -237,12 +238,10 @@ editQueueRoutes.get('/lookup', async (req, res) => {
     const assets = await findByIds(assetIds);
     const assetsById = new Map<string, EditLookupAssetInfo>();
     for (const asset of assets) {
-      const archivePath = asset.originalArchivePath ?? asset.archivePath ?? '';
-      const folder = path.posix.dirname(archivePath.replace(/\\/g, '/'));
       const albumId = asset.albumIds?.[0] ?? null;
       assetsById.set(asset.id, {
         filename: asset.filename,
-        folder: folder === '.' ? '' : folder,
+        folder: originalFolderOf(asset),
         albumId,
         albumPath: albumId ? buildAlbumPath(albumId, nodesById) : null
       });

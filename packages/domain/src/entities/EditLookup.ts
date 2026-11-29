@@ -46,3 +46,19 @@ export interface EditLookupResponse {
   totalMatches: number;
   truncated: boolean;
 }
+
+// What the Edit History views show about an entry beyond what is stored in it —
+// the same details Find in Queue & History shows.
+export interface EditHistoryEntryDetails {
+  // The photo to show when the entry is clicked: the imported edit if there is one.
+  navigateAssetId: string | null;
+  albumId: string | null;
+  albumPath: string | null;
+  // Folder of the source photo's original file inside its storage root.
+  folder: string | null;
+  workingFilename: string | null;
+  // False when the source photo no longer exists.
+  sourceAssetExists: boolean;
+  // Set when the source photo is in the Edit Queue now.
+  queue: EditLookupQueueInfo | null;
+}

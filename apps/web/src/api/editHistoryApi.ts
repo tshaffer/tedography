@@ -1,10 +1,6 @@
-import type { EditHistoryEntry, EditHistoryArchive } from '@tedography/domain';
+import type { EditHistoryEntry, EditHistoryEntryDetails, EditHistoryArchive } from '@tedography/domain';
 
-export interface EditHistoryEntryWithNavigation extends EditHistoryEntry {
-  navigateAssetId: string | null;
-  albumId: string | null;
-  albumPath: string | null;
-}
+export interface EditHistoryEntryWithNavigation extends EditHistoryEntry, EditHistoryEntryDetails {}
 
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, { cache: 'no-store', ...options });
