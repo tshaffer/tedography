@@ -75,6 +75,10 @@ Tedography is a personal photo archive and curation system. The primary workflow
 
 ---
 
+**Using Help.** The toolbar **?** icon opens Help in a floating window that you can leave open while you work. Drag its title bar to move it and its bottom-right corner to resize it; the browser remembers both. It stays on top of dialogs such as the Edit Queue, so open Help first, then the dialog. Keys pressed while working in Help don't act on your photos; click back in the app to use keyboard shortcuts again. Close it with **Close** or **Escape**.
+
+---
+
 ## 1. Importing Photos
 
 Photos enter Tedography through the Import dialog. Click the **Import** button (cloud-download icon) in the toolbar to open it.

@@ -1,7 +1,10 @@
 import {
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
   type HTMLAttributes,
   type LiHTMLAttributes,
   type TableHTMLAttributes,
@@ -12,34 +15,48 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { helpTopics, helpCategoryOrder, type HelpTopic } from '@tedography/shared';
 import { askHelpQuestion, type HelpAskCitation } from '../../api/helpApi';
+import { useFloatingWindow } from './useFloatingWindow';
 
-const overlayStyle: CSSProperties = {
+const windowStorageKey = 'tedography.helpWindow';
+
+// A floating window with no backdrop, so the app stays usable behind it. It sits
+// above the app's dialogs so it can be read while using them.
+const windowStyle: CSSProperties = {
   position: 'fixed',
-  inset: 0,
-  backgroundColor: 'rgba(0, 0, 0, 0.55)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '20px',
-  zIndex: 1200,
-};
-
-const dialogStyle: CSSProperties = {
+  zIndex: 2050,
   backgroundColor: '#fff',
+  border: '1px solid #c8c8c8',
   borderRadius: '12px',
-  width: 'min(1100px, 96vw)',
-  height: 'min(88vh, 760px)',
+  boxShadow: '0 16px 40px rgba(15, 23, 42, 0.28)',
+  boxSizing: 'border-box',
   display: 'flex',
   flexDirection: 'column',
   overflow: 'hidden',
-  padding: '16px',
+  padding: '12px 14px 16px',
+  outline: 'none',
 };
 
 const headerStyle: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
-  marginBottom: '12px',
+  marginBottom: '10px',
+  cursor: 'move',
+  userSelect: 'none',
+  // Lets a finger drag the window instead of scrolling the page.
+  touchAction: 'none',
+};
+
+const resizeHandleStyle: CSSProperties = {
+  position: 'absolute',
+  right: 0,
+  bottom: 0,
+  width: '20px',
+  height: '20px',
+  cursor: 'nwse-resize',
+  touchAction: 'none',
+  background:
+    'linear-gradient(135deg, transparent 50%, #b5b5b5 50%, #b5b5b5 56%, transparent 56%, transparent 68%, #b5b5b5 68%, #b5b5b5 74%, transparent 74%)',
 };
 
 const closeButtonStyle: CSSProperties = {
@@ -60,7 +77,7 @@ const bodyStyle: CSSProperties = {
 };
 
 const sidebarStyle: CSSProperties = {
-  width: '230px',
+  width: 'min(210px, 36%)',
   flexShrink: 0,
   display: 'flex',
   flexDirection: 'column',
@@ -68,6 +85,7 @@ const sidebarStyle: CSSProperties = {
 };
 
 const searchInputStyle: CSSProperties = {
+  minWidth: 0,
   border: '1px solid #c8c8c8',
   borderRadius: '6px',
   padding: '6px 8px',
@@ -126,6 +144,7 @@ const askRowStyle: CSSProperties = {
 
 const askInputStyle: CSSProperties = {
   flex: 1,
+  minWidth: 0,
   border: '1px solid #c8c8c8',
   borderRadius: '6px',
   padding: '8px 10px',
@@ -259,6 +278,13 @@ export function HelpDialog({ open, onClose, initialSlug }: HelpDialogProps) {
   const [askLoading, setAskLoading] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
   const [conversation, setConversation] = useState<HelpConversationTurn[]>([]);
+  const { rect, dragHandlers } = useFloatingWindow(windowStorageKey);
+  const windowRef = useRef<HTMLElement>(null);
+
+  // Typing and scrolling go to Help as soon as it opens.
+  useEffect(() => {
+    if (open) windowRef.current?.focus({ preventScroll: true });
+  }, [open]);
 
   const filteredTopics = useMemo(
     () => helpTopics.filter((topic) => topicMatchesQuery(topic, searchQuery)),
@@ -310,115 +336,128 @@ export function HelpDialog({ open, onClose, initialSlug }: HelpDialogProps) {
     }
   }
 
+  function handleKeyDown(event: ReactKeyboardEvent): void {
+    // Keys pressed in Help stay here: the app's shortcuts must not act on photos
+    // while it is being read.
+    event.stopPropagation();
+    if (event.key === 'Escape') onClose();
+  }
+
   if (!open) {
     return null;
   }
 
   return (
-    <div style={overlayStyle} onClick={onClose}>
-      <section style={dialogStyle} onClick={(event) => event.stopPropagation()}>
-        <div style={headerStyle}>
-          <h2 style={{ margin: 0 }}>Help</h2>
-          <button type="button" style={closeButtonStyle} onClick={onClose}>
-            Close
-          </button>
-        </div>
-        <div style={bodyStyle}>
-          <div style={sidebarStyle}>
-            <input
-              type="text"
-              placeholder="Filter topics…"
-              style={searchInputStyle}
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-            />
-            <div style={topicListStyle}>
-              {groupedTopics.map(({ category, topics }) => (
-                <div key={category}>
-                  <div style={categoryLabelStyle}>{category}</div>
-                  {topics.map((topic) => (
-                    <button
-                      key={topic.slug}
-                      type="button"
-                      style={topic.slug === selectedSlug ? topicItemSelectedStyle : topicItemStyle}
-                      onClick={() => setSelectedSlug(topic.slug)}
-                    >
-                      {topic.title}
-                    </button>
-                  ))}
-                </div>
-              ))}
-              {groupedTopics.length === 0 ? (
-                <p style={{ fontSize: '12px', color: '#888' }}>No topics match "{searchQuery}".</p>
-              ) : null}
-            </div>
-          </div>
-          <div style={mainStyle}>
-            <div style={askRowStyle}>
-              <input
-                type="text"
-                placeholder="Ask a question about Tedography…"
-                style={askInputStyle}
-                value={askQuery}
-                onChange={(event) => setAskQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') void handleAsk();
-                }}
-              />
-              <button
-                type="button"
-                style={askLoading ? askButtonDisabledStyle : askButtonStyle}
-                disabled={askLoading}
-                onClick={() => void handleAsk()}
-              >
-                {askLoading ? 'Asking…' : 'Ask'}
-              </button>
-            </div>
-            {askError ? <p style={errorTextStyle}>{askError}</p> : null}
-            {conversation.length > 0 ? (
-              <div style={conversationStyle}>
-                <button
-                  type="button"
-                  style={clearConversationButtonStyle}
-                  onClick={() => setConversation([])}
-                >
-                  Clear conversation
-                </button>
-                {conversation.map((turn, index) => (
-                  <div key={turn.toolUseId ?? index} style={answerBoxStyle}>
-                    <div style={questionLabelStyle}>You asked: {turn.question}</div>
-                    <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-                      {turn.answer}
-                    </ReactMarkdown>
-                    {turn.citations.length > 0 ? (
-                      <div>
-                        {turn.citations.map((citation) => (
-                          <button
-                            key={citation.slug}
-                            type="button"
-                            style={citationChipStyle}
-                            onClick={() => setSelectedSlug(citation.slug)}
-                          >
-                            {citation.title}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
+    <section
+      ref={windowRef}
+      role="dialog"
+      aria-label="Help"
+      tabIndex={-1}
+      onKeyDown={handleKeyDown}
+      style={{ ...windowStyle, left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
+    >
+      <div style={headerStyle} {...dragHandlers('move')}>
+        <h2 style={{ margin: 0, fontSize: '18px' }}>Help</h2>
+        <button type="button" style={closeButtonStyle} onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <div style={bodyStyle}>
+        <div style={sidebarStyle}>
+          <input
+            type="text"
+            placeholder="Filter topics…"
+            style={searchInputStyle}
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+          />
+          <div style={topicListStyle}>
+            {groupedTopics.map(({ category, topics }) => (
+              <div key={category}>
+                <div style={categoryLabelStyle}>{category}</div>
+                {topics.map((topic) => (
+                  <button
+                    key={topic.slug}
+                    type="button"
+                    style={topic.slug === selectedSlug ? topicItemSelectedStyle : topicItemStyle}
+                    onClick={() => setSelectedSlug(topic.slug)}
+                  >
+                    {topic.title}
+                  </button>
                 ))}
               </div>
-            ) : null}
-            {selectedTopic ? (
-              <article>
-                <h3 style={articleTitleStyle}>{selectedTopic.title}</h3>
-                <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-                  {selectedTopic.body}
-                </ReactMarkdown>
-              </article>
+            ))}
+            {groupedTopics.length === 0 ? (
+              <p style={{ fontSize: '12px', color: '#888' }}>No topics match "{searchQuery}".</p>
             ) : null}
           </div>
         </div>
-      </section>
-    </div>
+        <div style={mainStyle}>
+          <div style={askRowStyle}>
+            <input
+              type="text"
+              placeholder="Ask a question about Tedography…"
+              style={askInputStyle}
+              value={askQuery}
+              onChange={(event) => setAskQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') void handleAsk();
+              }}
+            />
+            <button
+              type="button"
+              style={askLoading ? askButtonDisabledStyle : askButtonStyle}
+              disabled={askLoading}
+              onClick={() => void handleAsk()}
+            >
+              {askLoading ? 'Asking…' : 'Ask'}
+            </button>
+          </div>
+          {askError ? <p style={errorTextStyle}>{askError}</p> : null}
+          {conversation.length > 0 ? (
+            <div style={conversationStyle}>
+              <button
+                type="button"
+                style={clearConversationButtonStyle}
+                onClick={() => setConversation([])}
+              >
+                Clear conversation
+              </button>
+              {conversation.map((turn, index) => (
+                <div key={turn.toolUseId ?? index} style={answerBoxStyle}>
+                  <div style={questionLabelStyle}>You asked: {turn.question}</div>
+                  <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                    {turn.answer}
+                  </ReactMarkdown>
+                  {turn.citations.length > 0 ? (
+                    <div>
+                      {turn.citations.map((citation) => (
+                        <button
+                          key={citation.slug}
+                          type="button"
+                          style={citationChipStyle}
+                          onClick={() => setSelectedSlug(citation.slug)}
+                        >
+                          {citation.title}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {selectedTopic ? (
+            <article>
+              <h3 style={articleTitleStyle}>{selectedTopic.title}</h3>
+              <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+                {selectedTopic.body}
+              </ReactMarkdown>
+            </article>
+          ) : null}
+        </div>
+      </div>
+      <div style={resizeHandleStyle} {...dragHandlers('resize')} title="Drag to resize" />
+    </section>
   );
 }

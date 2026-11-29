@@ -808,7 +808,7 @@ const contextMenuStyle: CSSProperties = {
   border: '1px solid #d6d6d6',
   backgroundColor: '#fff',
   boxShadow: '0 12px 28px rgba(15, 23, 42, 0.18)',
-  zIndex: 1400,
+  zIndex: 2100,
   display: 'grid',
   gap: '4px'
 };
@@ -854,7 +854,7 @@ const contextMenuSubmenuStyle: CSSProperties = {
   left: '100%',
   top: '0',
   minWidth: '200px',
-  zIndex: 1401
+  zIndex: 2101
 };
 
 const contextMenuIconItemLayoutStyle: CSSProperties = {
@@ -1728,7 +1728,7 @@ body {
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   padding: 4px 0;
-  z-index: 1200;
+  z-index: 2100;
 }
 
 .tdg-overflow-section {
