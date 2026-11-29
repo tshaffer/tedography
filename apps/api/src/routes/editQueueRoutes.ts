@@ -213,7 +213,7 @@ editQueueRoutes.get('/', async (_req, res) => {
 
 // ─── GET /lookup — search the queue and Edit History by filename / folder ─────
 //
-// `q` is plain text with `*` and `?` wildcards (see editLookup/patternMatch.ts).
+// `q` is plain text with `*` and `?` wildcards (see search/patternMatch.ts in @tedography/shared).
 // Read-only, so — like GET / — it is not gated behind the maintenance feature.
 
 editQueueRoutes.get('/lookup', async (req, res) => {

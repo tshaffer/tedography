@@ -1,4 +1,4 @@
-// Search-pattern matching for the Edit Queue / Edit History lookup.
+// Search-pattern matching for finding photos in the Edit Queue and Edit History.
 //
 // A pattern is plain text where `*` matches any run of characters and `?`
 // matches exactly one. Matching is case-insensitive and unanchored — the

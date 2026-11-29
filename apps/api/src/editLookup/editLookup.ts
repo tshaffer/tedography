@@ -6,7 +6,7 @@ import type {
   EditLookupResult,
   EditQueueEntry
 } from '@tedography/domain';
-import { buildEditLookupMatchers, matchesFilename, matchesText } from './patternMatch.js';
+import { buildEditLookupMatchers, matchesFilename, matchesText } from '@tedography/shared';
 
 export const EDIT_LOOKUP_MAX_RESULTS = 500;
 

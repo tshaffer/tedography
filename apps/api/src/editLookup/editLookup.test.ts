@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { EditType, type EditHistoryEntry, type EditQueueEntry } from '@tedography/domain';
 import { buildEditLookupResponse, type EditLookupAssetInfo } from './editLookup.js';
-import { buildEditLookupMatchers, matchesFilename, matchesText } from './patternMatch.js';
+import { buildEditLookupMatchers, matchesFilename, matchesText } from '@tedography/shared';
 
 function queueEntry(assetId: string, note = ''): EditQueueEntry {
   return { id: `q-${assetId}`, assetId, note, editType: EditType.Unspecified, createdAt: '2026-11-01T00:00:00.000Z' };

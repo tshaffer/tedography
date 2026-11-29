@@ -12,6 +12,7 @@ import type {
 } from '../../api/editQueueApi.js';
 import { getThumbnailMediaUrl } from '../../utilities/mediaUrls';
 import { shouldShowWorkingFilename } from '../../utilities/editQueueNaming';
+import { findQueueMatches } from '../../utilities/editQueueFind';
 
 interface EditQueueDialogProps {
   open: boolean;
@@ -103,6 +104,24 @@ const bodyStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: '6px',
+};
+
+const findBarStyle: CSSProperties = {
+  padding: '8px 18px',
+  borderBottom: '1px solid #f3f4f6',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '4px',
+};
+
+const findInputStyle: CSSProperties = {
+  flex: '1 1 auto',
+  minWidth: 0,
+  fontSize: '13px',
+  padding: '5px 8px',
+  border: '1px solid #93c5fd',
+  borderRadius: '6px',
+  outline: 'none',
 };
 
 const selectAllRowStyle: CSSProperties = {
@@ -388,9 +407,37 @@ export function EditQueueDialog({
   const [classifySelected, setClassifySelected] = useState<Set<string>>(new Set());
   const [editTypeFilter, setEditTypeFilter] = useState<EditType | 'All'>('All');
   const selectAllRef = useRef<HTMLInputElement>(null);
+  const [findQuery, setFindQuery] = useState('');
+  // The match stepped to; null means the first one.
+  const [findAssetId, setFindAssetId] = useState<string | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const isClassifying = classifyCandidates.length > 0;
   const visibleEntries =
     editTypeFilter === 'All' ? entries : entries.filter((e) => e.editType === editTypeFilter);
+  const findMatches = findQueueMatches(visibleEntries, findQuery);
+  const hiddenMatchCount = findQueueMatches(entries, findQuery).length - findMatches.length;
+  const currentMatchId =
+    findAssetId !== null && findMatches.includes(findAssetId) ? findAssetId : (findMatches[0] ?? null);
+  const currentMatchIndex = currentMatchId === null ? -1 : findMatches.indexOf(currentMatchId);
+
+  // Scrolls only the queue list, centering the entry in it.
+  function scrollToEntry(assetId: string): void {
+    const body = bodyRef.current;
+    const row = body?.querySelector<HTMLElement>(`[data-asset-id="${CSS.escape(assetId)}"]`);
+    if (!body || !row) return;
+    const offset = row.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    body.scrollTop += offset - Math.max(0, (body.clientHeight - row.offsetHeight) / 2);
+  }
+
+  useEffect(() => {
+    if (currentMatchId !== null) scrollToEntry(currentMatchId);
+  }, [currentMatchId, findQuery, isClassifying]);
+
+  useEffect(() => {
+    if (open) return;
+    setFindQuery('');
+    setFindAssetId(null);
+  }, [open]);
 
   useEffect(() => {
     if (classifyCandidates.length === 0) return;
@@ -441,6 +488,14 @@ export function EditQueueDialog({
   // The folder finished edits are imported from, called by its real name.
   const finishedFolderName = editFolderInfo?.folders.returnPath.split('/').filter(Boolean).pop();
   const finishedFolder = finishedFolderName ? `${finishedFolderName} folder` : 'finished-edits folder';
+
+  function stepMatch(delta: number): void {
+    const next = findMatches[(currentMatchIndex + delta + findMatches.length) % findMatches.length];
+    if (next === undefined) return;
+    setFindAssetId(next);
+    // Also scrolls when there is only one match and the list has been moved.
+    scrollToEntry(next);
+  }
 
   function toggleSelectAll(): void {
     setSelectedIds((prev) => {
@@ -541,7 +596,46 @@ export function EditQueueDialog({
           </div>
         </div>
 
-        <div style={bodyStyle}>
+        {isClassifying || entries.length === 0 ? null : (
+          <div style={findBarStyle}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <input
+                type="text"
+                style={findInputStyle}
+                value={findQuery}
+                onChange={(e) => { setFindQuery(e.target.value); setFindAssetId(null); }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') { e.preventDefault(); stepMatch(e.shiftKey ? -1 : 1); }
+                  if (e.key === 'Escape') { setFindQuery(''); setFindAssetId(null); }
+                }}
+                placeholder="Find in queue — e.g. IMG_54*"
+                aria-label="Find in queue"
+                title="Searches filenames, working filenames, albums and notes. * matches any text, ? matches one character. Enter goes to the next match, Shift+Enter to the previous one."
+                spellCheck={false}
+                autoComplete="off"
+              />
+              {findQuery.trim() ? (
+                <>
+                  <span style={{ fontSize: '12px', color: findMatches.length === 0 ? '#b45309' : '#6b7280', whiteSpace: 'nowrap' }}>
+                    {findMatches.length === 0 ? 'No matches' : `${currentMatchIndex + 1} of ${findMatches.length}`}
+                  </span>
+                  <button type="button" style={findMatches.length < 2 ? { ...smallButtonStyle, opacity: 0.4, cursor: 'default' } : smallButtonStyle} onClick={() => stepMatch(-1)} disabled={findMatches.length < 2} aria-label="Previous match" title="Previous match (Shift+Enter)">↑</button>
+                  <button type="button" style={findMatches.length < 2 ? { ...smallButtonStyle, opacity: 0.4, cursor: 'default' } : smallButtonStyle} onClick={() => stepMatch(1)} disabled={findMatches.length < 2} aria-label="Next match" title="Next match (Enter)">↓</button>
+                </>
+              ) : null}
+            </div>
+            {hiddenMatchCount > 0 ? (
+              <span style={{ fontSize: '11px', color: '#b45309' }}>
+                {hiddenMatchCount} {findMatches.length > 0 ? 'more ' : ''}match{hiddenMatchCount !== 1 ? 'es' : ''} hidden by the edit type filter.{' '}
+                <button type="button" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#1a56db', fontSize: 'inherit' }} onClick={() => setEditTypeFilter('All')}>
+                  Show all types
+                </button>
+              </span>
+            ) : null}
+          </div>
+        )}
+
+        <div style={bodyStyle} ref={bodyRef}>
           {isClassifying ? (
             <>
               <p style={classifySubtitleStyle}>Choose which files to import and how each edit was produced. This is recorded per photo and can be changed later.</p>
@@ -650,10 +744,18 @@ export function EditQueueDialog({
                 const isEditing = editingAssetId === entry.assetId;
                 const hasOrphanedEdit = entry.orphanedEditFilenames.length > 0;
                 const hasAmbiguousEdit = entry.ambiguousEditFilenames.length > 0;
+                const isCurrentMatch = entry.assetId === currentMatchId;
+                const isMatch = findMatches.includes(entry.assetId);
                 return (
                   <div
                     key={entry.assetId}
-                    style={{ ...entryRowStyle, borderColor: isSelected ? '#1a56db' : '#e5e7eb', backgroundColor: isSelected ? '#f0f5ff' : '#fafafa' }}
+                    data-asset-id={entry.assetId}
+                    style={{
+                      ...entryRowStyle,
+                      borderColor: isSelected ? '#1a56db' : '#e5e7eb',
+                      backgroundColor: isMatch ? '#fef3c7' : isSelected ? '#f0f5ff' : '#fafafa',
+                      ...(isCurrentMatch ? { boxShadow: 'inset 0 0 0 2px #f59e0b' } : {}),
+                    }}
                   >
                     <img
                       src={getThumbnailMediaUrl(entry.assetId)}
