@@ -137,8 +137,8 @@ export function ChangePinDialog({ onClose }: ChangePinDialogProps): React.ReactE
 
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <div style={dialogStyle} onClick={(e) => e.stopPropagation()}>
-        <h3 style={titleStyle}>Change PIN</h3>
+      <div data-dialog-box style={dialogStyle} onClick={(e) => e.stopPropagation()}>
+        <h3 data-dialog-handle style={titleStyle}>Change PIN</h3>
 
         <div style={fieldStyle}>
           <label style={labelStyle}>Current PIN</label>

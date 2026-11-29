@@ -1114,8 +1114,8 @@ export function ImportAssetsDialog({
 
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <section style={dialogStyle} onClick={(event) => event.stopPropagation()}>
-        <h2 style={{ margin: 0 }}>Import Assets</h2>
+      <section data-dialog-box style={dialogStyle} onClick={(event) => event.stopPropagation()}>
+        <h2 data-dialog-handle style={{ margin: 0 }}>Import Assets</h2>
         <p style={{ marginTop: '8px', marginBottom: 0, fontSize: '12px', color: '#666' }}>
           Browse server storage roots like folders, scan the selected folder only, then import directly
           into an album if needed.

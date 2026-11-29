@@ -70,8 +70,8 @@ export function EditHistoryArchiveViewDialog({
 
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <div style={dialogStyle} onClick={(e) => e.stopPropagation()}>
-        <div style={headerStyle}>
+      <div data-dialog-box style={dialogStyle} onClick={(e) => e.stopPropagation()}>
+        <div data-dialog-handle style={headerStyle}>
           <div>
             <h2 style={titleStyle}>Archive — {archiveName}</h2>
             <p style={subtitleStyle}>{entries.length} entr{entries.length !== 1 ? 'ies' : 'y'} · read-only</p>

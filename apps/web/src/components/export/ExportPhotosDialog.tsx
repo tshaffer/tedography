@@ -392,8 +392,8 @@ export function ExportPhotosDialog({ open, assetIds, assetsById, onClose }: Expo
 
   return (
     <div style={overlayStyle} onClick={phase === 'exporting' ? undefined : handleClose}>
-      <div style={dialogStyle} onClick={(e) => e.stopPropagation()}>
-        <div style={headerStyle}>
+      <div data-dialog-box style={dialogStyle} onClick={(e) => e.stopPropagation()}>
+        <div data-dialog-handle style={headerStyle}>
           <h2 style={titleStyle}>Export Selected Photos</h2>
         </div>
         <div style={bodyStyle}>{renderBody()}</div>

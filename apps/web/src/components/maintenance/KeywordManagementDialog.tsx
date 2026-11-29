@@ -61,8 +61,8 @@ export function KeywordManagementDialog({ open, onClose, onKeywordsChanged }: Ke
 
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <section style={dialogStyle} onClick={(event) => event.stopPropagation()}>
-        <h2 style={{ margin: 0 }}>Keyword Management</h2>
+      <section data-dialog-box style={dialogStyle} onClick={(event) => event.stopPropagation()}>
+        <h2 data-dialog-handle style={{ margin: 0 }}>Keyword Management</h2>
         <p style={{ marginTop: '8px', marginBottom: 0, fontSize: '12px', color: '#666' }}>
           Organize keywords into a parent-child hierarchy, create new keywords, and delete unused ones.
         </p>

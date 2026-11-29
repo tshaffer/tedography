@@ -192,8 +192,8 @@ export function EditLookupDialog({ open, onClose, onNavigate }: EditLookupDialog
 
   return (
     <div style={overlayStyle} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div style={dialogStyle} role="dialog" aria-label="Find in Edit Queue and History">
-        <div style={headerStyle}>
+      <div data-dialog-box style={dialogStyle} role="dialog" aria-label="Find in Edit Queue and History">
+        <div data-dialog-handle style={headerStyle}>
           <h2 style={titleStyle}>Find in Edit Queue &amp; History</h2>
           <button type="button" style={closeButtonStyle} onClick={onClose} aria-label="Close">×</button>
         </div>

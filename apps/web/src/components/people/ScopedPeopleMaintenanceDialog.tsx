@@ -143,9 +143,9 @@ export function ScopedPeopleMaintenanceDialog({
 
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <div style={dialogStyle} onClick={(event) => event.stopPropagation()}>
+      <div data-dialog-box style={dialogStyle} onClick={(event) => event.stopPropagation()}>
         <section style={panelStyle}>
-          <div style={headerRowStyle}>
+          <div data-dialog-handle style={headerRowStyle}>
             <div>
               <h2 style={{ margin: '0 0 6px', fontSize: '30px' }}>Scoped People Tools</h2>
               <div style={{ fontSize: '13px', color: '#5b6673' }}>

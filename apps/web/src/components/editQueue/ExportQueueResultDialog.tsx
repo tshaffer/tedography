@@ -114,8 +114,8 @@ export function ExportQueueResultDialog({
 
   return (
     <div style={overlayStyle} onClick={handleOverlayClick}>
-      <div style={dialogStyle} onClick={(e) => e.stopPropagation()}>
-        <div style={headerStyle}>
+      <div data-dialog-box style={dialogStyle} onClick={(e) => e.stopPropagation()}>
+        <div data-dialog-handle style={headerStyle}>
           <h2 style={titleStyle}>
             {exporting ? 'Exporting Queue' : error ? 'Export Failed' : hasProblems ? 'Export Finished — Needs Attention' : 'Export Complete'}
           </h2>

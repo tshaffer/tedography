@@ -12,6 +12,7 @@ import { AdminPage } from './components/admin/AdminPage';
 import { UsersPage } from './components/admin/UsersPage';
 import { RolesPage } from './components/admin/RolesPage';
 import { PresentationPage } from './components/presentation/PresentationPage';
+import { installDialogDragging } from './utilities/dialogDrag';
 
 function AuthGate({ children }: { children: React.ReactNode }): React.ReactElement {
   const { user, loading } = useAuth();
@@ -24,6 +25,8 @@ function AuthGate({ children }: { children: React.ReactNode }): React.ReactEleme
   }
   return <>{children}</>;
 }
+
+installDialogDragging();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <AuthProvider>

@@ -178,8 +178,8 @@ export function FillMissingLocationsDialog({
 
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <section style={dialogStyle} onClick={(event) => event.stopPropagation()}>
-        <div style={headerStyle}>
+      <section data-dialog-box style={dialogStyle} onClick={(event) => event.stopPropagation()}>
+        <div data-dialog-handle style={headerStyle}>
           <h2 style={{ margin: 0 }}>Fill Missing Locations</h2>
           <p style={{ margin: '6px 0 0 0', fontSize: '13px', color: '#666' }}>
             {loading

@@ -105,8 +105,8 @@ export function CropWatcher({ assetId, baselineMtime, onReimport, onCancel }: Cr
 
   return (
     <div style={overlayStyle}>
-      <div style={dialogStyle}>
-        <p style={titleStyle}>Apply crop?</p>
+      <div data-dialog-box style={dialogStyle}>
+        <p data-dialog-handle style={titleStyle}>Apply crop?</p>
         <p style={bodyStyle}>
           Preview has saved changes to this photo. Reimport to apply the crop, or discard to leave
           it unchanged.

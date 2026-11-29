@@ -222,8 +222,8 @@ export function EditHistoryDialog({
 
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <div style={dialogStyle} onClick={(e) => e.stopPropagation()}>
-        <div style={headerStyle}>
+      <div data-dialog-box style={dialogStyle} onClick={(e) => e.stopPropagation()}>
+        <div data-dialog-handle style={headerStyle}>
           <h2 style={titleStyle}>
             Edit History{entries.length > 0 ? ` (${entries.length})` : ''}
           </h2>

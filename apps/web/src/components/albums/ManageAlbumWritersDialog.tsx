@@ -183,8 +183,8 @@ export function ManageAlbumWritersDialog({
 
   return (
     <div style={overlayStyle} onClick={onClose}>
-      <div style={dialogStyle} onClick={(e) => e.stopPropagation()}>
-        <h3 style={titleStyle}>Manage Writers</h3>
+      <div data-dialog-box style={dialogStyle} onClick={(e) => e.stopPropagation()}>
+        <h3 data-dialog-handle style={titleStyle}>Manage Writers</h3>
         <p style={subtitleStyle}>{album.label}</p>
 
         {/* Admin / full users — always have access, not removable */}

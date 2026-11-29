@@ -856,8 +856,8 @@ export function PrintDialog({ open, assets, onClose }: PrintDialogProps): ReactE
 
   return (
     <div style={overlayStyle} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div style={dialogStyle}>
-        <div style={headerStyle}>
+      <div data-dialog-box style={dialogStyle}>
+        <div data-dialog-handle style={headerStyle}>
           <h2 style={titleStyle}>{stepTitles[step]}</h2>
           <button type="button" style={closeButtonStyle} onClick={onClose} aria-label="Close">×</button>
         </div>

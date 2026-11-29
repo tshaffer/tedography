@@ -909,8 +909,8 @@ export function PersonDetailPage() {
 
       {splitDialogOpen && detail ? (
         <div style={overlayStyle}>
-          <section style={dialogStyle}>
-            <h2 style={{ margin: 0, fontSize: '24px' }}>Split Selected Faces</h2>
+          <section data-dialog-box style={dialogStyle}>
+            <h2 data-dialog-handle style={{ margin: 0, fontSize: '24px' }}>Split Selected Faces</h2>
             <p style={{ margin: 0, color: '#5b6673' }}>
               Move {selectedConfirmedDetectionIds.length} confirmed face{selectedConfirmedDetectionIds.length === 1 ? '' : 's'} out of {detail.person.displayName}. This updates confirmed detections and recomputes derived <code>mediaAsset.people</code> for affected assets.
             </p>
