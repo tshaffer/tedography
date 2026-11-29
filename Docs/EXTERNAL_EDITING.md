@@ -1115,6 +1115,12 @@ Delete disposable working copies using Lightroom's Delete from Disk operation.
 
 Do not use Lightroom's All Photographs view as the primary indicator of pending editing work. Use Active Edits instead.
 
+### 15.10 Check that tedography’s records and the edit folders agree
+
+Open the Edit Queue menu in the toolbar and choose **Check Edit Queue…**. It requires the maintenance permission.
+
+It compares the Edit Queue, Edit History, the export records, `manifest.json` and the files on disk, and groups what it finds under **Needs attention**, **For your information**, **Not checked** and **Passed**. It is read-only. It does not examine the Lightroom Classic catalog, and it does not report files in Pending Deletion.
+
 ---
 
 ## 16. Permanent file-management rules

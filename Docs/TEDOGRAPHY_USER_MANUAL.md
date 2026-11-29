@@ -974,6 +974,35 @@ The list shows the 200 most recent entries that aren't archived.
 - **View** shows an archive's entries (read-only). **Rename** changes its name. **Delete** asks for confirmation, then permanently deletes the archive and its history entries; photos are not affected.
 - Archived entries leave the main list and can't be moved back. **Find in Queue & History** still finds them, marked *archived*.
 
+### 11.3 Check Edit Queue
+
+**Edit Queue → Check Edit Queue…** (needs the maintenance permission) checks that the queue, Edit History, the export records, `manifest.json` and the files on disk agree. It runs as soon as you open it. It is read-only: it never changes a file or a record, and it never repairs anything.
+
+| Result | Meaning |
+|---|---|
+| **Needs attention** | Something is broken, or an import could fail |
+| **For your information** | Unusual but possibly intentional, such as a working file you moved |
+| **Not checked** | Couldn't be examined, for example because a drive isn't mounted |
+| **Passed** | Checked and found in order |
+
+| Area | What is checked |
+|---|---|
+| Setup | The edit folders are available |
+| Records | `manifest.json` is readable and agrees with the database's export names |
+| Names | No two photos share a working filename |
+| Queue | Queued photos are in the library; their originals are present and unchanged (checksum) |
+| Working files | Where the working files of queued photos are; unlinked copies of queued photos |
+| Other files | Photo files under the edit folder that can't be traced to a library photo; finished edits saved outside the finished-edits folder |
+| Finished edits | Which files waiting in the finished-edits folder can be imported, and why others can't |
+| Edit History | Imported edits still have their files; photos since removed from the library; failed imports |
+
+**Refresh** runs the check again; **Copy Report** copies the results as plain text. Limits:
+
+- The Lightroom catalog isn't examined.
+- Files in **Pending Deletion** aren't reported.
+- File contents are verified only for the originals of queued photos.
+- A failed import stays listed until the same file imports successfully or you archive its Edit History entry.
+
 
 ---
 

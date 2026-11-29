@@ -173,6 +173,7 @@ import {
 } from './api/editQueueApi';
 import { AddToEditQueueDialog } from './components/editQueue/AddToEditQueueDialog';
 import { EditHistoryDialog } from './components/editQueue/EditHistoryDialog';
+import { EditDiagnosticsDialog } from './components/editQueue/EditDiagnosticsDialog';
 import { EditLookupDialog } from './components/editQueue/EditLookupDialog';
 import { EditHistoryArchivesDialog } from './components/editQueue/EditHistoryArchivesDialog';
 import { EditHistoryArchiveViewDialog } from './components/editQueue/EditHistoryArchiveViewDialog';
@@ -4528,6 +4529,7 @@ export default function App() {
   const [exportPhotosDialogOpen, setExportPhotosDialogOpen] = useState(false);
   const [editHistoryDialogOpen, setEditHistoryDialogOpen] = useState(false);
   const [editLookupDialogOpen, setEditLookupDialogOpen] = useState(false);
+  const [editDiagnosticsDialogOpen, setEditDiagnosticsDialogOpen] = useState(false);
   const [editHistoryEntries, setEditHistoryEntries] = useState<EditHistoryEntryWithNavigation[]>([]);
   const [editHistoryLoading, setEditHistoryLoading] = useState(false);
   const [editHistoryError, setEditHistoryError] = useState<string | null>(null);
@@ -14278,6 +14280,15 @@ export default function App() {
                     >
                       Find in Queue &amp; History…
                     </button>
+                    {can('maintenance') ? (
+                      <button
+                        type="button"
+                        className="tdg-overflow-item"
+                        onClick={() => { setEditDiagnosticsDialogOpen(true); setAiMenuOpen(false); }}
+                      >
+                        Check Edit Queue…
+                      </button>
+                    ) : null}
                     {selectedAssetIds.length === 1 && selectedAsset ? (() => {
                       const queueEntry = editQueueEntries.find((e) => e.assetId === selectedAsset.id);
                       return queueEntry ? (
@@ -15889,6 +15900,10 @@ export default function App() {
           setEditQueueExportError(null);
           setEditQueueExportResults(null);
         }}
+      />
+      <EditDiagnosticsDialog
+        open={editDiagnosticsDialogOpen}
+        onClose={() => setEditDiagnosticsDialogOpen(false)}
       />
       <EditLookupDialog
         open={editLookupDialogOpen}

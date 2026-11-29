@@ -27,6 +27,18 @@ The Edit Queue exports original photos to an external folder so you can edit the
 
 **Find in Queue & History** (Edit Queue → Find in Queue & History…) answers "has this photo been edited, or is it waiting in the queue?" Type part of a filename, a folder name, or an album name and the results update as you type. It searches the current queue and the whole Edit History (including archived entries) at once, and each photo shows whether it is in the queue and every edit recorded for it. Use ***** for any run of characters and **?** for a single character; case doesn't matter and the text can match anywhere in the name, so **IMG_5345** finds **IMG_5345.heic** and **IMG_5345_edited.tif**. A name with a different extension (say **IMG_5345.CR2**) still finds the same photo. Folder matches use the photo's folder inside the storage root, which only exists for photos still in the library; Lightroom's own folder names aren't stored in Tedography. **Show in Library** jumps to the photo.
 
+**Check Edit Queue** (Edit Queue → Check Edit Queue…, needs the maintenance permission) checks that the queue, Edit History, the export records, \`manifest.json\` and the files on disk agree. It runs as soon as you open it and only reads: it never changes a file or a record. Results are grouped as **Needs attention** (something is broken, or an import could fail), **For your information** (unusual but possibly intentional, such as a working file you moved), **Not checked** (for example, because a drive isn't mounted) and **Passed**; findings suggest what to do. It checks that:
+
+- the edit folders are available, and \`manifest.json\` is readable and agrees with the database
+- no two photos share a working filename
+- queued photos are in the library and their originals are present and unchanged
+- working files of queued photos are in Active Edits, and no unlinked copy of a queued photo is lying around
+- photo files under the edit folder can be traced to a library photo, and no finished edit was saved outside Exported TIFFs
+- files in Exported TIFFs can be imported
+- imported edits in Edit History still have their files
+
+**Refresh** runs it again and **Copy Report** copies the results as text. It doesn't look inside Lightroom's catalog, doesn't report files in **Pending Deletion**, and verifies the contents of queued photos' originals only. A failed import stays listed until the same file imports successfully or you archive its Edit History entry.
+
 **Edit History** (Edit Queue → View Edit History) records every processed file with source/edited filenames, import status, date, edit method, working filename, folder, album, current queue status, and an editable Note. The list shows the 200 most recent entries that aren't archived.
 
 **Edit History archives** are named groups you move entries into to keep the main list short.

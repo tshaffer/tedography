@@ -1,4 +1,9 @@
-import type { EditLookupResponse, EditQueueEntry, EditType } from '@tedography/domain';
+import type {
+  EditDiagnosticsReport,
+  EditLookupResponse,
+  EditQueueEntry,
+  EditType,
+} from '@tedography/domain';
 
 export interface EditQueueEntryWithFilename extends EditQueueEntry {
   filename: string;
@@ -186,4 +191,8 @@ export async function lookupEditQueueAndHistory(query: string, signal?: AbortSig
     throw new Error(`HTTP ${response.status}: ${await response.text()}`);
   }
   return response.json() as Promise<EditLookupResponse>;
+}
+
+export function checkEditQueue(): Promise<EditDiagnosticsReport> {
+  return fetchJson<EditDiagnosticsReport>('/api/edit-queue/diagnostics');
 }

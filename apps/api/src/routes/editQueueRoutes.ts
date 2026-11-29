@@ -26,6 +26,7 @@ import {
 } from '../repositories/editQueueRepository.js';
 import { createEditHistoryEntry, getAllHistoryEntries } from '../repositories/editHistoryRepository.js';
 import { buildEditLookupResponse, type EditLookupAssetInfo } from '../editLookup/editLookup.js';
+import { runEditDiagnostics, type DiagnosticAsset } from '../editQueue/diagnostics.js';
 import { originalFolderOf } from '../editLookup/historyDetails.js';
 import { buildDisplayFilePlan } from '../import/displayFilePlanning.js';
 import { convertToDisplayJpeg } from '../import/displayJpegConversion.js';
@@ -251,6 +252,47 @@ editQueueRoutes.get('/lookup', async (req, res) => {
   } catch (error) {
     log.error('Failed to search edit queue and history', error);
     res.status(500).json({ error: 'Failed to search edit queue and history' });
+  }
+});
+
+// ─── GET /diagnostics — check the queue, history, records and files agree ────
+//
+// Strictly read-only: it reports problems and never repairs them.
+
+async function findDiagnosticAssets(assetIds: string[]): Promise<DiagnosticAsset[]> {
+  const assets = await findByIds(assetIds);
+  return assets.map((asset) => {
+    let originalPath: string | null = null;
+    try {
+      originalPath = resolveOriginalAbsolutePathForAsset(asset);
+    } catch {
+      // Reported by the check as a storage location that can't be worked out.
+    }
+    return { id: asset.id, filename: asset.filename, originalPath, contentHash: asset.originalContentHash ?? null };
+  });
+}
+
+editQueueRoutes.get('/diagnostics', requireFeature('maintenance'), async (_req, res) => {
+  try {
+    const [folders, queue, history, records] = await Promise.all([
+      loadEditFolders(),
+      getQueueEntries(),
+      getAllHistoryEntries(),
+      listExportNames(),
+    ]);
+    res.json(
+      await runEditDiagnostics({
+        folders,
+        queue,
+        history,
+        records,
+        findAssets: findDiagnosticAssets,
+        hashFile: computeSha256ForFile,
+      })
+    );
+  } catch (error) {
+    log.error('Failed to check the edit queue', error);
+    res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to check the edit queue' });
   }
 });
 
