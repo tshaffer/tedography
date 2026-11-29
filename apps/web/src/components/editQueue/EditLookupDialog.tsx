@@ -77,8 +77,18 @@ const showButtonStyle: CSSProperties = {
   border: '1px solid #d1d5db', backgroundColor: '#fff', cursor: 'pointer', color: '#1a56db',
 };
 
+// Every result says where the photo stands in both places, so that an absence is
+// as visible as a presence.
+const statusGridStyle: CSSProperties = {
+  display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 10px', alignItems: 'baseline',
+};
+
+const statusLabelStyle: CSSProperties = { fontWeight: 600, color: '#374151' };
+
+const statusEmptyStyle: CSSProperties = { color: '#9ca3af' };
+
 const queueChipStyle: CSSProperties = {
-  alignSelf: 'flex-start', fontSize: '11px', fontWeight: 600, color: '#7e22ce',
+  justifySelf: 'start', fontSize: '11px', fontWeight: 600, color: '#7e22ce',
   backgroundColor: '#f3e8ff', borderRadius: '10px', padding: '1px 8px',
 };
 
@@ -246,18 +256,30 @@ export function EditLookupDialog({ open, onClose, onNavigate }: EditLookupDialog
                   {result.albumPath ? <span>Album: {result.albumPath}</span> : null}
                 </div>
               ) : null}
-              {result.queue ? (
-                <span style={queueChipStyle}>
-                  In Edit Queue · {EDIT_TYPE_LABELS[result.queue.editType]} · added {formatDate(result.queue.createdAt)}
-                  {result.queue.note ? ` · “${result.queue.note}”` : ''}
-                </span>
-              ) : null}
-              {result.history.map((item) => (
-                <div key={item.id} style={historyLineStyle}>
-                  {describeHistory(item)}
-                  {item.note ? ` · “${item.note}”` : ''}
-                </div>
-              ))}
+              <div style={statusGridStyle}>
+                <span style={statusLabelStyle}>Edit Queue</span>
+                {result.queue ? (
+                  <span style={queueChipStyle}>
+                    In queue · {EDIT_TYPE_LABELS[result.queue.editType]} · added {formatDate(result.queue.createdAt)}
+                    {result.queue.note ? ` · “${result.queue.note}”` : ''}
+                  </span>
+                ) : (
+                  <span style={statusEmptyStyle}>Not in the queue</span>
+                )}
+                <span style={statusLabelStyle}>Edit History</span>
+                {result.history.length === 0 ? (
+                  <span style={statusEmptyStyle}>No entries</span>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                    {result.history.map((item) => (
+                      <div key={item.id} style={historyLineStyle}>
+                        {describeHistory(item)}
+                        {item.note ? ` · “${item.note}”` : ''}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
               <span style={{ fontSize: '10px', color: '#9ca3af' }}>
                 matched on {result.matchedOn.map((field) => MATCH_FIELD_LABELS[field]).join(', ')}
               </span>
