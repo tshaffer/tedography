@@ -965,11 +965,14 @@ Every file processed by Import (succeeded or failed) is recorded in **Edit Histo
 
 The Edit History dialog shows each entry with its source filename, edited filename, import status, date, edit method (manual or AI), working filename, folder, album, and a Note field. It also shows when the source photo is in the Edit Queue again, or is no longer in the library. Archive views show the same details. You can **edit the Note** on any entry (click the ✎ button) to record what you actually did during editing. Notes are saved to the database immediately.
 
-**Edit History Archives** let you move completed entries out of the active list into named, read-only archives. From the Edit History dialog:
-- Select one or more entries and click **Archive Selected** to move them into a new or existing archive.
-- Use **View Archives** to open the archives list, browse entries in any archive, rename an archive, append more entries to it, or delete it entirely.
+The list shows the 200 most recent entries that aren't archived.
 
-Archives are useful for keeping the active Edit History list focused on recent work while preserving the full record of past edits.
+**Edit History archives** are named groups you move entries into to keep the main list short.
+
+- **To archive entries:** check them in Edit History, then click **Create Archive** (a new archive; the name is optional and defaults to the date and time) or **Append to Archive…** (an existing one). These buttons appear only while entries are checked.
+- **The Archives button** at the bottom of Edit History shows, in parentheses, the number of archives (not the number of entries in them). It opens **Edit History Archives**, which lists each archive's name, number of entries and creation date.
+- **View** shows an archive's entries (read-only). **Rename** changes its name. **Delete** asks for confirmation, then permanently deletes the archive and its history entries; photos are not affected.
+- Archived entries leave the main list and can't be moved back. **Find in Queue & History** still finds them, marked *archived*.
 
 
 ---
