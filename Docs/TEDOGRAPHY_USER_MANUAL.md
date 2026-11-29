@@ -976,7 +976,9 @@ The list shows the 200 most recent entries that aren't archived.
 
 ### 11.3 Check Edit Queue
 
-**Edit Queue → Check Edit Queue…** (needs the maintenance permission) checks that the queue, Edit History, the export records, `manifest.json` and the files on disk agree. It runs as soon as you open it. It is read-only: it never changes a file or a record, and it never repairs anything.
+**Edit Queue → Check Edit Queue…** (needs the maintenance permission) checks that the queue, Edit History, the export records, `manifest.json` and the files on disk agree. It runs as soon as you open it. Checking is read-only: it never changes a photo, a file or a library record, and it never repairs anything.
+
+It opens in a floating window that you can leave open while you work, for example with the Edit Queue dialog. Drag its title bar to move it and its bottom-right corner to resize it; the browser remembers both. Click it to bring it in front of Help. Close it with **×** or, while working in it, **Escape**. The results don't update by themselves, so click **Refresh** after changing something.
 
 | Result | Meaning |
 |---|---|
@@ -1001,7 +1003,9 @@ The list shows the 200 most recent entries that aren't archived.
 - The Lightroom catalog isn't examined.
 - Files in **Pending Deletion** aren't reported.
 - File contents are verified only for the originals of queued photos.
-- A failed import stays listed until the same file imports successfully or you archive its Edit History entry.
+- A failed import stays listed until the same file imports successfully, or you dismiss it or archive its Edit History entry.
+
+**Dismissing findings.** When you have dealt with, or accepted, something under **For your information**, click **Dismiss** beside it, or **Dismiss all** at the bottom of its card. It is then left out of the results and of Copy Report, on every device. **Show dismissed** at the bottom of the window lists dismissed findings, each with **Restore**. A dismissed finding comes back if the situation changes, for example if the file moves to another folder. Findings that could block an import, or that mean something is broken, can't be dismissed.
 
 
 ---

@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import {
   fitWindowToViewport,
   moveWindow,
@@ -10,25 +18,63 @@ import {
 
 type DragMode = 'move' | 'resize';
 
+// Above the app's dialogs, so a floating window can be used alongside them, and
+// below its menus (2100). The window used last is on top.
+const BASE_Z_INDEX = 2050;
+let stack: string[] = [];
+const stackListeners = new Set<() => void>();
+
+function raiseWindow(key: string): void {
+  if (stack[stack.length - 1] === key) return;
+  stack = [...stack.filter((other) => other !== key), key];
+  for (const listener of stackListeners) listener();
+}
+
+function subscribeToStack(listener: () => void): () => void {
+  stackListeners.add(listener);
+  return () => stackListeners.delete(listener);
+}
+
+export const resizeHandleStyle: CSSProperties = {
+  position: 'absolute',
+  right: 0,
+  bottom: 0,
+  width: '20px',
+  height: '20px',
+  cursor: 'nwse-resize',
+  touchAction: 'none',
+  background:
+    'linear-gradient(135deg, transparent 50%, #b5b5b5 50%, #b5b5b5 56%, transparent 56%, transparent 68%, #b5b5b5 68%, #b5b5b5 74%, transparent 74%)',
+};
+
 function viewportSize(): ViewportSize {
   return { width: window.innerWidth, height: window.innerHeight };
 }
 
-function initialRect(storageKey: string): WindowRect {
+/** Below the toolbar, against the right edge. */
+function rightEdgeRect(): WindowRect {
+  const width = 680;
+  return { width, height: Math.min(640, window.innerHeight - 96), x: window.innerWidth - width - 24, y: 72 };
+}
+
+function initialRect(storageKey: string, defaultRect: () => WindowRect): WindowRect {
   try {
     const stored = parseWindowRect(window.localStorage.getItem(storageKey));
     if (stored) return stored;
   } catch {
     // Storage may be unavailable; start in the default place.
   }
-  // Below the toolbar, against the right edge.
-  const width = 680;
-  return { width, height: Math.min(640, window.innerHeight - 96), x: window.innerWidth - width - 24, y: 72 };
+  return defaultRect();
 }
 
-/** Position and size of a floating window, dragged by pointer and remembered in this browser. */
-export function useFloatingWindow(storageKey: string) {
-  const [preferredRect, setPreferredRect] = useState<WindowRect>(() => initialRect(storageKey));
+/**
+ * Position, size and stacking of a floating window. It is moved and resized by
+ * pointer, and its place is remembered in this browser under `storageKey`.
+ */
+export function useFloatingWindow(storageKey: string, defaultRect: () => WindowRect = rightEdgeRect) {
+  const [preferredRect, setPreferredRect] = useState<WindowRect>(() => initialRect(storageKey, defaultRect));
+  const stackRank = useSyncExternalStore(subscribeToStack, () => stack.indexOf(storageKey));
+  const raise = useCallback(() => raiseWindow(storageKey), [storageKey]);
   const [viewport, setViewport] = useState<ViewportSize>(viewportSize);
   const dragRef = useRef<{ mode: DragMode; startX: number; startY: number; start: WindowRect } | null>(null);
   const rect = fitWindowToViewport(preferredRect, viewport);
@@ -70,5 +116,5 @@ export function useFloatingWindow(storageKey: string) {
     };
   }
 
-  return { rect, dragHandlers };
+  return { rect, dragHandlers, zIndex: BASE_Z_INDEX + Math.max(stackRank, 0), raise };
 }

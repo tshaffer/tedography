@@ -39,6 +39,8 @@ export interface EditDiagnosticsInput {
   // Returns whichever of these photos are still in the library.
   findAssets: (assetIds: string[]) => Promise<DiagnosticAsset[]>;
   hashFile: (absolutePath: string) => Promise<string>;
+  // Findings the user has dismissed. They are still reported, marked as such.
+  dismissedKeys?: ReadonlySet<string>;
   now?: () => Date;
 }
 
@@ -236,6 +238,7 @@ function checkRecords(manifest: ManifestState, records: ExportNameRecord[]): Edi
       unrecorded.push({
         name: exportedNameOf(entry),
         detail: 'In manifest.json but not yet in the database. The next Export records it.',
+        dismissKey: `records-pending:${entry.sourceAssetId}:unrecorded`,
       });
     } else if (record.exportedFilename.toLowerCase() !== exportedNameOf(entry).toLowerCase()) {
       conflicts.push({
@@ -258,6 +261,7 @@ function checkRecords(manifest: ManifestState, records: ExportNameRecord[]): Edi
       detail: r.exported
         ? 'In the database but not in manifest.json. The next Export or Import adds it back.'
         : 'A name was reserved, but no working copy was made. Exporting the photo again uses this name.',
+      dismissKey: `records-pending:${r.assetId}:${r.exported ? 'unlisted' : 'reserved'}`,
     }));
 
   const checks: EditDiagnosticCheck[] = [];
@@ -280,7 +284,7 @@ function checkRecords(manifest: ManifestState, records: ExportNameRecord[]): Edi
         'records-pending',
         'Entries in only one of manifest.json and the database',
         'info',
-        `${count(pending.length, 'entry', 'entries')}. These normally sort themselves out.`,
+        'These normally sort themselves out.',
         pending
       )
     );
@@ -420,12 +424,11 @@ function checkWorkingFiles(ctx: FileContext): EditDiagnosticCheck[] {
       inPlace++;
       continue;
     }
+    const found = matches.map((f) => folderLabel(folders, f.directory)).sort().join(', ');
     elsewhere.push({
       name,
-      detail:
-        matches.length === 0
-          ? 'No file with this name is under the edit folders.'
-          : `Found in ${matches.map((f) => folderLabel(folders, f.directory)).join(', ')}.`,
+      detail: found ? `Found in ${found}.` : 'No file with this name is under the edit folders.',
+      dismissKey: `working-files:${asset.id}:${found}`,
     });
   }
   const notExported = ctx.queued.length - linked;
@@ -442,7 +445,7 @@ function checkWorkingFiles(ctx: FileContext): EditDiagnosticCheck[] {
       'working-files',
       `Working files not in ${exportName}`,
       'info',
-      `Not in ${exportName}: ${elsewhere.length} of ${count(linked, 'working file')}.${rest}`,
+      `These queued photos were exported, but their working files aren’t in ${exportName}.${rest}`,
       elsewhere,
       'Nothing to do if you moved or removed the file on purpose. For a new copy, export the photo again and choose to export anyway.'
     ),
@@ -466,10 +469,14 @@ function findUnlinkedCopies(ctx: FileContext): { check: EditDiagnosticCheck; pat
     );
     if (matches.length === 0) continue;
     for (const match of matches) paths.add(match.absolutePath);
-    inExportFolder ||= matches.some((f) => sameFolder(f.directory, folders.exportPath));
+    const found = matches.map((f) => folderLabel(folders, f.directory)).sort().join(', ');
+    // One in the export folder is a problem to fix, not something to dismiss.
+    const blocking = matches.some((f) => sameFolder(f.directory, folders.exportPath));
+    inExportFolder ||= blocking;
     items.push({
       name: asset.filename,
-      detail: `A file with this name is in ${matches.map((f) => folderLabel(folders, f.directory)).join(', ')}, but nothing records that it is this photo’s copy.`,
+      detail: `A file with this name is in ${found}, but nothing records that it is this photo’s copy.`,
+      ...(blocking ? {} : { dismissKey: `unlinked:${asset.id}:${found}` }),
     });
   }
   const check =
@@ -479,7 +486,7 @@ function findUnlinkedCopies(ctx: FileContext): { check: EditDiagnosticCheck; pat
           'unlinked',
           'Unlinked copies of queued photos',
           inExportFolder ? 'attention' : 'info',
-          `${count(items.length, 'queued photo')} may have a copy whose finished edit couldn’t be imported.`,
+          'These queued photos may have a copy whose finished edit couldn’t be imported.',
           items,
           `Export the photo from the Edit Queue. A file in ${exportName} is linked if Tedography can confirm it is a copy; otherwise Export reports a conflict. A file elsewhere stays unlinked, and Export makes a new copy.`
         );
@@ -520,18 +527,24 @@ function checkOtherFiles(ctx: FileContext, alreadyReported: Set<string>): EditDi
     }
     if (workingNames.has(file.name.toLowerCase()) || alreadyReported.has(file.absolutePath)) continue;
     const where = folderLabel(folders, file.directory);
+    const location = path.relative(folders.editPath, file.absolutePath);
 
     if (isEditOutput) {
       const match = matchEditedFilename(file.name, ctx.links);
       if (match.kind === 'matched' || match.kind === 'ambiguous') {
         const sources = match.kind === 'matched' ? [match.entry] : match.candidates;
-        misplacedForQueued ||= sources.some((s) => ctx.queuedIds.has(s.sourceAssetId));
-        misplaced.push({ name: file.name, detail: `In ${where}. Looks like a finished edit, but Import only reads ${returnName}.` });
+        const awaited = sources.some((s) => ctx.queuedIds.has(s.sourceAssetId));
+        misplacedForQueued ||= awaited;
+        misplaced.push({
+          name: file.name,
+          detail: `In ${where}. Looks like a finished edit, but Import only reads ${returnName}.`,
+          ...(awaited ? {} : { dismissKey: `misplaced:${location}` }),
+        });
         continue;
       }
     }
     if (!isRecognized(file.name)) {
-      unknown.push({ name: file.name, detail: `In ${where}.` });
+      unknown.push({ name: file.name, detail: `In ${where}.`, dismissKey: `unknown-files:${location}` });
     }
   }
 
@@ -542,7 +555,7 @@ function checkOtherFiles(ctx: FileContext, alreadyReported: Set<string>): EditDi
         'misplaced',
         `Finished edits outside ${returnName}`,
         misplacedForQueued ? 'attention' : 'info',
-        `${count(misplaced.length, 'file')} named like a finished edit won’t be imported from where ${misplaced.length === 1 ? 'it is' : 'they are'}.`,
+        'Files named like finished edits won’t be imported from where they are.',
         misplaced,
         `To import one, move it to ${returnName}.`
       )
@@ -555,7 +568,7 @@ function checkOtherFiles(ctx: FileContext, alreadyReported: Set<string>): EditDi
           'unknown-files',
           'Unrecognized photo files',
           'info',
-          `${count(unknown.length, 'file')} can’t be traced to a library photo, so a finished edit made from ${unknown.length === 1 ? 'it' : 'one'} wouldn’t be imported.`,
+          'These can’t be traced to a library photo, so a finished edit made from one wouldn’t be imported.',
           unknown,
           'Nothing to do unless you plan to import an edit made from one of them.'
         )
@@ -603,13 +616,18 @@ async function checkReturnFolder(
   // In the single-folder layout everything else here is a working file.
   if (!folders.legacy) {
     for (const file of returned.filter((f) => !f.isEditOutput)) {
-      ignored.push({ name: file.filename, detail: 'The name has no “_edited”, so Import ignores it.' });
+      ignored.push({
+        name: file.filename,
+        detail: 'The name has no “_edited”, so Import ignores it.',
+        dismissKey: `return-ignored:${path.relative(folders.editPath, path.join(folders.returnPath, file.filename))}`,
+      });
     }
     for (const file of files) {
       if (!sameFolder(file.directory, folders.returnPath) && isSameOrInside(file.directory, folders.returnPath)) {
         ignored.push({
           name: file.name,
           detail: `In the subfolder ${folderLabel(folders, file.directory)}. Import doesn’t look in subfolders.`,
+          dismissKey: `return-ignored:${path.relative(folders.editPath, file.absolutePath)}`,
         });
       }
     }
@@ -634,7 +652,7 @@ async function checkReturnFolder(
         'return-ignored',
         `Other files in ${returnName}`,
         'info',
-        `${count(ignored.length, 'file')} Import will ignore.`,
+        'Import will ignore these files.',
         ignored
       )
     );
@@ -674,18 +692,27 @@ async function checkHistory(
         failed.push({
           name: entry.editedFilename,
           detail: `Import failed${entry.errorMessage ? `: ${entry.errorMessage}` : '.'}`,
+          dismissKey: `history-failed:${entry.id}`,
         });
       }
       continue;
     }
     if (!assets.has(entry.sourceAssetId)) {
-      removed.push({ name: entry.sourceFilename, detail: `The source of ${entry.editedFilename} is no longer in the library.` });
+      removed.push({
+        name: entry.sourceFilename,
+        detail: `The source of ${entry.editedFilename} is no longer in the library.`,
+        dismissKey: `history-removed:${entry.id}:source`,
+      });
     }
     // Entries made before edits were linked have no edited photo to look for.
     if (!entry.editedAssetId) continue;
     const edited = assets.get(entry.editedAssetId);
     if (!edited) {
-      removed.push({ name: entry.editedFilename, detail: 'This imported edit is no longer in the library.' });
+      removed.push({
+        name: entry.editedFilename,
+        detail: 'This imported edit is no longer in the library.',
+        dismissKey: `history-removed:${entry.id}:edit`,
+      });
       continue;
     }
     const presence = edited.originalPath ? await presenceOf(edited.originalPath) : null;
@@ -722,7 +749,7 @@ async function checkHistory(
         'history-removed',
         'Edit History entries for photos no longer in the library',
         'info',
-        `${removed.length} found. This is expected if you removed the photos on purpose.`,
+        'This is expected if you removed the photos on purpose.',
         removed
       )
     );
@@ -733,9 +760,9 @@ async function checkHistory(
         'history-failed',
         'Imports that failed and weren’t retried successfully',
         'info',
-        `${count(failed.length, 'failed import')} in Edit History.`,
+        'These imports failed and haven’t succeeded since.',
         failed,
-        'Once you have dealt with one, archive its Edit History entry to stop it appearing here.'
+        'Once you have dealt with one, dismiss it.'
       )
     );
   }
@@ -786,14 +813,18 @@ export async function runEditDiagnostics(input: EditDiagnosticsInput): Promise<E
 
   const orphanedLinks = manifestEntries
     .filter((e) => !assets.has(e.sourceAssetId))
-    .map((e) => ({ name: exportedNameOf(e), detail: `Its source photo, ${e.originalFilename}, is no longer in the library.` }));
+    .map((e) => ({
+      name: exportedNameOf(e),
+      detail: `Its source photo, ${e.originalFilename}, is no longer in the library.`,
+      dismissKey: `orphaned-links:${e.sourceAssetId}`,
+    }));
   if (orphanedLinks.length > 0) {
     checks.push(
       result(
         'orphaned-links',
         'Working files whose photo is gone',
         'info',
-        `${count(orphanedLinks.length, 'manifest entry', 'manifest entries')} for photos no longer in the library.`,
+        'These manifest.json entries are for photos no longer in the library.',
         orphanedLinks
       )
     );
@@ -827,6 +858,10 @@ export async function runEditDiagnostics(input: EditDiagnosticsInput): Promise<E
   }
   checks.push(...(await checkHistory(history, assets)));
 
+  const dismissed = input.dismissedKeys ?? new Set<string>();
+  const markDismissed = (item: EditDiagnosticItem): EditDiagnosticItem =>
+    item.dismissKey && dismissed.has(item.dismissKey) ? { ...item, dismissed: true } : item;
+
   return {
     generatedAt: (input.now?.() ?? new Date()).toISOString(),
     totals: {
@@ -835,6 +870,6 @@ export async function runEditDiagnostics(input: EditDiagnosticsInput): Promise<E
       historyEntries: history.length,
       filesScanned: files.filter((f) => isPhotoFile(f.name)).length,
     },
-    checks,
+    checks: checks.map((check) => ({ ...check, items: check.items.map(markDismissed) })),
   };
 }

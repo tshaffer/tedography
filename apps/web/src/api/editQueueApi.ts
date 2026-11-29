@@ -196,3 +196,12 @@ export async function lookupEditQueueAndHistory(query: string, signal?: AbortSig
 export function checkEditQueue(): Promise<EditDiagnosticsReport> {
   return fetchJson<EditDiagnosticsReport>('/api/edit-queue/diagnostics');
 }
+
+/** Hides findings from the check for good (`dismissed` false brings them back). */
+export function setEditCheckDismissals(keys: string[], dismissed: boolean): Promise<{ ok: boolean }> {
+  return fetchJson<{ ok: boolean }>('/api/edit-queue/diagnostics/dismissals', {
+    method: dismissed ? 'POST' : 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keys }),
+  });
+}

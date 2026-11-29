@@ -65,6 +65,7 @@ MongoDB via Mongoose. Key collections:
 - `faceMatchReviews`
 - `personFaceExamples`
 - `editExportNames` — one permanent record per photo exported through the Edit Queue, holding its working filename (`<root>__tdg<code>.<ext>` for new exports; see `apps/api/src/editQueue/exportNames.ts`). Never deleted; `manifest.json` is rebuilt from it if missing
+- `editCheckDismissals` — “Check Edit Queue” findings the user has dismissed, by the finding's `dismissKey` (see `apps/api/src/editQueue/diagnostics.ts`). The check itself is read-only
 
 ### Media Storage
 

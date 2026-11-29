@@ -15,7 +15,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { helpTopics, helpCategoryOrder, type HelpTopic } from '@tedography/shared';
 import { askHelpQuestion, type HelpAskCitation } from '../../api/helpApi';
-import { useFloatingWindow } from './useFloatingWindow';
+import { resizeHandleStyle, useFloatingWindow } from '../shared/useFloatingWindow';
 
 const windowStorageKey = 'tedography.helpWindow';
 
@@ -23,7 +23,6 @@ const windowStorageKey = 'tedography.helpWindow';
 // above the app's dialogs so it can be read while using them.
 const windowStyle: CSSProperties = {
   position: 'fixed',
-  zIndex: 2050,
   backgroundColor: '#fff',
   border: '1px solid #c8c8c8',
   borderRadius: '12px',
@@ -45,18 +44,6 @@ const headerStyle: CSSProperties = {
   userSelect: 'none',
   // Lets a finger drag the window instead of scrolling the page.
   touchAction: 'none',
-};
-
-const resizeHandleStyle: CSSProperties = {
-  position: 'absolute',
-  right: 0,
-  bottom: 0,
-  width: '20px',
-  height: '20px',
-  cursor: 'nwse-resize',
-  touchAction: 'none',
-  background:
-    'linear-gradient(135deg, transparent 50%, #b5b5b5 50%, #b5b5b5 56%, transparent 56%, transparent 68%, #b5b5b5 68%, #b5b5b5 74%, transparent 74%)',
 };
 
 const closeButtonStyle: CSSProperties = {
@@ -278,13 +265,15 @@ export function HelpDialog({ open, onClose, initialSlug }: HelpDialogProps) {
   const [askLoading, setAskLoading] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
   const [conversation, setConversation] = useState<HelpConversationTurn[]>([]);
-  const { rect, dragHandlers } = useFloatingWindow(windowStorageKey);
+  const { rect, dragHandlers, zIndex, raise } = useFloatingWindow(windowStorageKey);
   const windowRef = useRef<HTMLElement>(null);
 
   // Typing and scrolling go to Help as soon as it opens.
   useEffect(() => {
-    if (open) windowRef.current?.focus({ preventScroll: true });
-  }, [open]);
+    if (!open) return;
+    raise();
+    windowRef.current?.focus({ preventScroll: true });
+  }, [open, raise]);
 
   const filteredTopics = useMemo(
     () => helpTopics.filter((topic) => topicMatchesQuery(topic, searchQuery)),
@@ -354,7 +343,9 @@ export function HelpDialog({ open, onClose, initialSlug }: HelpDialogProps) {
       aria-label="Help"
       tabIndex={-1}
       onKeyDown={handleKeyDown}
-      style={{ ...windowStyle, left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
+      onPointerDownCapture={raise}
+      onFocusCapture={raise}
+      style={{ ...windowStyle, zIndex, left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
     >
       <div style={headerStyle} {...dragHandlers('move')}>
         <h2 style={{ margin: 0, fontSize: '18px' }}>Help</h2>

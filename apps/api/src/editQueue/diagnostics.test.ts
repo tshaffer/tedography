@@ -295,4 +295,34 @@ describe('runEditDiagnostics', () => {
 
     assert.deepEqual(namesIn(report, 'history-failed'), ['open_edited.tif']);
   });
+
+  it('marks a dismissed finding until the situation changes', async () => {
+    await mergeIntoManifest(editPath, []);
+    await write(path.join(completedEdits, 'stranger.jpg'));
+    const first = await run([]);
+    const key = checkOf(first, 'unknown-files')!.items[0]!.dismissKey!;
+
+    const second = await run([], { dismissedKeys: new Set([key]) });
+    assert.equal(checkOf(second, 'unknown-files')!.items[0]!.dismissed, true);
+
+    await fs.rename(path.join(completedEdits, 'stranger.jpg'), path.join(activeEdits, 'stranger.jpg'));
+    const third = await run([], { dismissedKeys: new Set([key]) });
+    assert.equal(checkOf(third, 'unknown-files')!.items[0]!.dismissed, undefined);
+  });
+
+  it('offers no dismissal for problems that block an import', async () => {
+    const a = await photo('a', 'IMG_1.jpg');
+    const b = await photo('b', 'IMG_2.jpg');
+    await mergeIntoManifest(editPath, [link(b)]);
+    await write(path.join(activeEdits, 'IMG_1.jpg'));
+    await write(path.join(activeEdits, 'IMG_2_edited.tif'));
+    await write(path.join(exportedTiffs, 'nobody_edited.tif'));
+    await fs.rm(a.originalPath!);
+
+    const report = await run([a, b], { queue: [queued('a'), queued('b')], records: [record(b)] });
+    const blocking = report.checks.filter((c) => c.status === 'attention');
+
+    assert.deepEqual(blocking.map((c) => c.id).sort(), ['misplaced', 'originals', 'return-problems', 'unlinked']);
+    assert.deepEqual(blocking.flatMap((c) => c.items).filter((i) => i.dismissKey), []);
+  });
 });

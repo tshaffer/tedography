@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { Router, type Router as RouterType, type Response } from 'express';
+import { Router, type Request, type Router as RouterType, type Response } from 'express';
 import { requireFeature } from '../middleware/requireFeature.js';
 import { config } from '../config.js';
 import { log } from '../logger.js';
@@ -53,6 +53,7 @@ import {
 } from '../editQueue/manifest.js';
 import { entriesMissingFromManifest } from '../editQueue/exportNames.js';
 import { exportNameStore, listExportNames, recordManifestNames } from '../repositories/editExportNameRepository.js';
+import { addDismissals, listDismissedKeys, removeDismissals } from '../repositories/editCheckDismissalRepository.js';
 import { exportOneAsset, type ExportItemResult } from '../editQueue/exportService.js';
 import {
   UnsafeDeleteError,
@@ -257,7 +258,8 @@ editQueueRoutes.get('/lookup', async (req, res) => {
 
 // ─── GET /diagnostics — check the queue, history, records and files agree ────
 //
-// Strictly read-only: it reports problems and never repairs them.
+// The check is strictly read-only: it reports problems and never repairs them.
+// The only thing stored is which findings the user has dismissed.
 
 async function findDiagnosticAssets(assetIds: string[]): Promise<DiagnosticAsset[]> {
   const assets = await findByIds(assetIds);
@@ -274,11 +276,12 @@ async function findDiagnosticAssets(assetIds: string[]): Promise<DiagnosticAsset
 
 editQueueRoutes.get('/diagnostics', requireFeature('maintenance'), async (_req, res) => {
   try {
-    const [folders, queue, history, records] = await Promise.all([
+    const [folders, queue, history, records, dismissedKeys] = await Promise.all([
       loadEditFolders(),
       getQueueEntries(),
       getAllHistoryEntries(),
       listExportNames(),
+      listDismissedKeys(),
     ]);
     res.json(
       await runEditDiagnostics({
@@ -286,6 +289,7 @@ editQueueRoutes.get('/diagnostics', requireFeature('maintenance'), async (_req, 
         queue,
         history,
         records,
+        dismissedKeys,
         findAssets: findDiagnosticAssets,
         hashFile: computeSha256ForFile,
       })
@@ -295,6 +299,38 @@ editQueueRoutes.get('/diagnostics', requireFeature('maintenance'), async (_req, 
     res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to check the edit queue' });
   }
 });
+
+// ─── POST, DELETE /diagnostics/dismissals — hide or restore findings ─────────
+
+function dismissalKeysFrom(body: unknown): string[] | null {
+  const keys = (body as { keys?: unknown } | undefined)?.keys;
+  const valid =
+    Array.isArray(keys) &&
+    keys.length > 0 &&
+    keys.length <= 1000 &&
+    keys.every((key) => typeof key === 'string' && key.length > 0 && key.length <= 2000);
+  return valid ? (keys as string[]) : null;
+}
+
+function changeDismissals(change: (keys: string[]) => Promise<void>) {
+  return async (req: Request, res: Response): Promise<void> => {
+    const keys = dismissalKeysFrom(req.body);
+    if (!keys) {
+      res.status(400).json({ error: 'keys must be a non-empty array of strings' });
+      return;
+    }
+    try {
+      await change(keys);
+      res.json({ ok: true });
+    } catch (error) {
+      log.error('Failed to update dismissed findings', error);
+      res.status(500).json({ error: 'Failed to update dismissed findings' });
+    }
+  };
+}
+
+editQueueRoutes.post('/diagnostics/dismissals', requireFeature('maintenance'), changeDismissals(addDismissals));
+editQueueRoutes.delete('/diagnostics/dismissals', requireFeature('maintenance'), changeDismissals(removeDismissals));
 
 // ─── POST / — add/upsert asset ────────────────────────────────────────────────
 

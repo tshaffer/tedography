@@ -17,12 +17,56 @@ export interface DiagnosticGroup {
   checks: EditDiagnosticCheck[];
 }
 
-/** The report's checks by status, most urgent first; empty groups are left out. */
+/** The checks without dismissed findings; a check with nothing else left is dropped. */
+export function visibleDiagnosticChecks(report: EditDiagnosticsReport): EditDiagnosticCheck[] {
+  return report.checks.flatMap((check) => {
+    const items = check.items.filter((item) => !item.dismissed);
+    return check.items.length > 0 && items.length === 0 ? [] : [{ ...check, items }];
+  });
+}
+
+export interface DismissedFinding {
+  key: string;
+  checkTitle: string;
+  name: string;
+  detail: string;
+}
+
+export function dismissedFindings(report: EditDiagnosticsReport): DismissedFinding[] {
+  return report.checks.flatMap((check) =>
+    check.items.flatMap((item) =>
+      item.dismissed && item.dismissKey
+        ? [{ key: item.dismissKey, checkTitle: check.title, name: item.name, detail: item.detail }]
+        : []
+    )
+  );
+}
+
+/** The report as it stands once the findings with these keys are dismissed or restored. */
+export function withDismissals(
+  report: EditDiagnosticsReport,
+  keys: string[],
+  dismissed: boolean
+): EditDiagnosticsReport {
+  const changed = new Set(keys);
+  return {
+    ...report,
+    checks: report.checks.map((check) => ({
+      ...check,
+      items: check.items.map((item) =>
+        item.dismissKey && changed.has(item.dismissKey) ? { ...item, dismissed } : item
+      ),
+    })),
+  };
+}
+
+/** The visible checks by status, most urgent first; empty groups are left out. */
 export function groupDiagnosticChecks(report: EditDiagnosticsReport): DiagnosticGroup[] {
+  const checks = visibleDiagnosticChecks(report);
   return DIAGNOSTIC_STATUS_ORDER.map((status) => ({
     status,
     label: DIAGNOSTIC_STATUS_LABELS[status],
-    checks: report.checks.filter((c) => c.status === status),
+    checks: checks.filter((c) => c.status === status),
   })).filter((group) => group.checks.length > 0);
 }
 
@@ -65,6 +109,10 @@ export function formatDiagnosticsReport(report: EditDiagnosticsReport): string {
         lines.push(`  What to do: ${check.advice}`);
       }
     }
+  }
+  const hidden = dismissedFindings(report).length;
+  if (hidden > 0) {
+    lines.push('', `${hidden} dismissed ${hidden === 1 ? 'finding is' : 'findings are'} not listed.`);
   }
   return `${lines.join('\n')}\n`;
 }

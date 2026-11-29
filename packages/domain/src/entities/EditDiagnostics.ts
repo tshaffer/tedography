@@ -11,6 +11,11 @@ export interface EditDiagnosticItem {
   // What the finding is about: usually a filename.
   name: string;
   detail: string;
+  // Present when the user may hide this finding for good. It identifies the
+  // finding, so it changes if the situation does and the finding shows again.
+  dismissKey?: string;
+  // The user has dismissed this finding.
+  dismissed?: boolean;
 }
 
 export interface EditDiagnosticCheck {
