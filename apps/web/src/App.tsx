@@ -15881,6 +15881,7 @@ export default function App() {
         notice={editQueueExportNotice}
         error={editQueueExportError}
         results={editQueueExportResults}
+        exportPath={editFolderInfo?.folders.exportPath ?? null}
         onExportAnyway={(assetIds) => void handleExportEditQueue(assetIds, assetIds)}
         onClose={() => {
           setEditQueueExportDialogOpen(false);

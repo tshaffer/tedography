@@ -8,6 +8,7 @@ interface ExportQueueResultDialogProps {
   notice: string | null;
   error: string | null;
   results: ExportItemResult[] | null;
+  exportPath: string | null;
   // Re-export photos whose earlier working copy couldn't be found, after confirmation.
   onExportAnyway: (assetIds: string[]) => void;
   onClose: () => void;
@@ -96,6 +97,7 @@ export function ExportQueueResultDialog({
   notice,
   error,
   results,
+  exportPath,
   onExportAnyway,
   onClose,
 }: ExportQueueResultDialogProps): ReactElement | null {
@@ -107,6 +109,10 @@ export function ExportQueueResultDialog({
   const renamed = (results ?? []).filter(
     (r) => (r.status === 'exported' || r.status === 'alreadyExported') && r.exportedFilename && r.exportedFilename !== r.filename
   );
+
+  // Lightroom only needs synchronizing when this export added files.
+  const hasNewFiles = (results ?? []).some((r) => r.status === 'exported');
+  const exportFolderName = exportPath?.split('/').filter(Boolean).pop() ?? null;
 
   function handleOverlayClick(): void {
     if (!exporting) onClose();
@@ -153,6 +159,13 @@ export function ExportQueueResultDialog({
             <p style={{ ...messageStyle, marginTop: '10px', fontSize: '11px', color: '#6b7280' }}>
               Existing files in the export folder are never overwritten or deleted by Tedography.
             </p>
+            {hasNewFiles ? (
+              <p style={{ ...messageStyle, marginTop: '10px', color: '#1f2937' }}>
+                <strong>Next, in Lightroom Classic:</strong> in the Library module’s Folders panel, right-click{' '}
+                <strong>{exportFolderName ?? 'the export folder'}</strong> and choose <strong>Synchronize Folder…</strong>.
+                Leave <strong>Remove missing photos from catalog</strong> unchecked.
+              </p>
+            ) : null}
           </div>
         )}
         {!exporting ? (
