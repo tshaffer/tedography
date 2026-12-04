@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { MediaType } from '@tedography/domain';
 
-const photoExtensions = new Set(['.jpg', '.jpeg', '.png', '.heic', '.nef', '.dng', '.tif', '.tiff']);
+const photoExtensions = new Set(['.jpg', '.jpeg', '.png', '.heic', '.nef', '.dng', '.arw', '.tif', '.tiff']);
 
 export function getMediaSupport(filename: string): {
   extension: string | null;

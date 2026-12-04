@@ -18,7 +18,7 @@ export function buildDisplayFilePlan(input: {
 }): DisplayFilePlan {
   const normalizedOriginalFileFormat = input.originalFileFormat.toLowerCase();
 
-  const formatsRequiringDerivedDisplay = new Set(['heic', 'tif', 'tiff', 'nef', 'dng']);
+  const formatsRequiringDerivedDisplay = new Set(['heic', 'tif', 'tiff', 'nef', 'dng', 'arw']);
 
   if (formatsRequiringDerivedDisplay.has(normalizedOriginalFileFormat)) {
     return {

@@ -105,7 +105,7 @@ In the right panel, choose where to put the imported photos:
 Click **Import**. For each photo Tedography:
 1. Computes a SHA-256 hash and checks for duplicates
 2. Extracts EXIF metadata (capture date/time, camera info, GPS coordinates with reverse-geocoding to city/state/country)
-3. Converts HEIC files to display JPEG (stored in the derived root)
+3. Converts HEIC, TIFF and RAW (NEF, DNG, ARW) files to a display JPEG (stored in the derived root)
 4. Generates a JPEG thumbnail
 5. Creates a record in the database
 6. Schedules the People pipeline for the new asset (if enabled)

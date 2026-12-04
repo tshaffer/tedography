@@ -119,7 +119,7 @@ For each file during registration:
 1. Hash the file (SHA-256)
 2. Check for duplicates by path and hash
 3. Extract EXIF metadata (capture date/time, dimensions, camera info, GPS/location with reverse geocoding); `locationSource` is stamped `'exif'` when the file supplied a location, `'none'` otherwise
-4. Convert HEIC → JPEG if needed (stored in derived root)
+4. Convert HEIC, TIFF and RAW (NEF, DNG, ARW) → display JPEG (stored in derived root)
 5. Generate a JPEG thumbnail (stored in derived root)
 6. Create a `MediaAsset` record in MongoDB
 7. Schedule the people pipeline for the new asset
