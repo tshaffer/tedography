@@ -485,6 +485,8 @@ export function EditQueueDialog({
   const selectedCount = selectedIds.size;
   const selectedAssetIds = Array.from(selectedIds);
   const refreshDisabled = refreshing || loading || exporting || importing;
+  // The whole queue, whatever the edit type filter shows.
+  const exportedCount = entries.filter((e) => e.isExported).length;
   // The folder finished edits are imported from, called by its real name.
   const finishedFolderName = editFolderInfo?.folders.returnPath.split('/').filter(Boolean).pop();
   const finishedFolder = finishedFolderName ? `${finishedFolderName} folder` : 'finished-edits folder';
@@ -574,11 +576,21 @@ export function EditQueueDialog({
       <div data-dialog-box style={dialogStyle} onClick={(e) => e.stopPropagation()}>
 
         <div data-dialog-handle style={headerStyle}>
-          <h2 style={titleStyle}>
-            {isClassifying
-              ? `Classify Edited Files (${classifyCandidates.length})`
-              : `Edit Queue${entries.length > 0 ? ` (${entries.length})` : ''}`}
-          </h2>
+          <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: '10px' }}>
+            <h2 style={titleStyle}>
+              {isClassifying
+                ? `Classify Edited Files (${classifyCandidates.length})`
+                : `Edit Queue${entries.length > 0 ? ` (${entries.length})` : ''}`}
+            </h2>
+            {isClassifying || entries.length === 0 ? null : (
+              <span
+                style={{ fontSize: '12px', color: '#6b7280', whiteSpace: 'nowrap' }}
+                title="Photos in the queue that have been exported (marked ✓ in the list)"
+              >
+                <span style={{ color: '#16a34a' }}>✓</span> {exportedCount} exported
+              </span>
+            )}
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             {isClassifying ? null : (
               <button
