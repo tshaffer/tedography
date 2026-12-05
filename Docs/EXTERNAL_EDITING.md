@@ -699,6 +699,8 @@ Confirm that:
 - The image dimensions are correct.
 - The colors and brightness are consistent with the external editor.
 - The original capture date and location information have been retained, when available.
+
+How the capture date and location are chosen: by default they come from the finished file's metadata (Lightroom carries the original's over, and a date corrected in Lightroom is kept), and from the original photo when the finished file has none. A date or location that was set in tedography always wins instead: a date entered with Set Capture Date, a date marked wrong, or a location set with Set Location or Fill Missing Locations. Scanned slides never take a date or location from the finished file, because its metadata holds the scanner's clock, not the slide's date; a slide with an unknown date stays unknown.
 - The corresponding Edit Queue entry has been resolved.
 
 The expected behavior is for tedography to generate the appropriate display image and retain the imported TIFF as the finished image asset.

@@ -31,7 +31,6 @@ import { originalFolderOf } from '../editLookup/historyDetails.js';
 import { buildDisplayFilePlan } from '../import/displayFilePlanning.js';
 import { convertToDisplayJpeg } from '../import/displayJpegConversion.js';
 import { extractImportMetadata } from '../import/exifMetadata.js';
-import { classifyExtractedCaptureDate } from '../import/captureProvenance.js';
 import { computeSha256ForFile } from '../import/fileHash.js';
 import {
   buildThumbnailDerivedRelativePath,
@@ -65,6 +64,7 @@ import {
   type ReturnScanResult,
 } from '../editQueue/returnFiles.js';
 import { placeEditedFile } from '../editQueue/importPlacement.js';
+import { resolveEditedAssetMetadata } from '../editQueue/inheritedMetadata.js';
 
 export const editQueueRoutes: RouterType = Router();
 
@@ -818,35 +818,9 @@ editQueueRoutes.post('/import', requireFeature('maintenance'), async (req, res) 
         await generateJpegThumbnail({ sourceAbsolutePath: thumbSrcPath, targetAbsolutePath: thumbnailAbsPath });
       }
 
-      // Inherit location: prefer EXIF from edited file, fall back to source asset
-      const locationLatitude = (exif.locationLatitude != null) ? exif.locationLatitude : (sourceAsset.locationLatitude ?? null);
-      const locationLongitude = (exif.locationLongitude != null) ? exif.locationLongitude : (sourceAsset.locationLongitude ?? null);
-      const locationLabel = (locationLatitude != null)
-        ? ((exif.locationLabel != null) ? exif.locationLabel : (sourceAsset.locationLabel ?? null))
-        : null;
-      const city = (locationLatitude != null)
-        ? ((exif.city != null) ? exif.city : (sourceAsset.city ?? null))
-        : null;
-      const state = (locationLatitude != null)
-        ? ((exif.state != null) ? exif.state : (sourceAsset.state ?? null))
-        : null;
-      const country = (locationLatitude != null)
-        ? ((exif.country != null) ? exif.country : (sourceAsset.country ?? null))
-        : null;
-
-      // Inherit captureDateTime: prefer EXIF from edited file, fall back to source asset
-      const sourceCaptureDateTime: Date | null = (() => {
-        const v = sourceAsset.captureDateTime;
-        if (!v) return null;
-        const d = new Date(v);
-        return Number.isNaN(d.getTime()) ? null : d;
-      })();
-      const captureDateTime = exif.captureDateTime ?? sourceCaptureDateTime;
-      // Edited files often have stripped EXIF; when the date is inherited from the
-      // source asset, inherit its provenance too.
-      const captureDateTimeSource = exif.captureDateTime
-        ? classifyExtractedCaptureDate(exif)
-        : (sourceAsset.captureDateTimeSource ?? null);
+      // Capture date and location: the edited file's EXIF by default, but never
+      // over a date or location established in Tedography (see inheritedMetadata.ts).
+      const inherited = resolveEditedAssetMetadata(sourceAsset, exif);
 
       // Inherit album memberships from source.
       // Use albumIds directly since albumMemberships may not be populated for older assets.
@@ -873,19 +847,12 @@ editQueueRoutes.post('/import', requireFeature('maintenance'), async (req, res) 
         filename: editedFilename,
         mediaType: mediaSupport.mediaType as MediaType,
         photoState: PhotoState.New,
-        captureDateTime,
-        captureDateTimeSource,
+        ...inherited,
         exifCaptureDateTime: exif.captureDateTime,
         cameraMake: exif.cameraMake,
         cameraModel: exif.cameraModel,
         width: exif.width ?? null,
         height: exif.height ?? null,
-        locationLabel,
-        locationLatitude,
-        locationLongitude,
-        city,
-        state,
-        country,
         importedAt: new Date(),
         originalStorageRootId: sourceStorageRoot.id,
         originalArchivePath: relativeToRoot,
