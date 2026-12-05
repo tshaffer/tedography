@@ -58,6 +58,10 @@ const mediaAssetSchema = new Schema<MediaAsset>(
     displayArchivePath: { type: String, required: false, trim: true },
     displayDerivedPath: { type: String, required: false, trim: true },
     displayFileFormat: { type: String, required: true, trim: true },
+    displaySource: { type: String, required: false, enum: ['supplied', null], default: undefined },
+    displayContentHash: { type: String, required: false, trim: true },
+    externalSourceId: { type: String, required: false, trim: true },
+    cameraRole: { type: String, required: false, enum: ['scanner', null], default: undefined },
     thumbnailStorageType: {
       type: String,
       required: false,

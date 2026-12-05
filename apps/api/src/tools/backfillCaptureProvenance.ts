@@ -243,7 +243,9 @@ async function main(): Promise<void> {
   await connectToMongo();
 
   try {
-    const query: Record<string, unknown> = {};
+    // Assets with a supplied display (scanned slides) never take their date
+    // provenance from the scanning camera's EXIF, even with --force.
+    const query: Record<string, unknown> = { displaySource: { $ne: 'supplied' } };
     if (!options.force) {
       query.$or = [
         { captureDateTimeSource: { $exists: false } },

@@ -8,6 +8,8 @@ import type {
   RegisterImportResponse,
   ScanImportRequest,
   ScanImportResponse,
+  SuppliedDisplayImportRequest,
+  SuppliedDisplayImportResponse,
   VerifyKnownAssetsInFolderResponse
 } from '@tedography/domain';
 
@@ -92,6 +94,18 @@ export async function rebuildDerivedFilesInFolder(
   request: RefreshFolderRequest
 ): Promise<RefreshOperationResponse> {
   return fetchJson<RefreshOperationResponse>('/api/import/rebuild-derived', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(request)
+  });
+}
+
+export async function importSuppliedDisplayManifest(
+  request: SuppliedDisplayImportRequest
+): Promise<SuppliedDisplayImportResponse> {
+  return fetchJson<SuppliedDisplayImportResponse>('/api/import/supplied-display-manifest', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'

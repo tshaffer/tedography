@@ -100,6 +100,18 @@ export interface MediaAsset {
   displayArchivePath?: string | null;
   displayDerivedPath?: string | null;
   displayFileFormat: string;
+  // 'supplied' when the display file is a processed image supplied at import
+  // (e.g. by SlideScan) rather than one Tedography derives from the original.
+  // A supplied display is archival: it is never regenerated from the original.
+  // Absent on all other assets, which keep today's behavior.
+  displaySource?: 'supplied' | null;
+  // SHA-256 of the supplied display file, for integrity checks and cache busting.
+  displayContentHash?: string | null;
+  // Identifier from the system that supplied the asset (e.g. a SlideScan capture id).
+  externalSourceId?: string | null;
+  // 'scanner' when cameraMake/cameraModel describe the device that digitized a
+  // slide or print, not the camera that took the photograph. Absent = camera.
+  cameraRole?: 'scanner' | null;
 
   // Thumbnail file reference.
   thumbnailStorageType?: 'derived-root' | null;

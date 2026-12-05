@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { MediaType, type MediaAsset } from '@tedography/domain';
 import { connectToMongo } from '../db.js';
 import { resolveDerivedAbsolutePath } from '../import/derivedStorage.js';
+import { computeSha256ForFile } from '../import/fileHash.js';
 import { getStorageRootById } from '../import/storageRoots.js';
 import { resolveSafeAbsolutePath } from '../import/storagePathUtils.js';
 import { log } from '../logger.js';
@@ -18,6 +19,7 @@ type AssetIntegrityProblemCategory =
   | 'InvalidThumbnailReference'
   | 'MissingStorageRoot'
   | 'FileSizeMismatch'
+  | 'DisplayContentMismatch'
   | 'Other';
 
 interface AssetIntegrityProblem {
@@ -39,6 +41,7 @@ interface AssetIntegritySummary {
   invalidThumbnailReferences: number;
   missingStorageRoots: number;
   fileSizeMismatches: number;
+  displayContentMismatches: number;
   otherProblems: number;
 }
 
@@ -66,6 +69,7 @@ function createEmptySummary(): AssetIntegritySummary {
     invalidThumbnailReferences: 0,
     missingStorageRoots: 0,
     fileSizeMismatches: 0,
+    displayContentMismatches: 0,
     otherProblems: 0
   };
 }
@@ -98,6 +102,9 @@ function incrementCategoryCount(
       return;
     case 'FileSizeMismatch':
       summary.fileSizeMismatches += 1;
+      return;
+    case 'DisplayContentMismatch':
+      summary.displayContentMismatches += 1;
       return;
     case 'Other':
       summary.otherProblems += 1;
@@ -288,6 +295,20 @@ async function verifyDisplayReference(
         'MissingDisplayFile',
         `display file not found: ${asset.displayArchivePath}`
       );
+    } else if (asset.displaySource === 'supplied') {
+      // A supplied display can't be regenerated from the original, so check its
+      // content, not just its presence.
+      if (!isNonEmptyString(asset.displayContentHash)) {
+        addProblem(summary, problems, asset, 'InvalidDisplayReference', 'supplied display has no displayContentHash');
+      } else if ((await computeSha256ForFile(displayAbsolutePath)) !== asset.displayContentHash) {
+        addProblem(
+          summary,
+          problems,
+          asset,
+          'DisplayContentMismatch',
+          `supplied display file has changed since import: ${asset.displayArchivePath}`
+        );
+      }
     }
   } else if (asset.displayStorageType === 'derived-root') {
     if (!isNonEmptyString(asset.displayDerivedPath)) {
@@ -516,6 +537,7 @@ function printHumanReadableResult(result: AssetIntegrityVerificationResult): voi
   log.info(`  invalidThumbnailReferences=${summary.invalidThumbnailReferences}`);
   log.info(`  missingStorageRoots=${summary.missingStorageRoots}`);
   log.info(`  fileSizeMismatches=${summary.fileSizeMismatches}`);
+  log.info(`  displayContentMismatches=${summary.displayContentMismatches}`);
   log.info(`  otherProblems=${summary.otherProblems}`);
 
   if (problems.length === 0) {

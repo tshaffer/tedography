@@ -9,8 +9,11 @@ import type {
   RegisterImportRequest,
   RegisterImportResponse,
   ScanImportRequest,
-  ScanImportResponse
+  ScanImportResponse,
+  SuppliedDisplayImportRequest,
+  SuppliedDisplayImportResponse
 } from '@tedography/domain';
+import { SUPPLIED_DISPLAY_MAX_BATCH_SIZE } from '@tedography/domain';
 import { browseDirectory, BrowseServiceError } from '../import/browseService.js';
 import {
   rebuildDerivedFilesInFolder,
@@ -23,6 +26,8 @@ import {
 } from '../import/verifyService.js';
 import { registerImportedFiles, RegisterImportServiceError } from '../import/registerImportService.js';
 import { scanImportTarget, ScanServiceError } from '../import/scanService.js';
+import { importSuppliedDisplayManifest, SuppliedDisplayImportError } from '../import/suppliedDisplay/importService.js';
+import { suppliedDisplayImportDeps } from '../import/suppliedDisplay/productionDeps.js';
 import { resolveSafeAbsolutePath } from '../import/storagePathUtils.js';
 import { getStorageRootById, getStorageRoots } from '../import/storageRoots.js';
 import { log } from '../logger.js';
@@ -203,6 +208,69 @@ importRoutes.post('/register', requireFeature('import'), async (req, res) => {
     log.error('Failed to register import files', error);
     const errorResponse: ImportApiErrorResponse = { error: 'Failed to register files' };
     res.status(500).json(errorResponse);
+  }
+});
+
+let suppliedDisplayImportRunning = false;
+
+importRoutes.post('/supplied-display-manifest', requireFeature('import'), async (req, res) => {
+  const body = req.body as Partial<SuppliedDisplayImportRequest> | undefined;
+  if (typeof body?.manifestPath !== 'string' || body.manifestPath.trim().length === 0) {
+    const errorResponse: ImportApiErrorResponse = { error: 'manifestPath is required' };
+    res.status(400).json(errorResponse);
+    return;
+  }
+  if (typeof body.dryRun !== 'boolean') {
+    const errorResponse: ImportApiErrorResponse = { error: 'dryRun must be true or false' };
+    res.status(400).json(errorResponse);
+    return;
+  }
+
+  const albumId = typeof body.albumId === 'string' && body.albumId.trim().length > 0 ? body.albumId.trim() : undefined;
+  const offset = body.offset ?? 0;
+  const limit = body.limit ?? SUPPLIED_DISPLAY_MAX_BATCH_SIZE;
+  if (!Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > SUPPLIED_DISPLAY_MAX_BATCH_SIZE) {
+    const errorResponse: ImportApiErrorResponse = {
+      error: `offset must be a whole number ≥ 0 and limit between 1 and ${SUPPLIED_DISPLAY_MAX_BATCH_SIZE}`
+    };
+    res.status(400).json(errorResponse);
+    return;
+  }
+
+  // One manifest batch at a time: two overlapping runs could race on the same
+  // entries (both see "new", both create an asset).
+  if (suppliedDisplayImportRunning) {
+    const errorResponse: ImportApiErrorResponse = { error: 'Another manifest import is running; try again when it finishes' };
+    res.status(409).json(errorResponse);
+    return;
+  }
+  suppliedDisplayImportRunning = true;
+
+  try {
+    const response: SuppliedDisplayImportResponse = await importSuppliedDisplayManifest(
+      {
+        manifestPath: body.manifestPath.trim(),
+        dryRun: body.dryRun,
+        replaceDisplays: body.replaceDisplays === true,
+        offset,
+        limit,
+        ...(albumId ? { albumId } : {})
+      },
+      suppliedDisplayImportDeps
+    );
+    res.json(response);
+  } catch (error) {
+    if (error instanceof SuppliedDisplayImportError) {
+      const errorResponse: ImportApiErrorResponse = { error: error.message };
+      res.status(error.code === 'NOT_FOUND' ? 404 : 400).json(errorResponse);
+      return;
+    }
+
+    log.error('Failed to import supplied-display manifest', error);
+    const errorResponse: ImportApiErrorResponse = { error: 'Failed to import manifest' };
+    res.status(500).json(errorResponse);
+  } finally {
+    suppliedDisplayImportRunning = false;
   }
 });
 

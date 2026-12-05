@@ -103,6 +103,9 @@ export async function getAllAssetsForLibrary(): Promise<MediaAsset[]> {
           sourceAssetId: 1,
           editMethod: 1,
           editedAssetIds: 1,
+          displaySource: 1,
+          displayContentHash: 1,
+          cameraRole: 1,
           rating: 1,
           linkedAudioStorageRootId: 1,
           linkedAudioArchivePath: 1,
@@ -169,6 +172,9 @@ export async function getAssetPageForLibrary(input?: {
           sourceAssetId: 1,
           editMethod: 1,
           editedAssetIds: 1,
+          displaySource: 1,
+          displayContentHash: 1,
+          cameraRole: 1,
           rating: 1,
           linkedAudioStorageRootId: 1,
           linkedAudioArchivePath: 1,
@@ -377,6 +383,11 @@ export interface CreateMediaAssetInput {
   linkedAudioArchivePath?: string | null;
   linkedAudioFileFormat?: string | null;
   linkedAudioDurationSeconds?: number | null;
+  displaySource?: 'supplied' | null;
+  displayContentHash?: string | null;
+  externalSourceId?: string | null;
+  cameraRole?: 'scanner' | null;
+  captureDateTimeMarkedWrong?: boolean | null;
 }
 
 export async function createMediaAsset(input: CreateMediaAssetInput): Promise<MediaAsset> {
@@ -425,6 +436,11 @@ export async function createMediaAsset(input: CreateMediaAssetInput): Promise<Me
     ...(input.linkedAudioArchivePath != null && { linkedAudioArchivePath: input.linkedAudioArchivePath }),
     ...(input.linkedAudioFileFormat != null && { linkedAudioFileFormat: input.linkedAudioFileFormat }),
     ...(input.linkedAudioDurationSeconds != null && { linkedAudioDurationSeconds: input.linkedAudioDurationSeconds }),
+    ...(input.displaySource != null && { displaySource: input.displaySource }),
+    ...(input.displayContentHash != null && { displayContentHash: input.displayContentHash }),
+    ...(input.externalSourceId != null && { externalSourceId: input.externalSourceId }),
+    ...(input.cameraRole != null && { cameraRole: input.cameraRole }),
+    ...(input.captureDateTimeMarkedWrong != null && { captureDateTimeMarkedWrong: input.captureDateTimeMarkedWrong }),
   };
 
   if (input.thumbnailStorageType) {
@@ -753,6 +769,50 @@ export async function updateMediaAssetSourceData(
 
   const asset = await MediaAssetModel.findOneAndUpdate(
     { id: input.id },
+    { $set: updatePayload },
+    { returnDocument: 'after', projection: { _id: 0 }, runValidators: true }
+  ).lean<MediaAsset | null>();
+  return asset ? normalizeMediaAsset(asset) : null;
+}
+
+/**
+ * Field-level update for assets whose display file is supplied (see
+ * Docs/SUPPLIED_DISPLAY_DESIGN.md). Unlike updateMediaAssetSourceData it sets
+ * only the fields given, so capture dates, location and other user data are
+ * never touched unless explicitly passed.
+ */
+export interface SuppliedDisplayAssetUpdate {
+  captureDateTime?: string | null;
+  captureDateTimeSource?: CaptureDateTimeSource | null;
+  captureDateTimeMarkedWrong?: boolean | null;
+  originalFileSizeBytes?: number;
+  originalContentHash?: string;
+  exifCaptureDateTime?: string | null;
+  cameraMake?: string | null;
+  cameraModel?: string | null;
+  width?: number | null;
+  height?: number | null;
+  displayStorageType?: DisplayStorageType;
+  displayStorageRootId?: string | null;
+  displayArchivePath?: string | null;
+  displayDerivedPath?: string | null;
+  displayFileFormat?: string;
+  displaySource?: 'supplied';
+  displayContentHash?: string;
+  externalSourceId?: string | null;
+  cameraRole?: 'scanner' | null;
+  thumbnailStorageType?: 'derived-root' | null;
+  thumbnailDerivedPath?: string | null;
+  thumbnailFileFormat?: string | null;
+}
+
+export async function updateSuppliedDisplayAsset(
+  id: string,
+  fields: SuppliedDisplayAssetUpdate
+): Promise<MediaAsset | null> {
+  const updatePayload = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+  const asset = await MediaAssetModel.findOneAndUpdate(
+    { id },
     { $set: updatePayload },
     { returnDocument: 'after', projection: { _id: 0 }, runValidators: true }
   ).lean<MediaAsset | null>();

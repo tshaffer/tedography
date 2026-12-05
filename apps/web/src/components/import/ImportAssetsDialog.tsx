@@ -421,13 +421,16 @@ interface ImportAssetsDialogProps {
   onClose: () => void;
   onImportCompleted?: () => void;
   initialAlbumDestination?: ImportAssetsDialogInitialAlbumDestination | null;
+  // Opens the SlideScan manifest import (RAW originals with supplied display images).
+  onOpenManifestImport?: () => void;
 }
 
 export function ImportAssetsDialog({
   open,
   onClose,
   onImportCompleted,
-  initialAlbumDestination
+  initialAlbumDestination,
+  onOpenManifestImport
 }: ImportAssetsDialogProps) {
   const [roots, setRoots] = useState<StorageRootDto[]>([]);
   const [rootsLoading, setRootsLoading] = useState(false);
@@ -1115,7 +1118,14 @@ export function ImportAssetsDialog({
   return (
     <div style={overlayStyle} onClick={onClose}>
       <section data-dialog-box style={dialogStyle} onClick={(event) => event.stopPropagation()}>
-        <h2 data-dialog-handle style={{ margin: 0 }}>Import Assets</h2>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+          <h2 data-dialog-handle style={{ margin: 0 }}>Import Assets</h2>
+          {onOpenManifestImport ? (
+            <button type="button" style={buttonStyle} onClick={onOpenManifestImport}>
+              Import from SlideScan Manifest…
+            </button>
+          ) : null}
+        </div>
         <p style={{ marginTop: '8px', marginBottom: 0, fontSize: '12px', color: '#666' }}>
           Browse server storage roots like folders, scan the selected folder only, then import directly
           into an album if needed.

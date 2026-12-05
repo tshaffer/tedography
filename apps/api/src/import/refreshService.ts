@@ -17,6 +17,8 @@ import {
 import { resolveOriginalAbsolutePathForAsset } from '../media/resolveAssetMediaPath.js';
 import { buildDisplayFilePlan } from './displayFilePlanning.js';
 import { convertToDisplayJpeg } from './displayJpegConversion.js';
+import { hasSuppliedDisplay, refreshSuppliedDisplayAsset } from './suppliedDisplay/maintenance.js';
+import { suppliedDisplayMaintenanceDeps } from './suppliedDisplay/productionDeps.js';
 import { extractImportMetadata } from './exifMetadata.js';
 import { classifyExtractedCaptureDate, classifyExtractedLocation } from './captureProvenance.js';
 import { computeSha256ForFile } from './fileHash.js';
@@ -185,6 +187,25 @@ async function processAssetRefresh(
       status: 'Skipped',
       message: 'Unsupported media type'
     };
+  }
+
+  // A supplied display is archival: it is verified and kept, never regenerated
+  // from the original, and reimport leaves the asset's dates and location alone.
+  if (hasSuppliedDisplay(asset)) {
+    try {
+      const outcome = await refreshSuppliedDisplayAsset(asset, mode, originalAbsolutePath, suppliedDisplayMaintenanceDeps);
+      return outcome.status === 'Error'
+        ? { assetId: asset.id, filename, relativePath, status: 'Error', message: outcome.message }
+        : { assetId: asset.id, filename, relativePath, status: outcome.status };
+    } catch (error) {
+      return {
+        assetId: asset.id,
+        filename,
+        relativePath,
+        status: 'Error',
+        message: error instanceof Error ? error.message : 'Failed to refresh asset'
+      };
+    }
   }
 
   try {

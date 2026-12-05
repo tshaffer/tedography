@@ -14,6 +14,8 @@ import { extractImportMetadata } from './exifMetadata.js';
 import { computeSha256ForFile } from './fileHash.js';
 import { generateJpegThumbnail } from './thumbnailGeneration.js';
 import { getMediaSupport } from './supportedMedia.js';
+import { hasSuppliedDisplay, rotateSuppliedDisplay } from './suppliedDisplay/maintenance.js';
+import { suppliedDisplayMaintenanceDeps } from './suppliedDisplay/productionDeps.js';
 import { getStorageRootById } from './storageRoots.js';
 import { resolveSafeAbsolutePath } from './storagePathUtils.js';
 
@@ -155,6 +157,24 @@ async function buildUpdatedSourceData(asset: MediaAsset, originalAbsolutePath: s
 }
 
 export async function rotateAsset(assetId: string, direction: AssetRotationDirection): Promise<MediaAsset> {
+  // An asset with a supplied display is rotated by rotating that display image;
+  // its original (e.g. an ARW) is never rewritten.
+  const suppliedAsset = await findById(assetId);
+  if (suppliedAsset && hasSuppliedDisplay(suppliedAsset)) {
+    try {
+      return await rotateSuppliedDisplay(
+        suppliedAsset,
+        Number(getSipsRotateDegrees(direction)) as 90 | 180 | 270,
+        suppliedDisplayMaintenanceDeps
+      );
+    } catch (error) {
+      throw new AssetRotationServiceError(
+        'CONFLICT',
+        error instanceof Error ? error.message : 'Failed to rotate asset'
+      );
+    }
+  }
+
   if (!config.unrotatedRoot) {
     throw new AssetRotationServiceError(
       'UNAVAILABLE',

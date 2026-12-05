@@ -118,6 +118,24 @@ Imported photos appear in Library with the state **New** — the starting point 
 
 **Linked audio (LoudPhoto captures):** if a photo sits alongside a matching audio recording and metadata sidecar exported from the LoudPhoto companion app (same base filename, `.m4a` + `.json`), Tedography detects and links them automatically during import — no separate step needed. The audio and sidecar files aren't imported as their own media items; they ride along with the photo. See [3.6 Thumbnail Badges](#36-thumbnail-badges) for how a linked capture is shown.
 
+**Scanned slides with processed display images (SlideScan manifest).** Slides digitized as RAW files (e.g. Sony ARW) can be imported together with processed JPEGs (cropped, straightened, color-corrected) produced by the separate SlideScan tool. Each slide becomes one photo: the RAW file is its original and the processed JPEG is what Tedography shows everywhere.
+
+1. Put the RAW files you're keeping in a storage root, as for any import.
+2. In the Import dialog, click **Import from SlideScan Manifest…**.
+3. Enter the full path of SlideScan's manifest file, optionally choose an album, and click **Check**. The table lists every entry: *Ready to import*, *Already imported*, *Display changed*, or *Error* with the reason.
+4. Click **Import**. Large manifests are processed in batches of 25 with a running count; a batch that fails is retried automatically. If an import stops partway, click **Check** and **Import** again: finished slides are skipped.
+
+What Tedography does and guarantees:
+
+- Each RAW file and display image is matched by **both path and SHA-256**; a matching filename alone is never enough. Display images must be complete JPEGs at least 1,000 px on the long edge.
+- The display image is **copied** (never moved) into a hidden `.tedography-display` folder beside the RAW file, and verified after copying. Imported photos don't depend on the SlideScan folder or the manifest afterward. These copies are archival — they can't be recreated from the RAW file — so back them up with your originals. Import's folder scan never lists them.
+- **Dates:** the scanning camera's clock is recorded only as evidence ("Scanner Clock Date" in the Inspector). The photo's capture date stays unknown unless the manifest supplies one or you set it with **Set Capture Date**.
+- **Camera:** the Inspector shows the scanning camera as **Scanned With**, not **Camera**.
+- Re-running a manifest never creates duplicates. If a display image has changed, the entry is reported as *Display changed* and nothing happens unless you check **Replace changed displays**; the old image then moves to the storage root's `Trash` folder.
+- **Reimport** and **Rebuild Derived Files** verify the display image and rebuild only the thumbnail; they never regenerate it from the RAW file and never change the photo's date or location. A missing or changed display image is reported as an error — restore it from backup.
+- **Rotate** turns the display image, never the RAW file. **Trash** moves both files to the `Trash` folder.
+- **Verify** (Maintenance) and `pnpm --filter @tedography/api assets:verify` check each display image's SHA-256, not just that it exists.
+
 ---
 
 ## 2. Reviewing Photos
@@ -574,7 +592,7 @@ Select one or more photos, right-click one of them (in Grid or Loupe mode, or in
 - **Rotate Counterclockwise** — 90° counterclockwise
 - **Rotate 180°** — flip upside down
 
-Rotation is a non-destructive metadata operation — the original file is updated in-place and derived files (display JPEG and thumbnail) are regenerated. Multiple selected photos are all rotated simultaneously.
+Rotation is a non-destructive metadata operation — the original file is updated in-place and derived files (display JPEG and thumbnail) are regenerated. Multiple selected photos are all rotated simultaneously. For a scanned slide imported with a processed display image (see [1. Importing Photos](#1-importing-photos)), rotation turns that display image instead; the RAW original is never changed.
 
 ### 7.2 Crop
 

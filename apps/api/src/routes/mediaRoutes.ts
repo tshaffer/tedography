@@ -48,7 +48,9 @@ async function sendResolvedFile(
 
   res.setHeader('Cache-Control', cacheControl);
   res.type(getContentTypeForFile(absolutePath));
-  res.sendFile(absolutePath);
+  // Supplied display images live in a hidden .tedography-display folder, which
+  // sendFile refuses by default. The path was already resolved inside its root.
+  res.sendFile(absolutePath, { dotfiles: 'allow' });
 }
 
 mediaRoutes.get('/display/:assetId', async (req, res) => {

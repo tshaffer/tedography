@@ -15,6 +15,7 @@ import {
 import { findByOriginalStorageRootId } from '../repositories/assetRepository.js';
 import { getStorageRootById, getStorageRoots } from './storageRoots.js';
 import { normalizeRelativePath, resolveSafeAbsolutePath } from './storagePathUtils.js';
+import { computeSha256ForFile } from './fileHash.js';
 
 export type VerifyServiceErrorCode = 'INVALID_INPUT' | 'NOT_FOUND' | 'UNAVAILABLE';
 
@@ -197,6 +198,11 @@ async function verifyAsset(asset: MediaAsset): Promise<VerifyKnownAssetsInFolder
     const displayStat = await statFile(displayAbsolutePath);
     if (!displayStat) {
       addProblem(categories, messages, 'MissingDisplayFile', 'Display file not found');
+    } else if (asset.displaySource === 'supplied') {
+      // A supplied display can't be regenerated from the original, so check its content too.
+      if (!asset.displayContentHash || (await computeSha256ForFile(displayAbsolutePath)) !== asset.displayContentHash) {
+        addProblem(categories, messages, 'Other', 'Supplied display file has changed since import; restore it from backup');
+      }
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Invalid display reference';

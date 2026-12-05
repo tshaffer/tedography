@@ -229,6 +229,7 @@ import {
   ImportAssetsDialog,
   type ImportAssetsDialogInitialAlbumDestination
 } from './components/import/ImportAssetsDialog';
+import { SuppliedDisplayImportDialog } from './components/import/SuppliedDisplayImportDialog';
 import { KeywordManagementDialog } from './components/maintenance/KeywordManagementDialog';
 import { MaintenanceDialog } from './components/maintenance/MaintenanceDialog';
 import { HelpDialog } from './components/help/HelpDialog';
@@ -3238,7 +3239,8 @@ function getPhotoStateBadgeColor(photoState: PhotoState): string {
 
 function getAssetDisplayImageUrl(asset: MediaAsset): string | null {
   if (typeof asset.id === 'string' && asset.id.trim().length > 0) {
-    return getDisplayMediaUrl(asset.id, asset.originalContentHash);
+    // A supplied display can change (rotation, replacement) while the original doesn't.
+    return getDisplayMediaUrl(asset.id, asset.displayContentHash ?? asset.originalContentHash);
   }
 
   return null;
@@ -3246,7 +3248,7 @@ function getAssetDisplayImageUrl(asset: MediaAsset): string | null {
 
 function getAssetThumbnailImageUrl(asset: MediaAsset): string | null {
   if (typeof asset.id === 'string' && asset.id.trim().length > 0) {
-    return getThumbnailMediaUrl(asset.id, asset.originalContentHash);
+    return getThumbnailMediaUrl(asset.id, asset.displayContentHash ?? asset.originalContentHash);
   }
 
   return getAssetDisplayImageUrl(asset);
@@ -4491,6 +4493,7 @@ export default function App() {
   const [assetsError, setAssetsError] = useState<string | null>(null);
   const [albumTreeError, setAlbumTreeError] = useState<string | null>(null);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [suppliedDisplayImportOpen, setSuppliedDisplayImportOpen] = useState(false);
   const [importDialogInitialAlbumDestination, setImportDialogInitialAlbumDestination] =
     useState<ImportAssetsDialogInitialAlbumDestination | null>(null);
   const [moveDialogNodeId, setMoveDialogNodeId] = useState<string | null>(null);
@@ -15970,6 +15973,16 @@ export default function App() {
         onImportCompleted={() => {
           void loadAssets({ showLoading: false, preserveCachedFirstPage: false });
           void loadAlbumTreeNodes({ showLoading: false });
+          void loadAlbumAssetCounts();
+          void loadAlbumCaptureDateRanges();
+        }}
+        onOpenManifestImport={() => setSuppliedDisplayImportOpen(true)}
+      />
+      <SuppliedDisplayImportDialog
+        open={suppliedDisplayImportOpen}
+        onClose={() => setSuppliedDisplayImportOpen(false)}
+        onImportCompleted={() => {
+          void loadAssets({ showLoading: false, preserveCachedFirstPage: false });
           void loadAlbumAssetCounts();
           void loadAlbumCaptureDateRanges();
         }}

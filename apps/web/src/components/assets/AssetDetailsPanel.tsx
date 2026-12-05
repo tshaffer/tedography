@@ -397,14 +397,28 @@ export function AssetDetailsPanel({
     ...(asset.captureDateTimeMarkedWrong === true
       ? [{ label: 'Capture Date Flag', value: 'Marked wrong by user' }]
       : []),
-    ...(cameraLabel ? [{ label: 'Camera', value: cameraLabel }] : []),
+    // For scanned slides the camera tags describe the scanning device, not the
+    // camera that took the photograph.
+    ...(cameraLabel ? [{ label: asset.cameraRole === 'scanner' ? 'Scanned With' : 'Camera', value: cameraLabel }] : []),
     ...(asset.exifCaptureDateTime
-      ? [{ label: 'File EXIF Date', value: formatDateTime(asset.exifCaptureDateTime) }]
+      ? [
+          {
+            label: asset.cameraRole === 'scanner' ? 'Scanner Clock Date' : 'File EXIF Date',
+            value: formatDateTime(asset.exifCaptureDateTime)
+          }
+        ]
       : []),
     { label: 'Original Format', value: formatValue(asset.originalFileFormat) },
     { label: 'Original Root', value: formatValue(asset.originalStorageRootId) },
     { label: 'Original Path', value: formatValue(asset.originalArchivePath) },
     { label: 'Display Storage', value: formatValue(asset.displayStorageType) },
+    ...(asset.displaySource === 'supplied'
+      ? [
+          { label: 'Display Image', value: 'Processed image supplied at import (kept as archival)' },
+          { label: 'Display Path', value: formatValue(asset.displayArchivePath) }
+        ]
+      : []),
+    ...(asset.externalSourceId ? [{ label: 'External ID', value: asset.externalSourceId }] : []),
     { label: 'Display Format', value: formatValue(asset.displayFileFormat) },
     {
       label: 'Thumbnail',

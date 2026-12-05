@@ -124,6 +124,10 @@ For each file during registration:
 6. Create a `MediaAsset` record in MongoDB
 7. Schedule the people pipeline for the new asset
 
+### Supplied Display Images (SlideScan)
+
+A RAW original can be imported with a processed display JPEG supplied by the standalone SlideScan tool, via a manifest (`POST /api/import/supplied-display-manifest`, Import dialog → **Import from SlideScan Manifest…**; code in `apps/api/src/import/suppliedDisplay/`, design in `Docs/SUPPLIED_DISPLAY_DESIGN.md`). Matching is by path and SHA-256. The JPEG is copied to `<original folder>/.tedography-display/<stem>__<sha12>.jpg` and the asset gets `displaySource: 'supplied'`, `displayContentHash`, `externalSourceId` and `cameraRole: 'scanner'`. Supplied displays are archival: reimport, rebuild, rotation, trash, integrity checks and the capture-provenance backfill all special-case them (never regenerate from the original, never overwrite capture dates or location). The scanning camera's date goes only into `exifCaptureDateTime`. Web image URLs version by `displayContentHash ?? originalContentHash`.
+
 ### People Pipeline
 
 Optional AWS Rekognition-based face detection and matching. Configurable via environment variables. Supports `rekognition`, `mock`, and `none` engine modes. Produces `FaceDetection` records, which flow through `FaceMatchReview` for human confirmation before being attached to `Person` entities on `MediaAsset.people`.
