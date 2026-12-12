@@ -63,6 +63,8 @@ Tedography is a personal photo archive and curation system. The primary workflow
 11. [Editing Photos](#11-editing-photos)
     - 11.1 [Edit Queue](#111-edit-queue)
     - 11.2 [Edit History](#112-edit-history)
+    - 11.3 [Check Edit Queue](#113-check-edit-queue)
+    - 11.4 [Editing Scanned Slides](#114-editing-scanned-slides)
 12. [Duplicate Management *(not yet available)*](#12-duplicate-management)
 13. [Maintenance](#13-maintenance)
     - 13.1 [Maintenance Dialog](#131-maintenance-dialog)
@@ -135,6 +137,8 @@ What Tedography does and guarantees:
 - **Reimport** and **Rebuild Derived Files** verify the display image and rebuild only the thumbnail; they never regenerate it from the RAW file and never change the photo's date or location. A missing or changed display image is reported as an error — restore it from backup.
 - **Rotate** turns the display image, never the RAW file. **Trash** moves both files to the `Trash` folder.
 - **Verify** (Maintenance) and `pnpm --filter @tedography/api assets:verify` check each display image's SHA-256, not just that it exists.
+
+To retouch a slide or go back to an earlier version afterward, see [11.4 Editing Scanned Slides](#114-editing-scanned-slides).
 
 ---
 
@@ -1025,6 +1029,72 @@ It opens in a floating window that you can leave open while you work, for exampl
 
 **Dismissing findings.** When you have dealt with, or accepted, something under **For your information**, click **Dismiss** beside it, or **Dismiss all** at the bottom of its card. It is then left out of the results and of Copy Report, on every device. **Show dismissed** at the bottom of the window lists dismissed findings, each with **Restore**. A dismissed finding comes back if the situation changes, for example if the file moves to another folder. Findings that could block an import, or that mean something is broken, can't be dismissed.
 
+
+### 11.4 Editing Scanned Slides
+
+A slide imported from SlideScan (see [1. Importing Photos](#1-importing-photos)) shows SlideScan's processed image. To retouch or regrade one, use the **Edit Slide (SlideScan)** section near the bottom of the Inspector. Tedography runs SlideScan for you: it prepares the files, opens them in Photoshop, checks the finished JPEG, and replaces the slide's display. The photo keeps its RAW original, albums, keywords, people, rating, capture date and location. Nothing in the slide scans folder is ever changed, and no file is deleted.
+
+The Edit Queue ([11.1](#111-edit-queue)) is a different workflow: it adds an edited copy as a new photo. For a SlideScan slide, use Edit Slide, which replaces the slide's display instead.
+
+The section appears only for a slide imported from a SlideScan manifest, when SlideScan editing is set up (see **Setup** at the end of this section) and your role has the import permission.
+
+#### The buttons
+
+| Button | What it does |
+|---|---|
+| **Edit RAW in Camera Raw** | Opens the slide's working copy of its RAW file in Photoshop's Camera Raw, upright and cropped the way SlideScan rendered it. The first time, SlideScan makes the copy and its settings sidecar in `Hand Edits/<batch>/work/`; after that your Camera Raw settings are kept. |
+| **Continue Photoshop Edit** | Replaces the button above once the slide has a PSD: opens your layered PSD (asks which, if there's more than one). |
+| **Reopen RAW in Camera Raw** | Shown with Continue Photoshop Edit: opens the working RAW again with your saved settings, to redo tone, white balance or color. |
+| **Edit Render in Photoshop** | The quicker route: starts from SlideScan's processed image instead of the RAW. Save it as a PSD under a new name before changing anything; never save over the render. |
+| **Prepare RAW for Lightroom** | Makes the working RAW and sidecar and selects them in Finder, for editing in Lightroom Classic. |
+| **Use Finished Edit as Display…** | After you've exported a finished JPEG: checks it and replaces the slide's display. |
+| **Display History…** | Every display the slide has had; restores an earlier one. |
+
+Each button that opens something ends with a **Next steps** message saying where to save your PSD, where to export the JPEG and what to name it, with **Copy Path** for the folder. It stays until you close it.
+
+#### Editing a slide, start to finish
+
+1. Click **Edit RAW in Camera Raw** (or **Continue Photoshop Edit**, or **Edit Render in Photoshop**).
+2. Edit. From Camera Raw, click **Open** to continue in Photoshop.
+3. Save your PSD (and any TIFFs) in the slide's `Hand Edits/<batch>` folder, with names starting with the slide's filename (for example `DSC02587`).
+4. Export the finished JPEG into the same folder: full size, sRGB, upright, and a **new name** starting with the slide's filename, such as `DSC02587-v3.jpg`. Never save over an earlier JPEG; earlier versions are the slide's history.
+5. Back in Tedography, select the slide and click **Use Finished Edit as Display…**, then **Replace**.
+
+**With Lightroom Classic:** click **Prepare RAW for Lightroom**. In Lightroom, right-click the Hand Edits folder in the Folders panel and choose **Synchronize Folder** (or **Import → Add** the RAW file). Edit in Develop (⌘E to retouch in Photoshop). Then choose **Metadata → Save Metadata to File** (⌘S), export with your SlideScan display preset (full size, sRGB, a new name starting with the slide's filename), and use **Use Finished Edit as Display…** as above.
+
+#### Use Finished Edit as Display
+
+- **Finished JPEG** lists the slide's JPEGs in its hand-edits folder and `work/`, newest first. The newest is selected only as a suggestion: make sure it's the version you mean.
+- **Current display** and **New** show the two images side by side.
+- **Checks:** **Decodes**, **Size**, **Upright** (no EXIF rotation), **sRGB**, and **Matches the render** (it was made from this slide, not another). A failed check blocks **Replace**. Only **Matches the render** can be overridden, with **Allow mismatch**, for a deliberate difference such as a much heavier crop. That needs a note saying why, and it's recorded.
+- **Working files:** files already recorded with the slide are kept (**Remove** drops one from the record, not from disk). Newly found PSDs, TIFFs, RAW files and sidecars are added unless you untick them.
+- **Note:** required when replacing a different JPEG. Say what this version changed. The previous version's note is shown below the field.
+- If the chosen JPEG is already the display, the dialog says so and **Replace** stays disabled.
+
+After **Replace**, you see one of three results:
+
+- **The display is replaced** — Tedography read the photo back and confirmed its display matches the JPEG, and that its identity, albums, capture date and RAW original are unchanged. The previous display moves to the storage root's `Trash` folder and stays in the slide's history.
+- **Replacement incomplete** — SlideScan registered the new display, but Tedography doesn't show it yet (for example, another import was running). Nothing needs undoing: click **Retry Import**.
+- **Not replaced** — a check failed or something was refused. Nothing was changed; the reasons are listed.
+
+If the slide's display in Tedography isn't the one SlideScan has, the section says so and offers **Retry import**, which imports SlideScan's display again without registering anything. If you rotated the photo in Tedography, that's also why they differ, and Retry import would undo the rotation.
+
+#### Display History
+
+**Display History…** lists the slide's displays, newest first, with SlideScan's original render last. Each shows a preview, when it was registered, its note, and badges: **Current** (SlideScan's display), **Shown in Tedography**, or **File missing** / **File changed since registered** (those can't be restored). **Restore…** asks you to confirm and takes an optional note; left empty, SlideScan notes which version was restored. A restore is checked, backed up and logged like a replacement, and the version you leave stays in the history.
+
+#### Edit in progress
+
+A yellow **Edit in progress** line appears in the section when the slide's PSD, TIFFs, sidecars or JPEGs were saved after its current display was registered, so an edit you set aside isn't forgotten. If a newer JPEG is waiting, it names it. If you didn't actually edit anything (Photoshop sometimes asks to save an unchanged file), click **Dismiss**. The reminder comes back if a file changes again.
+
+#### Setup
+
+Add these to `apps/api/.env`, then restart the API:
+
+- `TEDOGRAPHY_SLIDESCAN_DIR` — the SlideScan folder. Without it, the section doesn't appear.
+- `TEDOGRAPHY_PHOTOSHOP_APP` — the full path of the Photoshop app to use, such as `/Applications/Adobe Photoshop 2027/Adobe Photoshop 2027.app`. It's needed when more than one version is installed. Without it, files are selected in Finder instead, and the section says so.
+
+Files open on the Mac running Tedography's API.
 
 ---
 

@@ -6,7 +6,7 @@ export const editQueue: HelpTopic = {
   category: 'Editing',
   order: 2,
   keywords: ['edit queue', 'export', 'manifest', 'edited', 'lightroom', 'photoshop', 'ai edit', 'edit history', 'find', 'search', 'lookup', 'archive', 're-edit', 'chain', 'round trip', 'orphaned'],
-  body: `For the Lightroom Classic and Photoshop workflow, step by step, see the **External Editing** help topics.
+  body: `For the Lightroom Classic and Photoshop workflow, step by step, see the **External Editing** help topics. For a slide imported from SlideScan, see **Editing Scanned Slides** instead.
 
 The Edit Queue exports original photos to an external folder so you can edit them in any tool (Lightroom, Photoshop, an AI tool, etc.) and imports the results back into Tedography. An original can have any number of edited versions — several manual and several AI edits can coexist (the thumbnail badge only shows one indicator per method; use Search to see the actual count).
 

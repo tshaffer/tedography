@@ -11,6 +11,7 @@ import { location } from './location.js';
 import { searching } from './searching.js';
 import { photoAdjustments } from './photoAdjustments.js';
 import { editQueue } from './editQueue.js';
+import { editingScannedSlides } from './editingScannedSlides.js';
 import { externalEditingTopics } from './externalEditing.generated.js';
 import { sharingAndPrinting } from './sharingAndPrinting.js';
 import { people } from './people.js';
@@ -32,6 +33,7 @@ export const helpTopics: HelpTopic[] = [
   searching,
   photoAdjustments,
   editQueue,
+  editingScannedSlides,
   ...externalEditingTopics,
   sharingAndPrinting,
   people,

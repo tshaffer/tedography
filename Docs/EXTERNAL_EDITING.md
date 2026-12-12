@@ -17,6 +17,8 @@ The external editing workflow is designed to:
 
 Tedography is the permanent photo library. Lightroom and Photoshop are the editing environment, not a second permanent photo library.
 
+Scanned slides imported from SlideScan don't use this workflow. They're edited from the Inspector's **Edit Slide (SlideScan)** section, which replaces the slide's display rather than adding an edited copy. See **Editing Scanned Slides** in the app's Help, or section 11.4 of the user manual.
+
 ---
 
 ## 2. Folder organization
