@@ -9,6 +9,7 @@ import { requireFeature } from '../middleware/requireFeature.js';
 import { log } from '../logger.js';
 import sharp from 'sharp';
 import {
+  dismissPendingEdit,
   getDisplayHistory,
   getSlideEditInfo,
   previewableFile,
@@ -167,5 +168,14 @@ slideScanRoutes.post('/assets/:assetId/restore', requireFeature('import'), async
     );
   } catch (error) {
     fail(res, error, 'Restoring the display');
+  }
+});
+
+slideScanRoutes.post('/assets/:assetId/dismiss-pending', requireFeature('import'), async (req, res) => {
+  const body = (req.body ?? {}) as { through?: unknown };
+  try {
+    res.json(await dismissPendingEdit(slideScanEditDeps, assetIdOf(req), body.through as string));
+  } catch (error) {
+    fail(res, error, 'Dismissing the edit in progress');
   }
 });

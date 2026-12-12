@@ -11,6 +11,7 @@ import {
   openRawEdit,
   openRender,
   getDisplayHistory,
+  dismissPendingEdit,
   restoreDisplay,
   replaceDisplay,
   retryImport,
@@ -253,6 +254,14 @@ describe('SlideScan editing', () => {
     const refused = await restoreDisplay(deps(), 'asset-1', { to: V1, expectSha256: OLD_SHA });
     assert.equal(refused.status, 'refused');
     assert.deepEqual(imports, []);
+  });
+
+  it('Dismiss passes the time shown to SlideScan and returns the refreshed slide', async () => {
+    reply = (args) => (args[0] === 'display-dismiss-pending' ? json({ ok: true, dismissed: [], pending: [] }) : json(displayUpdateJson({ pending: [] })));
+    const info = await dismissPendingEdit(deps(), 'asset-1', '2026-12-12T12:39:57.390Z');
+    assert.deepEqual(calls[0], ['display-dismiss-pending', CAP, '--through', '2026-12-12T12:39:57.390Z', '--json']);
+    assert.deepEqual(info.pending, []);
+    await assert.rejects(dismissPendingEdit(deps(), 'asset-1', 'soon'), (e: SlideScanEditError) => e.code === 'INVALID_INPUT');
   });
 
   it('previews a version from the history as well as the candidates', async () => {

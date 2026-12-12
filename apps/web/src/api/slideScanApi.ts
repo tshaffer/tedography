@@ -87,3 +87,8 @@ export function getSlideDisplayHistory(assetId: string): Promise<SlideScanDispla
 export function restoreSlideDisplay(assetId: string, request: SlideScanRestoreRequest): Promise<SlideScanReplaceResponse> {
   return post<SlideScanReplaceResponse>(`${base(assetId)}/restore`, request);
 }
+
+/** "Edit in progress" was a false alarm: files changed up to `through` are no edit. */
+export function dismissSlidePendingEdit(assetId: string, through: string): Promise<SlideScanEditInfo> {
+  return post<SlideScanEditInfo>(`${base(assetId)}/dismiss-pending`, { through });
+}

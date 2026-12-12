@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
 import type { MediaAsset, SlideScanEditInfo, SlideScanOpenResponse, SlideScanStatusResponse } from '@tedography/domain';
-import { getSlideEditInfo, getSlideScanStatus, openSlidePsd, openSlideRawEdit, openSlideRender, retrySlideImport } from '../../api/slideScanApi';
+import { dismissSlidePendingEdit, getSlideEditInfo, getSlideScanStatus, openSlidePsd, openSlideRawEdit, openSlideRender, retrySlideImport } from '../../api/slideScanApi';
 import { SlideScanNextSteps, type NextStepsContent } from './SlideScanNextSteps';
 import { UseFinishedEditDialog } from './UseFinishedEditDialog';
 import { DisplayHistoryDialog } from './DisplayHistoryDialog';
@@ -192,6 +192,18 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
       };
     });
 
+  async function dismissPending(through: string): Promise<void> {
+    setBusy('Dismiss');
+    setError(null);
+    try {
+      setInfo(await dismissSlidePendingEdit(asset.id, through));
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Dismiss failed');
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function retry(): Promise<void> {
     setBusy('Retry import');
     setError(null);
@@ -228,7 +240,9 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
           <div style={{ marginTop: '6px' }}>{button('Retry import', () => void retry())}</div>
         </div>
       ) : null}
-      {info && !info.displaysDiffer && info.pending.length ? <EditInProgress info={info} /> : null}
+      {info && !info.displaysDiffer && info.pending.length ? (
+        <EditInProgress info={info} busy={busy !== null} onDismiss={() => void dismissPending(info.pending[0]!.modified)} />
+      ) : null}
       <div style={rowStyle}>
         {hasPsd ? (
           <>
@@ -289,7 +303,7 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
  * Edit in progress: files of the slide changed after its display was
  * registered, so an edit set aside isn't forgotten.
  */
-function EditInProgress({ info }: { info: SlideScanEditInfo }): ReactElement {
+function EditInProgress({ info, busy, onDismiss }: { info: SlideScanEditInfo; busy: boolean; onDismiss: () => void }): ReactElement {
   const newestJpeg = info.pending.find((f) => f.kind === 'jpeg');
   const newestWork = info.pending.find((f) => f.kind === 'work');
   const when = (iso: string) => new Date(iso).toLocaleString();
@@ -304,7 +318,16 @@ function EditInProgress({ info }: { info: SlideScanEditInfo }): ReactElement {
         <>
           <code>{fileName(newestWork.path)}</code> changed {when(newestWork.modified)}, after the current display; no JPEG exported since.
         </>
-      ) : null}
+      ) : null}{' '}
+      <button
+        type="button"
+        onClick={onDismiss}
+        disabled={busy}
+        title="Nothing was edited (for example, Photoshop asked to save an unchanged file). The reminder comes back if a file changes again."
+        style={{ border: 'none', background: 'none', padding: 0, color: '#1f5fbf', textDecoration: 'underline', cursor: busy ? 'default' : 'pointer', fontSize: '12px' }}
+      >
+        Dismiss
+      </button>
       {info.pending.length > 1 ? (
         <details style={{ marginTop: '4px' }}>
           <summary style={{ cursor: 'pointer', fontSize: '12px' }}>All {info.pending.length} changed files</summary>

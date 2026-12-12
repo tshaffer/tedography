@@ -454,3 +454,16 @@ export async function retryImport(deps: SlideScanEditDeps, assetId: string): Pro
     return finish(deps, asset, captureId, r, base);
   });
 }
+
+/**
+ * Dismiss "Edit in progress": the slide's files changed up to `through` (the
+ * newest time the reminder showed) are no edit. A file changed later shows again.
+ */
+export async function dismissPendingEdit(deps: SlideScanEditDeps, assetId: string, through: string): Promise<SlideScanEditInfo> {
+  await requireEnabled(deps);
+  const { asset, captureId } = await slideAsset(deps, assetId);
+  if (typeof through !== 'string' || Number.isNaN(Date.parse(through))) throw new SlideScanEditError('INVALID_INPUT', 'through must be a time');
+  const r = await runJson<{ ok: boolean; problems?: string[] }>(deps, ['display-dismiss-pending', captureId, '--through', through, '--json']);
+  if (!r.ok) throw new SlideScanEditError('SLIDESCAN_FAILED', r.problems?.join('; ') || 'SlideScan could not dismiss it');
+  return (await check(deps, asset, captureId)).info;
+}
