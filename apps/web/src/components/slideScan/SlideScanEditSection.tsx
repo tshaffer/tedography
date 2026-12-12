@@ -1,0 +1,275 @@
+import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import type { MediaAsset, SlideScanEditInfo, SlideScanOpenResponse, SlideScanStatusResponse } from '@tedography/domain';
+import { getSlideEditInfo, getSlideScanStatus, openSlidePsd, openSlideRawEdit, openSlideRender, retrySlideImport } from '../../api/slideScanApi';
+import { SlideScanNextSteps, type NextStepsContent } from './SlideScanNextSteps';
+import { UseFinishedEditDialog } from './UseFinishedEditDialog';
+import { buttonStyle, disabledStyle, errorBoxStyle, mutedStyle, pathStyle, primaryButtonStyle, warningBoxStyle } from './slideScanStyles';
+
+interface SlideScanEditSectionProps {
+  asset: MediaAsset;
+  /** The display changed: reload the photo. */
+  onDisplayReplaced: () => Promise<void>;
+}
+
+const sectionStyle: CSSProperties = { borderTop: '1px solid #efefef', marginTop: '10px', paddingTop: '10px' };
+const rowStyle: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: '6px' };
+
+const dirOf = (p: string) => p.slice(0, p.lastIndexOf('/'));
+const fileName = (p: string) => p.split('/').pop() ?? p;
+
+/** The slide's hand-edits folder, `…/Hand Edits/<batch>`, from any of its files there. */
+function handFolder(info: SlideScanEditInfo | null, workingArw?: string): string | null {
+  if (workingArw) return dirOf(dirOf(workingArw));
+  const known = info?.candidates[0]?.path ?? info?.psds[0] ?? info?.work.recorded[0]?.path;
+  if (!known) return null;
+  const dir = dirOf(known);
+  return /\/(work|cleaned)$/.test(dir) ? dirOf(dir) : dir;
+}
+
+/**
+ * Editing a slide through SlideScan, in the Inspector: open it for editing in
+ * Camera Raw / Photoshop / Lightroom, then use the finished JPEG as its
+ * display. Each action ends with a Next steps message.
+ */
+export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEditSectionProps): ReactElement | null {
+  const [status, setStatus] = useState<SlideScanStatusResponse | null>(null);
+  const [info, setInfo] = useState<SlideScanEditInfo | null>(null);
+  const [infoError, setInfoError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [nextSteps, setNextSteps] = useState<NextStepsContent | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [psdChoice, setPsdChoice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getSlideScanStatus()
+      .then((s) => !cancelled && setStatus(s))
+      .catch(() => !cancelled && setStatus(null));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const loadInfo = useCallback(async () => {
+    try {
+      setInfoError(null);
+      setInfo(await getSlideEditInfo(asset.id));
+    } catch (e: unknown) {
+      setInfo(null);
+      setInfoError(e instanceof Error ? e.message : 'SlideScan could not read this slide');
+    }
+  }, [asset.id]);
+
+  useEffect(() => {
+    if (!status?.enabled) return;
+    setInfo(null);
+    setError(null);
+    setPsdChoice(null);
+    void loadInfo();
+  }, [status?.enabled, loadInfo, asset.displayContentHash]);
+
+  if (!status?.enabled) return null;
+
+  const slide = info?.slideName ?? asset.filename;
+  const stem = slide.split('/').pop() ?? slide;
+  const psName = status.photoshop.appPath ? fileName(status.photoshop.appPath).replace(/\.app$/, '') : 'Photoshop';
+  const hasPsd = (info?.psds.length ?? 0) > 0;
+
+  async function run(label: string, action: () => Promise<SlideScanOpenResponse>, describe: (r: SlideScanOpenResponse) => NextStepsContent): Promise<void> {
+    setBusy(label);
+    setError(null);
+    try {
+      const response = await action();
+      setNextSteps(describe(response));
+      void loadInfo();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : `${label} failed`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const finderNote = (r: SlideScanOpenResponse) =>
+    r.openedIn === 'finder' && r.photoshopProblem ? (
+      <>
+        <strong>Photoshop isn't set up</strong> ({r.photoshopProblem}), so the file is selected in Finder instead: open it in Photoshop yourself, then follow
+        the same steps.
+      </>
+    ) : null;
+
+  const exportSteps = (folder: string) => [
+    <>
+      Export the finished JPEG into <code>{folder}</code>: full size, sRGB, upright, and <strong>a new name</strong> starting with <code>{stem}</code> (for
+      example <code>{stem}-…-v3.jpg</code>). Never save over an earlier one.
+    </>,
+    <>
+      Come back to this photo and choose <strong>Use Finished Edit as Display…</strong>
+    </>
+  ];
+
+  const editRaw = () =>
+    run('Edit RAW', () => openSlideRawEdit(asset.id, 'photoshop'), (r) => {
+      const folder = handFolder(info, r.path) ?? 'its Hand Edits folder';
+      return {
+        title: r.openedIn === 'photoshop' ? `Opened ${fileName(r.path)} in ${psName} (Camera Raw)` : `${fileName(r.path)} is ready`,
+        summary: (
+          <>
+            It's your working copy in <code>{dirOf(r.path)}</code>, upright and cropped as SlideScan rendered it.{' '}
+            {r.firstTime ? 'SlideScan made the working copy and its sidecar just now.' : 'Your earlier Camera Raw settings are kept.'}
+            {r.sidecar === 'kept' && r.notes?.length ? <div style={{ ...mutedStyle, marginTop: '4px' }}>{r.notes.join(' ')}</div> : null}
+          </>
+        ),
+        steps: [
+          <>Edit in Camera Raw, then click <strong>Open</strong> to continue in Photoshop.</>,
+          <>
+            Save your PSD (and any TIFFs) in <code>{folder}</code>, names starting with <code>{stem}</code>.
+          </>,
+          ...exportSteps(folder)
+        ],
+        note: finderNote(r),
+        copyPath: folder
+      };
+    });
+
+  const editLightroom = () =>
+    run('Prepare RAW for Lightroom', () => openSlideRawEdit(asset.id, 'finder'), (r) => {
+      const folder = handFolder(info, r.path) ?? 'its Hand Edits folder';
+      return {
+        title: 'The working ARW is ready for Lightroom',
+        summary: (
+          <>
+            <code>{r.path}</code>, with its sidecar, is selected in Finder. Lightroom can't be told by another program to add a photo to its catalog.
+          </>
+        ),
+        steps: [
+          <>
+            In Lightroom, right-click <strong>Hand Edits</strong> in the Folders panel → <strong>Synchronize Folder</strong> (or <strong>Import → Add</strong>{' '}
+            the ARW).
+          </>,
+          <>Edit in Develop (⌘E for Photoshop retouching).</>,
+          <>
+            <strong>Metadata → Save Metadata to File</strong> (⌘S).
+          </>,
+          <>Export with your "SlideScan Display" preset (full size, sRGB, a new name starting with <code>{stem}</code>).</>,
+          <>
+            Come back to this photo and choose <strong>Use Finished Edit as Display…</strong> ({folder} and its <code>work/</code> are both searched).
+          </>
+        ],
+        copyPath: dirOf(r.path)
+      };
+    });
+
+  const continuePsd = (psd: string) =>
+    run('Continue Photoshop Edit', () => openSlidePsd(asset.id, psd), (r) => {
+      const folder = handFolder(info) ?? dirOf(r.path);
+      return {
+        title: r.openedIn === 'photoshop' ? `Opened ${fileName(r.path)} in ${psName}` : `${fileName(r.path)} is selected in Finder`,
+        summary: <>Your layered working file, with its retouching layers.</>,
+        steps: [<>Continue retouching, and save the PSD.</>, ...exportSteps(folder)],
+        note: finderNote(r),
+        copyPath: folder
+      };
+    });
+
+  const editRender = () =>
+    run('Edit Render', () => openSlideRender(asset.id), (r) => {
+      const folder = handFolder(info) ?? `…/Hand Edits/${slide.split('/')[0] ?? ''}`;
+      return {
+        title: r.openedIn === 'photoshop' ? `Opened SlideScan's render of ${slide} in ${psName}` : `SlideScan's render of ${slide} is selected in Finder`,
+        summary: <>The render is upright, straightened and cropped, with SlideScan's corrections. Never save over it.</>,
+        steps: [
+          <>
+            <strong>Before changing anything, File → Save As</strong> a PSD in <code>{folder}</code>, for example <code>{stem}.psd</code>.
+          </>,
+          <>Edit, and save the PSD.</>,
+          ...exportSteps(folder)
+        ],
+        note: finderNote(r),
+        copyPath: folder
+      };
+    });
+
+  async function retry(): Promise<void> {
+    setBusy('Retry import');
+    setError(null);
+    try {
+      const r = await retrySlideImport(asset.id);
+      if (r.status === 'replaced') await onDisplayReplaced();
+      else setError(r.problems.join(' ') || 'Retry did not finish');
+      if (r.info) setInfo(r.info);
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Retry failed');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const button = (label: string, onClick: () => void, primary = false, title?: string) => {
+    const style = primary ? primaryButtonStyle : buttonStyle;
+    return (
+      <button type="button" style={busy ? disabledStyle(style) : style} onClick={onClick} disabled={busy !== null} title={title}>
+        {busy === label ? 'Working…' : label}
+      </button>
+    );
+  };
+
+  return (
+    <div style={sectionStyle}>
+      <h4 style={{ margin: '0 0 8px', fontSize: '13px' }}>Edit Slide (SlideScan)</h4>
+      {info?.displaysDiffer ? (
+        <div style={{ ...warningBoxStyle, marginBottom: '8px' }}>
+          <strong>SlideScan's display isn't the one shown here.</strong> Either a replacement didn't finish importing, or this photo was rotated in Tedography.{' '}
+          {info.slideScanDisplay.kind === 'hand' ? (
+            <>
+              Retry Import shows SlideScan's display, <code>{fileName(info.slideScanDisplay.path)}</code>
+              {' '}— if you rotated the photo here, that undoes the rotation.
+              <div style={{ marginTop: '6px' }}>{button('Retry import', () => void retry())}</div>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+      <div style={rowStyle}>
+        {hasPsd ? (
+          <>
+            {button('Continue Photoshop Edit', () => (info!.psds.length === 1 ? void continuePsd(info!.psds[0]!) : setPsdChoice(psdChoice ? null : info!.psds[0]!)), true, 'Open your layered PSD')}
+            {button('Reopen RAW in Camera Raw', () => void editRaw(), false, 'Open the working ARW with your saved Camera Raw settings')}
+          </>
+        ) : (
+          button('Edit RAW in Camera Raw', () => void editRaw(), true, 'Open the working ARW, framed as SlideScan rendered it')
+        )}
+        {button('Edit Render in Photoshop', () => void editRender(), false, "Quicker: start from SlideScan's render")}
+        {button('Prepare RAW for Lightroom', () => void editLightroom())}
+        {button('Use Finished Edit as Display…', () => setDialogOpen(true), true)}
+      </div>
+      {psdChoice && info && info.psds.length > 1 ? (
+        <div style={{ display: 'grid', gap: '4px', marginTop: '6px' }}>
+          <span style={mutedStyle}>Which PSD?</span>
+          {info.psds.map((p) => (
+            <button key={p} type="button" style={{ ...buttonStyle, textAlign: 'left' }} onClick={() => { setPsdChoice(null); void continuePsd(p); }}>
+              <span style={pathStyle}>{fileName(p)}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {!status.photoshop.available ? (
+        <p style={{ ...mutedStyle, margin: '6px 0 0' }}>Photoshop isn't set up ({status.photoshop.problem}); files are shown in Finder instead.</p>
+      ) : null}
+      {infoError ? <div style={{ ...errorBoxStyle, marginTop: '6px' }}>{infoError}</div> : null}
+      {error ? <div style={{ ...errorBoxStyle, marginTop: '6px' }}>{error}</div> : null}
+
+      <SlideScanNextSteps content={nextSteps} onClose={() => setNextSteps(null)} />
+      {dialogOpen ? (
+        <UseFinishedEditDialog
+          asset={asset}
+          initialInfo={info}
+          onClose={() => {
+            setDialogOpen(false);
+            void loadInfo();
+          }}
+          onReplaced={onDisplayReplaced}
+        />
+      ) : null}
+    </div>
+  );
+}

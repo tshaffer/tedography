@@ -10,6 +10,8 @@ import EmojiEmotionsIcon from '@mui/icons-material/EmojiEmotions';
 import FaceIcon from '@mui/icons-material/Face';
 import { listPeople } from '../../api/peoplePipelineApi';
 import { getLinkedAudioMediaUrl } from '../../utilities/mediaUrls';
+import { isSlideScanSlide } from '../../api/slideScanApi';
+import { SlideScanEditSection } from '../slideScan/SlideScanEditSection';
 import { StarRatingControl } from './StarRatingControl';
 
 interface AssetDetailsPanelProps {
@@ -56,6 +58,8 @@ interface AssetDetailsPanelProps {
   onRemoveManualPerson?: ((personId: string) => Promise<void>) | undefined;
   bulkPersonTag?: { count: number; commonPeople: MediaAssetPerson[]; onTag: (personId: string) => Promise<void> } | undefined;
   keywordsSlot?: ReactNode;
+  /** Set when the user may edit slides through SlideScan: reloads the photo after its display is replaced. */
+  onSlideDisplayReplaced?: (() => Promise<void>) | undefined;
   editQueueEntry?: EditQueueEntryWithFilename | null;
   onSaveEditNote?: ((note: string) => Promise<void>) | undefined;
   onChangeEditMethod?: ((method: EditMethod) => Promise<void>) | undefined;
@@ -359,6 +363,7 @@ export function AssetDetailsPanel({
   onRemoveManualPerson,
   bulkPersonTag,
   keywordsSlot,
+  onSlideDisplayReplaced,
   editQueueEntry = null,
   onSaveEditNote,
   onChangeEditMethod,
@@ -878,6 +883,10 @@ export function AssetDetailsPanel({
         <p style={{ marginTop: '6px', color: assetOperationError ? '#b00020' : '#136f2d', fontSize: '12px' }}>
           {assetOperationMessage}
         </p>
+      ) : null}
+
+      {asset && onSlideDisplayReplaced && isSlideScanSlide(asset) ? (
+        <SlideScanEditSection key={asset.id} asset={asset} onDisplayReplaced={onSlideDisplayReplaced} />
       ) : null}
 
       {/* Advanced Details (collapsed by default) */}

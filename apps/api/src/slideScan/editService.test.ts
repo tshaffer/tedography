@@ -7,6 +7,7 @@ import { MediaType, PhotoState, type MediaAsset, type SuppliedDisplayImportRespo
 import {
   getSlideEditInfo,
   openPsd,
+  previewableFile,
   openRawEdit,
   openRender,
   replaceDisplay,
@@ -275,6 +276,11 @@ describe('SlideScan editing', () => {
     assert.match(noPs.photoshopProblem!, /TEDOGRAPHY_PHOTOSHOP_APP/);
     const lightroom = await openRawEdit(deps(), 'asset-1', 'finder');
     assert.deepEqual([lightroom.openedIn, lightroom.photoshopProblem], ['finder', null]);
+  });
+
+  it('previews only the slide\'s own candidate JPEGs', async () => {
+    assert.equal(await previewableFile(deps(), 'asset-1', V2), V2);
+    await assert.rejects(previewableFile(deps(), 'asset-1', '/Users/x/secret.jpg'), (e: SlideScanEditError) => e.code === 'INVALID_INPUT');
   });
 
   it('Continue Photoshop Edit opens only one of the slide\'s PSDs; Edit Render opens the render', async () => {

@@ -6,8 +6,10 @@ import type {
 } from '@tedography/domain';
 import { requireFeature } from '../middleware/requireFeature.js';
 import { log } from '../logger.js';
+import sharp from 'sharp';
 import {
   getSlideEditInfo,
+  previewableFile,
   openPsd,
   openRawEdit,
   openRender,
@@ -71,6 +73,18 @@ slideScanRoutes.post('/assets/:assetId/check', requireFeature('import'), async (
     );
   } catch (error) {
     fail(res, error, 'Checking the JPEG');
+  }
+});
+
+/** A reduced copy of one of the slide's JPEGs, for comparing before replacing. */
+slideScanRoutes.get('/assets/:assetId/preview', requireFeature('import'), async (req, res) => {
+  const file = typeof req.query.path === 'string' ? req.query.path : '';
+  try {
+    const allowed = await previewableFile(slideScanEditDeps, assetIdOf(req), file);
+    const jpeg = await sharp(allowed).rotate().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+    res.type('jpeg').set('Cache-Control', 'no-store').send(jpeg);
+  } catch (error) {
+    fail(res, error, 'Previewing the JPEG');
   }
 });
 

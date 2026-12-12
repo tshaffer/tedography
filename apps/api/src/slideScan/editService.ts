@@ -197,6 +197,18 @@ export async function openRawEdit(deps: SlideScanEditDeps, assetId: string, targ
   };
 }
 
+/**
+ * A JPEG of the slide that the browser may preview: one of its candidates in
+ * the hand-edits folders. Anything else is refused.
+ */
+export async function previewableFile(deps: SlideScanEditDeps, assetId: string, file: string): Promise<string> {
+  await requireEnabled(deps);
+  const { asset, captureId } = await slideAsset(deps, assetId);
+  const { info } = await check(deps, asset, captureId);
+  if (!info.candidates.some((c) => c.path === file)) throw new SlideScanEditError('INVALID_INPUT', "Not one of this slide's JPEGs");
+  return file;
+}
+
 /** Continue Photoshop Edit: one of the slide's recorded or found PSDs. */
 export async function openPsd(deps: SlideScanEditDeps, assetId: string, psd: string | undefined): Promise<SlideScanOpenResponse> {
   const status = await requireEnabled(deps);

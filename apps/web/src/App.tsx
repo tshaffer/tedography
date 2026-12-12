@@ -11114,6 +11114,15 @@ export default function App() {
     }
   }
 
+  /** After SlideScan replaced a slide's display: reload so the new image (versioned by its hash) shows. */
+  async function handleSlideDisplayReplaced(): Promise<void> {
+    if (!selectedAsset) {
+      return;
+    }
+    await loadAssets({ showLoading: false });
+    setSelectedAssetDetails(await loadAssetDetails(selectedAsset.id));
+  }
+
   async function handleReimportSelectedAsset(): Promise<void> {
     if (!selectedAsset) {
       return;
@@ -13811,6 +13820,7 @@ export default function App() {
                 : undefined
             }
             onReimportAsset={can('maintenance') ? () => void handleReimportSelectedAsset() : undefined}
+            onSlideDisplayReplaced={can('import') ? handleSlideDisplayReplaced : undefined}
             onRebuildDerivedFiles={can('maintenance') ? () => void handleRebuildDerivedFilesForSelectedAsset() : undefined}
             onShowInAlbum={
               isSearchArea && selectedAssetIds.length === 1 && selectedAsset
