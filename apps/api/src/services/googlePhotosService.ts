@@ -10,14 +10,37 @@ const PHOTOS_API_BASE = 'https://photoslibrary.googleapis.com/v1';
 // We avoid photoslibrary (full access) because albums.list is restricted/deprecated
 // by Google and returns 403 even for authorised tokens. Instead we maintain a local
 // album registry (google-photos-albums.json) to resolve album titles → IDs.
-const SCOPE = 'openid email https://www.googleapis.com/auth/photoslibrary.appendonly';
+const PHOTOS_SCOPE = 'https://www.googleapis.com/auth/photoslibrary.appendonly';
+const SCOPE = `openid email ${PHOTOS_SCOPE}`;
+const TOKEN_INFO_URL = 'https://oauth2.googleapis.com/tokeninfo';
 
 interface StoredTokens {
   accessToken: string;
   refreshToken: string;
   expiresAt: number;
   email?: string | undefined;
+  // The permissions Google granted (space-separated). Google's consent screen
+  // lets the user untick Google Photos; without it every upload fails.
+  scope?: string | undefined;
 }
+
+/** Why a saved Google sign-in can't be used to publish. */
+export type GooglePhotosAuthProblem = 'missing-scope' | 'expired';
+
+export const googlePhotosAuthProblemMessages: Record<GooglePhotosAuthProblem, string> = {
+  'missing-scope':
+    "Google Photos permission wasn't granted. Click Connect Google Photos… and, on Google's permission screen, tick the box for adding to your Google Photos library (or Select all).",
+  expired: 'Your Google sign-in has expired or was revoked. Click Connect Google Photos… to sign in again.',
+};
+
+export class GooglePhotosAuthError extends Error {
+  constructor(readonly problem: GooglePhotosAuthProblem) {
+    super(googlePhotosAuthProblemMessages[problem]);
+    this.name = 'GooglePhotosAuthError';
+  }
+}
+
+const hasPhotosScope = (scope: string) => scope.split(/\s+/).includes(PHOTOS_SCOPE);
 
 const PHOTO_MIME_TYPES: Record<string, string> = {
   jpg: 'image/jpeg',
@@ -82,6 +105,40 @@ export async function getConnectionStatus(): Promise<{ connected: false } | { co
   return { connected: true, email: tokens.email ?? null };
 }
 
+/**
+ * Checks the saved sign-in can publish: refreshes it if needed, and asks Google
+ * which permissions it carries (sign-ins saved before scopes were recorded, or
+ * revoked ones, are only found this way). Returns null when it's usable, or
+ * when Google can't be reached (the upload then reports its own error).
+ */
+export async function checkAuthorization(): Promise<GooglePhotosAuthProblem | null> {
+  const tokens = await loadTokens();
+  if (!tokens) return null;
+  if (tokens.scope !== undefined && !hasPhotosScope(tokens.scope)) return 'missing-scope';
+  let accessToken: string;
+  try {
+    accessToken = await getValidAccessToken();
+  } catch (error) {
+    if (error instanceof GooglePhotosAuthError) return error.problem;
+    log.warn('Google Photos sign-in check: refresh failed', error);
+    return null;
+  }
+  try {
+    const res = await fetch(TOKEN_INFO_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ access_token: accessToken }).toString(),
+    });
+    const info = (await res.json()) as { scope?: string; error?: string };
+    if (!res.ok) return info.error === 'invalid_token' ? 'expired' : null;
+    if (typeof info.scope === 'string' && !hasPhotosScope(info.scope)) return 'missing-scope';
+    return null;
+  } catch (error) {
+    log.warn('Google Photos sign-in check: Google unreachable', error);
+    return null;
+  }
+}
+
 export async function disconnect(): Promise<void> {
   try {
     await fs.unlink(config.googlePhotos.tokenPath);
@@ -116,6 +173,7 @@ export async function exchangeCode(code: string): Promise<void> {
     refresh_token?: string;
     id_token?: string;
     expires_in: number;
+    scope?: string;
   };
 
   const email = data.id_token ? extractEmailFromIdToken(data.id_token) : undefined;
@@ -125,6 +183,7 @@ export async function exchangeCode(code: string): Promise<void> {
     refreshToken: data.refresh_token ?? existing?.refreshToken ?? '',
     expiresAt: Date.now() + (data.expires_in - 60) * 1000,
     email: email ?? existing?.email,
+    scope: data.scope,
   });
 }
 
@@ -145,6 +204,12 @@ async function refreshAccessToken(tokens: StoredTokens): Promise<StoredTokens> {
 
   if (!res.ok) {
     const text = await res.text();
+    // invalid_grant: the refresh token expired (7 days while the Google Cloud
+    // project is in Testing) or was revoked. It can never work again.
+    if (text.includes('invalid_grant')) {
+      await disconnect();
+      throw new GooglePhotosAuthError('expired');
+    }
     throw new Error(`Token refresh failed: ${res.status} ${text}`);
   }
 

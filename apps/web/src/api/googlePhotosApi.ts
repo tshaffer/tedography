@@ -11,6 +11,9 @@ export interface GooglePhotosStatus {
   connected: boolean;
   configured: boolean;
   email: string | null;
+  // Set when a saved sign-in can't publish (it then counts as not connected).
+  problem?: 'missing-scope' | 'expired' | null;
+  problemMessage?: string | null;
 }
 
 export interface PublishResult {

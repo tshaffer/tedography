@@ -10,11 +10,13 @@ import {
 import {
   batchAddToAlbum,
   buildAuthUrl,
+  checkAuthorization,
   createAlbum,
   disconnect,
   exchangeCode,
   getAlbumUrl,
   getConnectionStatus,
+  googlePhotosAuthProblemMessages,
   isNativelyUploadable,
   lookupAlbumByTitle,
   mimeTypeForFormat,
@@ -28,10 +30,18 @@ googlePhotosRoutes.get('/status', async (_req, res) => {
   try {
     const status = await getConnectionStatus();
     const configured = Boolean(config.googlePhotos.clientId && config.googlePhotos.clientSecret);
-    if (status.connected) {
-      res.json({ connected: true, configured, email: status.email });
+    const problem = status.connected && configured ? await checkAuthorization() : null;
+    if (status.connected && !problem) {
+      res.json({ connected: true, configured, email: status.email, problem: null, problemMessage: null });
     } else {
-      res.json({ connected: false, configured, email: null });
+      // A sign-in that can't publish counts as not connected, with the reason.
+      res.json({
+        connected: false,
+        configured,
+        email: null,
+        problem,
+        problemMessage: problem ? googlePhotosAuthProblemMessages[problem] : null,
+      });
     }
   } catch (error) {
     log.error('Failed to get Google Photos status', error);
@@ -96,6 +106,13 @@ googlePhotosRoutes.post('/publish', requireFeature('import'), async (req, res) =
 
   if (!(await getConnectionStatus()).connected) {
     res.status(401).json({ error: 'Not connected to Google Photos. Connect first.' });
+    return;
+  }
+  // Check the sign-in once, before uploading anything, so a dead one is one
+  // clear message rather than the same Google error for every photo.
+  const problem = await checkAuthorization();
+  if (problem) {
+    res.status(401).json({ error: googlePhotosAuthProblemMessages[problem], problem });
     return;
   }
 

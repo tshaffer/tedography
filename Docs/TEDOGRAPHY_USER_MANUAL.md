@@ -626,7 +626,7 @@ Click the **Publish** button in the toolbar (or **⋯ → Publish to Google Phot
 
 **Steps:**
 
-1. **Connect** — on first use, authorize Tedography to access your Google Photos account.
+1. **Connect** — on first use, click **Connect Google Photos…** and sign in. On Google's permission screen, tick the Google Photos box (or **Select all**); without it, nothing can be uploaded. If that permission is missing, or your sign-in has expired or was revoked, the dialog says so and asks you to connect again.
 2. **Configure the upload:**
    - **Album title** — the name for the new Google Photos album
    - **Source** — upload the current selection, or all photos in the current view

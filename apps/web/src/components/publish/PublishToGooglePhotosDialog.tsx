@@ -50,6 +50,15 @@ const dialogStyle: CSSProperties = {
   maxHeight: '90vh',
 };
 
+const authProblemStyle: CSSProperties = {
+  padding: '10px 12px',
+  borderRadius: '8px',
+  border: '1px solid #f5d38a',
+  backgroundColor: '#fff8e6',
+  color: '#7a4b00',
+  fontSize: '13px',
+};
+
 const headerStyle: CSSProperties = {
   padding: '16px 18px 12px',
   borderBottom: '1px solid #ececec',
@@ -174,6 +183,8 @@ export function PublishToGooglePhotosDialog({
   const [phase, setPhase] = useState<Phase>('loading');
   const [statusError, setStatusError] = useState<string | null>(null);
   const [connectedEmail, setConnectedEmail] = useState<string | null>(null);
+  // Why the saved Google sign-in can't publish (missing permission, expired).
+  const [authProblem, setAuthProblem] = useState<string | null>(null);
   const [albumTitle, setAlbumTitle] = useState('');
   const [source, setSource] = useState<Source>('selected');
   const [uploadVersion, setUploadVersion] = useState<UploadVersion>('original');
@@ -186,11 +197,13 @@ export function PublishToGooglePhotosDialog({
     setStatusError(null);
     setResult(null);
     setPublishError(null);
+    setAuthProblem(null);
     getGooglePhotosStatus()
       .then((status) => {
         if (!status.configured) {
           setPhase('not-configured');
         } else if (!status.connected) {
+          setAuthProblem(status.problemMessage ?? null);
           setPhase('not-connected');
         } else {
           setConnectedEmail(status.email);
@@ -233,9 +246,11 @@ export function PublishToGooglePhotosDialog({
     try {
       const status = await getGooglePhotosStatus();
       if (status.connected) {
+        setAuthProblem(null);
         setConnectedEmail(status.email);
         setPhase('ready');
       } else {
+        setAuthProblem(status.problemMessage ?? null);
         setPhase('not-connected');
       }
     } catch (err) {
@@ -246,6 +261,7 @@ export function PublishToGooglePhotosDialog({
 
   async function handleDisconnect(): Promise<void> {
     await disconnectGooglePhotos();
+    setAuthProblem(null);
     setPhase('not-connected');
   }
 
@@ -261,6 +277,13 @@ export function PublishToGooglePhotosDialog({
       setResult(res);
       setPhase('done');
     } catch (err) {
+      // Refused because the sign-in can't publish: back to Connect, with why.
+      const status = await getGooglePhotosStatus().catch(() => null);
+      if (status && status.configured && !status.connected) {
+        setAuthProblem(status.problemMessage ?? null);
+        setPhase('not-connected');
+        return;
+      }
       setPublishError(err instanceof Error ? err.message : String(err));
       setPhase('error');
     }
@@ -287,8 +310,12 @@ export function PublishToGooglePhotosDialog({
     if (phase === 'not-connected') {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {authProblem ? (
+            <div style={authProblemStyle}>{authProblem}</div>
+          ) : null}
           <p style={{ margin: 0, fontSize: '13px', color: '#374151' }}>
-            Connect your Google account to publish photos to Google Photos.
+            Connect your Google account to publish photos to Google Photos. On Google's permission screen, make sure
+            the Google Photos box is ticked.
           </p>
           <div>
             <button type="button" style={primaryButtonStyle} onClick={() => void handleConnect()}>
