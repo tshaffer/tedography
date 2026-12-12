@@ -118,6 +118,8 @@ API calls and components are organized by the same domain areas (albums, assets,
 | `TEDOGRAPHY_PEOPLE_PIPELINE_ENABLED` | `true` / `false` |
 | `TEDOGRAPHY_PEOPLE_PIPELINE_ENGINE` | `rekognition` / `mock` / `none` |
 | `GOOGLE_PLACES_API_KEY` | Places API (New) key, restricted to `places.googleapis.com` — forward geocoding for Set Location |
+| `TEDOGRAPHY_SLIDESCAN_DIR` | Optional: the SlideScan checkout to run for editing slides (`/api/slidescan`, see `apps/api/src/slideScan/`). Unset = off |
+| `TEDOGRAPHY_PHOTOSHOP_APP` | Optional: full path of the Photoshop `.app` to open slide files in (several versions share one bundle ID). Unset or missing = show in Finder |
 
 ---
 

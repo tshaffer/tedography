@@ -44,6 +44,7 @@ import { googlePhotosRoutes } from './routes/googlePhotosRoutes.js';
 import { printRoutes } from './routes/printRoutes.js';
 import { albumMembershipRoutes, albumTreeRoutes } from './routes/albumTreeRoutes.js';
 import { importRoutes } from './routes/importRoutes.js';
+import { slideScanRoutes } from './routes/slideScanRoutes.js';
 import { assetKeywordRoutes, keywordRoutes } from './routes/keywordRoutes.js';
 import { mediaRoutes } from './routes/mediaRoutes.js';
 import { peoplePipelineRoutes } from './routes/peoplePipelineRoutes.js';
@@ -145,6 +146,7 @@ export function createServer(): Express {
   app.use('/api', requireAuth);
 
   app.use('/api/import', importRoutes);
+  app.use('/api/slidescan', slideScanRoutes);
   app.use('/api/media', mediaRoutes);
   app.use('/api/album-tree', albumTreeRoutes);
   app.use('/api/albums', albumMembershipRoutes);

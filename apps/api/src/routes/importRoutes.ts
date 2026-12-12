@@ -28,6 +28,7 @@ import { registerImportedFiles, RegisterImportServiceError } from '../import/reg
 import { scanImportTarget, ScanServiceError } from '../import/scanService.js';
 import { importSuppliedDisplayManifest, SuppliedDisplayImportError } from '../import/suppliedDisplay/importService.js';
 import { suppliedDisplayImportDeps } from '../import/suppliedDisplay/productionDeps.js';
+import { SuppliedDisplayImportBusyError, withSuppliedDisplayImportLock } from '../import/suppliedDisplay/importLock.js';
 import { resolveSafeAbsolutePath } from '../import/storagePathUtils.js';
 import { getStorageRootById, getStorageRoots } from '../import/storageRoots.js';
 import { log } from '../logger.js';
@@ -211,8 +212,6 @@ importRoutes.post('/register', requireFeature('import'), async (req, res) => {
   }
 });
 
-let suppliedDisplayImportRunning = false;
-
 importRoutes.post('/supplied-display-manifest', requireFeature('import'), async (req, res) => {
   const body = req.body as Partial<SuppliedDisplayImportRequest> | undefined;
   if (typeof body?.manifestPath !== 'string' || body.manifestPath.trim().length === 0) {
@@ -237,29 +236,30 @@ importRoutes.post('/supplied-display-manifest', requireFeature('import'), async 
     return;
   }
 
-  // One manifest batch at a time: two overlapping runs could race on the same
-  // entries (both see "new", both create an asset).
-  if (suppliedDisplayImportRunning) {
-    const errorResponse: ImportApiErrorResponse = { error: 'Another manifest import is running; try again when it finishes' };
-    res.status(409).json(errorResponse);
-    return;
-  }
-  suppliedDisplayImportRunning = true;
-
+  const manifestPath = body.manifestPath.trim();
+  const dryRun = body.dryRun;
+  // One manifest batch at a time (shared with SlideScan display replacements).
   try {
-    const response: SuppliedDisplayImportResponse = await importSuppliedDisplayManifest(
-      {
-        manifestPath: body.manifestPath.trim(),
-        dryRun: body.dryRun,
-        replaceDisplays: body.replaceDisplays === true,
-        offset,
-        limit,
-        ...(albumId ? { albumId } : {})
-      },
-      suppliedDisplayImportDeps
+    const response: SuppliedDisplayImportResponse = await withSuppliedDisplayImportLock(() =>
+      importSuppliedDisplayManifest(
+        {
+          manifestPath,
+          dryRun,
+          replaceDisplays: body.replaceDisplays === true,
+          offset,
+          limit,
+          ...(albumId ? { albumId } : {})
+        },
+        suppliedDisplayImportDeps
+      )
     );
     res.json(response);
   } catch (error) {
+    if (error instanceof SuppliedDisplayImportBusyError) {
+      const errorResponse: ImportApiErrorResponse = { error: error.message };
+      res.status(409).json(errorResponse);
+      return;
+    }
     if (error instanceof SuppliedDisplayImportError) {
       const errorResponse: ImportApiErrorResponse = { error: error.message };
       res.status(error.code === 'NOT_FOUND' ? 404 : 400).json(errorResponse);
@@ -269,8 +269,6 @@ importRoutes.post('/supplied-display-manifest', requireFeature('import'), async 
     log.error('Failed to import supplied-display manifest', error);
     const errorResponse: ImportApiErrorResponse = { error: 'Failed to import manifest' };
     res.status(500).json(errorResponse);
-  } finally {
-    suppliedDisplayImportRunning = false;
   }
 });
 

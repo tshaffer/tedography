@@ -266,6 +266,11 @@ export const config = {
     apiKey: process.env.GOOGLE_PLACES_API_KEY?.trim() || null,
   },
   printOrdersRoot: parseOptionalAbsolutePathEnv('TEDOGRAPHY_PRINT_ORDERS_ROOT'),
+  // Optional: editing slides through SlideScan (see slideScan/). The SlideScan
+  // checkout to run, and the Photoshop app to open files in (a full .app path,
+  // since several versions can be installed under one bundle ID).
+  slideScanDir: parseOptionalAbsolutePathEnv('TEDOGRAPHY_SLIDESCAN_DIR'),
+  photoshopApp: parseOptionalAbsolutePathEnv('TEDOGRAPHY_PHOTOSHOP_APP'),
   googlePhotos: {
     clientId: process.env.GOOGLE_PHOTOS_CLIENT_ID?.trim() || null,
     clientSecret: process.env.GOOGLE_PHOTOS_CLIENT_SECRET?.trim() || null,

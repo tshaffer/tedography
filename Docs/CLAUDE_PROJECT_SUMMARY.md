@@ -128,6 +128,8 @@ For each file during registration:
 
 A RAW original can be imported with a processed display JPEG supplied by the standalone SlideScan tool, via a manifest (`POST /api/import/supplied-display-manifest`, Import dialog → **Import from SlideScan Manifest…**; code in `apps/api/src/import/suppliedDisplay/`, design in `Docs/SUPPLIED_DISPLAY_DESIGN.md`). Matching is by path and SHA-256. The JPEG is copied to `<original folder>/.tedography-display/<stem>__<sha12>.jpg` and the asset gets `displaySource: 'supplied'`, `displayContentHash`, `externalSourceId` and `cameraRole: 'scanner'`. Supplied displays are archival: reimport, rebuild, rotation, trash, integrity checks and the capture-provenance backfill all special-case them (never regenerate from the original, never overwrite capture dates or location). The scanning camera's date goes only into `exifCaptureDateTime`. Web image URLs version by `displayContentHash ?? originalContentHash`.
 
+**Editing a slide through SlideScan** (`/api/slidescan`, `apps/api/src/slideScan/`; contracts in `packages/domain/src/import/SlideScanEditContracts.ts`; design in `slidescan/docs/PROPOSED_INTEGRATED_EDITING.md`). Optional, on when `TEDOGRAPHY_SLIDESCAN_DIR` is set. The API runs SlideScan's CLI (`raw-edit`, `display-update`, `--json`) with its own Node in that checkout, for a scanner photo named only by asset ID (the slide is its `externalSourceId` capture ID; files from the browser are accepted only if SlideScan lists them for that slide). A replacement: SlideScan checks, backs up its database, registers and stages a one-slide manifest; Tedography imports it with replacement on (under the lock shared with the manifest import route, `importLock.ts`) and reads the photo back, reporting `replaced` only when the display hash, identity, original, albums and capture date check out, otherwise `incomplete` with **Retry import**. Files open in `TEDOGRAPHY_PHOTOSHOP_APP` with macOS `open -a` on the API's Mac, or are revealed in Finder. No web UI yet.
+
 ### People Pipeline
 
 Optional AWS Rekognition-based face detection and matching. Configurable via environment variables. Supports `rekognition`, `mock`, and `none` engine modes. Produces `FaceDetection` records, which flow through `FaceMatchReview` for human confirmation before being attached to `Person` entities on `MediaAsset.people`.
@@ -226,6 +228,8 @@ The API reads from `apps/api/.env`. Key variables:
 | `TEDOGRAPHY_PEOPLE_PIPELINE_ENABLED` | `true` / `false` |
 | `TEDOGRAPHY_PEOPLE_PIPELINE_ENGINE` | `rekognition` / `mock` / `none` |
 | `GOOGLE_PLACES_API_KEY` | Places API (New) key, restricted to `places.googleapis.com` — powers Set Location's forward-geocode search |
+| `TEDOGRAPHY_SLIDESCAN_DIR` | Optional: SlideScan checkout for editing slides (see Supplied Display Images) |
+| `TEDOGRAPHY_PHOTOSHOP_APP` | Optional: full `.app` path of the Photoshop to open slide files in |
 
 ---
 
