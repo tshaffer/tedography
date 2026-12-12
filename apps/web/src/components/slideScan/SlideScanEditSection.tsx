@@ -219,10 +219,10 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
     }
   }
 
-  const button = (label: string, onClick: () => void, primary = false, title?: string) => {
+  const button = (label: string, onClick: () => void, primary = false, title?: string, off = false) => {
     const style = primary ? primaryButtonStyle : buttonStyle;
     return (
-      <button type="button" style={busy ? disabledStyle(style) : style} onClick={onClick} disabled={busy !== null} title={title}>
+      <button type="button" style={busy || off ? disabledStyle(style) : style} onClick={onClick} disabled={busy !== null || off} title={title}>
         {busy === label ? 'Working…' : label}
       </button>
     );
@@ -267,7 +267,13 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
         )}
         {button('Edit Render in Photoshop', () => void editRender(), false, "Quicker: start from SlideScan's render")}
         {button('Prepare RAW for Lightroom', () => void editLightroom())}
-        {button('Use Finished Edit as Display…', () => setDialogOpen(true), jpegWaiting)}
+        {button(
+          'Use Finished Edit as Display…',
+          () => setDialogOpen(true),
+          jpegWaiting,
+          upToDate ? 'Your latest finished JPEG is already the display. To go back to an earlier one, use Display History.' : undefined,
+          upToDate,
+        )}
         {button('Display History…', () => setHistoryOpen(true), false, 'Every display this slide has had; restore an earlier one')}
       </div>
       {psdChoice && info && info.psds.length > 1 ? (
