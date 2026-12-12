@@ -228,6 +228,13 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
     );
   };
 
+  // Which button, if any, is the next step: a finished JPEG waiting → use it;
+  // working files changed → keep editing; otherwise the slide is up to date
+  // and nothing is highlighted.
+  const jpegWaiting = info ? info.pending.some((f) => f.kind === 'jpeg') : false;
+  const editing = info ? !jpegWaiting && info.pending.length > 0 : false;
+  const upToDate = info !== null && !info.displaysDiffer && info.pending.length === 0;
+
   return (
     <div style={sectionStyle}>
       <h4 style={{ margin: '0 0 8px', fontSize: '13px' }}>Edit Slide (SlideScan)</h4>
@@ -243,18 +250,24 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
       {info && !info.displaysDiffer && info.pending.length ? (
         <EditInProgress info={info} busy={busy !== null} onDismiss={() => void dismissPending(info.pending[0]!.modified)} />
       ) : null}
+      {upToDate ? (
+        <p style={{ ...mutedStyle, margin: '0 0 6px' }}>
+          ✓ Up to date — showing{' '}
+          {info.slideScanDisplay.kind === 'render' ? "SlideScan's render" : <code>{fileName(info.slideScanDisplay.path)}</code>}. Nothing is waiting.
+        </p>
+      ) : null}
       <div style={rowStyle}>
         {hasPsd ? (
           <>
-            {button('Continue Photoshop Edit', () => (info!.psds.length === 1 ? void continuePsd(info!.psds[0]!) : setPsdChoice(psdChoice ? null : info!.psds[0]!)), true, 'Open your layered PSD')}
+            {button('Continue Photoshop Edit', () => (info!.psds.length === 1 ? void continuePsd(info!.psds[0]!) : setPsdChoice(psdChoice ? null : info!.psds[0]!)), editing, 'Open your layered PSD')}
             {button('Reopen RAW in Camera Raw', () => void editRaw(), false, 'Open the working ARW with your saved Camera Raw settings')}
           </>
         ) : (
-          button('Edit RAW in Camera Raw', () => void editRaw(), true, 'Open the working ARW, framed as SlideScan rendered it')
+          button('Edit RAW in Camera Raw', () => void editRaw(), editing, 'Open the working ARW, framed as SlideScan rendered it')
         )}
         {button('Edit Render in Photoshop', () => void editRender(), false, "Quicker: start from SlideScan's render")}
         {button('Prepare RAW for Lightroom', () => void editLightroom())}
-        {button('Use Finished Edit as Display…', () => setDialogOpen(true), true)}
+        {button('Use Finished Edit as Display…', () => setDialogOpen(true), jpegWaiting)}
         {button('Display History…', () => setHistoryOpen(true), false, 'Every display this slide has had; restore an earlier one')}
       </div>
       {psdChoice && info && info.psds.length > 1 ? (

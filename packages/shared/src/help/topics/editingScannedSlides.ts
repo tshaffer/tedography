@@ -47,6 +47,8 @@ The Edit Queue is a different workflow: it adds an edited copy as a new photo. F
 
 **Next steps:** each button that opens something ends with a **Next steps** message saying exactly where to save your PSD, where to export the JPEG and what to name it, with **Copy Path** for the folder. It stays until you close it.
 
+**Which button is highlighted:** the next step, if there is one. A finished JPEG saved since the display was registered highlights **Use Finished Edit as Display…**; changed working files highlight **Continue Photoshop Edit** (or **Edit RAW in Camera Raw**). When neither applies, the section says **Up to date** with the file it's showing, and no button is highlighted. Every button stays available, to re-edit or restore later.
+
 **Editing a slide, start to finish:**
 
 1. Click **Edit RAW in Camera Raw** (or **Continue Photoshop Edit**, or **Edit Render in Photoshop**).
