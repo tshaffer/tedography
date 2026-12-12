@@ -1,5 +1,7 @@
 import type {
   MediaAsset,
+  SlideScanDisplayHistoryResponse,
+  SlideScanRestoreRequest,
   SlideScanCheckRequest,
   SlideScanEditInfo,
   SlideScanOpenResponse,
@@ -76,4 +78,12 @@ export function getSlidePreviewUrl(assetId: string, path: string, version?: stri
   const query = new URLSearchParams({ path });
   if (version) query.set('v', version);
   return `${base(assetId)}/preview?${query.toString()}`;
+}
+
+export function getSlideDisplayHistory(assetId: string): Promise<SlideScanDisplayHistoryResponse> {
+  return fetchJson<SlideScanDisplayHistoryResponse>(`${base(assetId)}/history`);
+}
+
+export function restoreSlideDisplay(assetId: string, request: SlideScanRestoreRequest): Promise<SlideScanReplaceResponse> {
+  return post<SlideScanReplaceResponse>(`${base(assetId)}/restore`, request);
 }

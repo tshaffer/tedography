@@ -2,18 +2,21 @@ import { Router, type Request, type Response } from 'express';
 import type {
   SlideScanCheckRequest,
   SlideScanOpenRequest,
+  SlideScanRestoreRequest,
   SlideScanReplaceRequest
 } from '@tedography/domain';
 import { requireFeature } from '../middleware/requireFeature.js';
 import { log } from '../logger.js';
 import sharp from 'sharp';
 import {
+  getDisplayHistory,
   getSlideEditInfo,
   previewableFile,
   openPsd,
   openRawEdit,
   openRender,
   replaceDisplay,
+  restoreDisplay,
   retryImport,
   slideScanStatus,
   SlideScanEditError
@@ -141,5 +144,28 @@ slideScanRoutes.post('/assets/:assetId/retry-import', requireFeature('import'), 
     res.json(await retryImport(slideScanEditDeps, assetIdOf(req)));
   } catch (error) {
     fail(res, error, 'Retrying the import');
+  }
+});
+
+slideScanRoutes.get('/assets/:assetId/history', requireFeature('import'), async (req, res) => {
+  try {
+    res.json(await getDisplayHistory(slideScanEditDeps, assetIdOf(req)));
+  } catch (error) {
+    fail(res, error, 'Reading the display history');
+  }
+});
+
+slideScanRoutes.post('/assets/:assetId/restore', requireFeature('import'), async (req, res) => {
+  const body = (req.body ?? {}) as Partial<SlideScanRestoreRequest>;
+  try {
+    res.json(
+      await restoreDisplay(slideScanEditDeps, assetIdOf(req), {
+        to: body.to as string,
+        expectSha256: body.expectSha256 as string,
+        ...(typeof body.note === 'string' ? { note: body.note } : {})
+      })
+    );
+  } catch (error) {
+    fail(res, error, 'Restoring the display');
   }
 });

@@ -328,12 +328,12 @@ export function UseFinishedEditDialog({ asset, initialInfo, onClose, onReplaced 
   );
 }
 
-function ResultPanel({ result, busy, onRetry }: { result: SlideScanReplaceResponse; busy: boolean; onRetry: () => void }): ReactElement {
+export function ResultPanel({ result, busy, onRetry }: { result: SlideScanReplaceResponse; busy: boolean; onRetry: () => void }): ReactElement {
   if (result.status === 'replaced') {
     return (
       <>
         <div style={okBoxStyle}>
-          <strong>The display is replaced.</strong> Checked: the photo's display matches the new JPEG, and its identity, albums, capture date and ARW are
+          <strong>The display is replaced.</strong> Checked: the photo's display matches the chosen JPEG, and its identity, albums, capture date and ARW are
           unchanged. The previous display is in the library's Trash; SlideScan keeps it in the slide's history.
         </div>
         <ul style={{ margin: 0, paddingLeft: '20px', display: 'grid', gap: '4px' }}>

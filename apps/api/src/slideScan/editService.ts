@@ -4,12 +4,15 @@ import type {
   MediaAsset,
   SlideScanCheck,
   SlideScanCheckRequest,
+  SlideScanDisplayHistoryResponse,
+  SlideScanDisplayVersion,
   SlideScanEditInfo,
   SlideScanOpenResponse,
   SlideScanOpenTarget,
   SlideScanReplaceRequest,
   SlideScanReplaceResponse,
   SlideScanReplaceVerification,
+  SlideScanRestoreRequest,
   SlideScanStatusResponse,
   SuppliedDisplayImportResponse
 } from '@tedography/domain';
@@ -68,6 +71,7 @@ interface DisplayUpdateJson {
   registration: SlideScanEditInfo['registration'];
   renderPath: string;
   currentDisplay: SlideScanEditInfo['slideScanDisplay'];
+  pending?: SlideScanEditInfo['pending'];
   backup: string | null;
   registered: { sha256: string } | null;
   stage: { manifest: string | null; report: string } | null;
@@ -151,7 +155,8 @@ function toInfo(asset: MediaAsset, r: DisplayUpdateJson): SlideScanEditInfo {
     renderPath: r.renderPath,
     slideScanDisplay: r.currentDisplay,
     tedographyDisplaySha256: tedographySha,
-    displaysDiffer: tedographySha !== r.currentDisplay.sha256
+    displaysDiffer: tedographySha !== r.currentDisplay.sha256,
+    pending: r.pending ?? []
   };
 }
 
@@ -205,8 +210,10 @@ export async function previewableFile(deps: SlideScanEditDeps, assetId: string, 
   await requireEnabled(deps);
   const { asset, captureId } = await slideAsset(deps, assetId);
   const { info } = await check(deps, asset, captureId);
-  if (!info.candidates.some((c) => c.path === file)) throw new SlideScanEditError('INVALID_INPUT', "Not one of this slide's JPEGs");
-  return file;
+  if (info.candidates.some((c) => c.path === file)) return file;
+  const history = await historyOf(deps, captureId);
+  if (history.versions.some((v) => v.path === file && v.status !== 'missing')) return file;
+  throw new SlideScanEditError('INVALID_INPUT', "Not one of this slide's JPEGs");
 }
 
 /** Continue Photoshop Edit: one of the slide's recorded or found PSDs. */
@@ -351,9 +358,86 @@ export async function replaceDisplay(deps: SlideScanEditDeps, assetId: string, r
   });
 }
 
+interface HistoryJson {
+  ok?: boolean;
+  problems?: string[];
+  slide: { captureId: string; name: string };
+  versions: SlideScanDisplayVersion[];
+  events: SlideScanDisplayHistoryResponse['events'];
+}
+
+interface RestoreJson {
+  ok: boolean;
+  problems: string[];
+  warnings?: string[];
+  backup: string | null;
+  currentDisplay?: SlideScanEditInfo['slideScanDisplay'];
+  stage: { manifest: string | null; report: string } | null;
+}
+
+async function historyOf(deps: SlideScanEditDeps, captureId: string): Promise<HistoryJson> {
+  const h = await runJson<HistoryJson>(deps, ['display-history', captureId, '--json']);
+  if (!h.versions) throw new SlideScanEditError('SLIDESCAN_FAILED', h.problems?.join('; ') || 'SlideScan returned no history');
+  return h;
+}
+
+/** Display History: every display the slide has had, newest first, the render last. */
+export async function getDisplayHistory(deps: SlideScanEditDeps, assetId: string): Promise<SlideScanDisplayHistoryResponse> {
+  await requireEnabled(deps);
+  const { asset, captureId } = await slideAsset(deps, assetId);
+  const h = await historyOf(deps, captureId);
+  return { assetId: asset.id, slideName: h.slide.name, versions: h.versions, events: h.events, tedographyDisplaySha256: asset.displayContentHash ?? null };
+}
+
+/** Finishes a registration SlideScan has made: imports its manifest and reads the photo back. */
+async function finish(
+  deps: SlideScanEditDeps,
+  asset: MediaAsset,
+  captureId: string,
+  r: RestoreJson,
+  base: Omit<SlideScanReplaceResponse, 'status' | 'problems' | 'verification' | 'info'>
+): Promise<SlideScanReplaceResponse> {
+  if (!r.backup && !r.stage) return { status: 'refused', problems: r.problems?.length ? r.problems : ['SlideScan refused'], verification: null, info: null, ...base };
+  if (!r.ok || !r.stage?.manifest || !r.currentDisplay) {
+    return { status: 'incomplete', problems: r.problems ?? [], verification: null, info: (await check(deps, asset, captureId)).info, ...base };
+  }
+  const imported = await importAndVerify(deps, asset, r.stage.manifest, r.currentDisplay.sha256);
+  const refreshed = (await deps.findAsset(asset.id)) ?? asset;
+  return {
+    status: imported.problems.length === 0 ? 'replaced' : 'incomplete',
+    problems: imported.problems,
+    verification: imported.verification,
+    info: (await check(deps, refreshed, captureId)).info,
+    ...base
+  };
+}
+
 /**
- * Retry import: SlideScan holds a registered hand edit Tedography doesn't show.
- * Re-stages that same JPEG (its registration unchanged) and imports it again.
+ * Restore an earlier display: SlideScan checks it, backs up, registers it (or
+ * goes back to the render) and stages the slide; Tedography imports and reads
+ * the photo back, as for a replacement.
+ */
+export async function restoreDisplay(deps: SlideScanEditDeps, assetId: string, request: SlideScanRestoreRequest): Promise<SlideScanReplaceResponse> {
+  await requireEnabled(deps);
+  const { asset, captureId } = await slideAsset(deps, assetId);
+  if (typeof request.to !== 'string' || (request.to !== 'render' && !path.isAbsolute(request.to))) throw new SlideScanEditError('INVALID_INPUT', "to must be 'render' or a version's path");
+  if (typeof request.expectSha256 !== 'string' || !/^[0-9a-f]{64}$/.test(request.expectSha256)) throw new SlideScanEditError('INVALID_INPUT', "expectSha256 must be the version's SHA-256");
+  return exclusive(asset.id, async () => {
+    const h = await historyOf(deps, captureId);
+    const v = h.versions.find((x) => (request.to === 'render' ? x.kind === 'render' : x.path === request.to));
+    if (!v) throw new SlideScanEditError('INVALID_INPUT', "Not one of this slide's displays");
+    const args = ['display-restore', captureId, '--to', request.to, '--expect-sha', request.expectSha256, '--json'];
+    if (request.note?.trim()) args.push('--note', request.note.trim());
+    const r = await runJson<RestoreJson>(deps, args);
+    const base = { warnings: r.warnings ?? [], checks: [], backupPath: r.backup ?? null, registeredSha256: r.backup ? (r.currentDisplay?.sha256 ?? null) : null, manifestPath: r.stage?.manifest ?? null };
+    return finish(deps, asset, captureId, r, base);
+  });
+}
+
+/**
+ * Retry import: SlideScan's display for the slide isn't the one Tedography
+ * shows. Stages the slide again with that display, changing no registration,
+ * and imports it.
  */
 export async function retryImport(deps: SlideScanEditDeps, assetId: string): Promise<SlideScanReplaceResponse> {
   await requireEnabled(deps);
@@ -362,25 +446,11 @@ export async function retryImport(deps: SlideScanEditDeps, assetId: string): Pro
     const { info } = await check(deps, asset, captureId);
     const empty = { warnings: [], checks: [], backupPath: null, manifestPath: null, verification: null };
     if (!info.displaysDiffer) return { status: 'replaced', problems: [], registeredSha256: info.slideScanDisplay.sha256, info, ...empty };
-    const current = info.slideScanDisplay;
-    if (current.kind !== 'hand') {
-      return { status: 'refused', problems: ["SlideScan's display for this slide isn't a hand edit; there's no replacement to finish here"], registeredSha256: null, info, ...empty };
+    const r = await runJson<RestoreJson>(deps, ['display-restage', captureId, '--json']);
+    const base = { warnings: [], checks: [], backupPath: null, registeredSha256: r.currentDisplay?.sha256 ?? null, manifestPath: r.stage?.manifest ?? null };
+    if (!r.ok || !r.stage?.manifest || !r.currentDisplay) {
+      return { status: 'incomplete', problems: r.problems?.length ? r.problems : ['SlideScan could not stage it'], verification: null, info, ...base };
     }
-    const args = ['display-update', captureId, current.path, '--expect-sha', current.sha256, '--json'];
-    for (const w of info.work.found) args.push('--skip-work', w); // keep the registration exactly as it is
-    const r = await runJson<DisplayUpdateJson>(deps, args);
-    const base = { warnings: r.warnings ?? [], checks: r.checks ?? [], backupPath: r.backup ?? null, registeredSha256: r.registered?.sha256 ?? null, manifestPath: r.stage?.manifest ?? null };
-    if (!r.registered || !r.stage?.manifest || !r.ok) {
-      return { status: r.registered ? 'incomplete' : 'refused', problems: r.problems ?? ['SlideScan could not stage it'], verification: null, info, ...base };
-    }
-    const imported = await importAndVerify(deps, asset, r.stage.manifest, r.registered.sha256);
-    const refreshed = (await deps.findAsset(asset.id)) ?? asset;
-    return {
-      status: imported.problems.length === 0 ? 'replaced' : 'incomplete',
-      problems: imported.problems,
-      verification: imported.verification,
-      info: (await check(deps, refreshed, captureId)).info,
-      ...base
-    };
+    return finish(deps, asset, captureId, r, base);
   });
 }

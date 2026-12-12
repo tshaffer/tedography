@@ -3,6 +3,7 @@ import type { MediaAsset, SlideScanEditInfo, SlideScanOpenResponse, SlideScanSta
 import { getSlideEditInfo, getSlideScanStatus, openSlidePsd, openSlideRawEdit, openSlideRender, retrySlideImport } from '../../api/slideScanApi';
 import { SlideScanNextSteps, type NextStepsContent } from './SlideScanNextSteps';
 import { UseFinishedEditDialog } from './UseFinishedEditDialog';
+import { DisplayHistoryDialog } from './DisplayHistoryDialog';
 import { buttonStyle, disabledStyle, errorBoxStyle, mutedStyle, pathStyle, primaryButtonStyle, warningBoxStyle } from './slideScanStyles';
 
 interface SlideScanEditSectionProps {
@@ -39,6 +40,7 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
   const [error, setError] = useState<string | null>(null);
   const [nextSteps, setNextSteps] = useState<NextStepsContent | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [psdChoice, setPsdChoice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -220,15 +222,13 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
       {info?.displaysDiffer ? (
         <div style={{ ...warningBoxStyle, marginBottom: '8px' }}>
           <strong>SlideScan's display isn't the one shown here.</strong> Either a replacement didn't finish importing, or this photo was rotated in Tedography.{' '}
-          {info.slideScanDisplay.kind === 'hand' ? (
-            <>
-              Retry Import shows SlideScan's display, <code>{fileName(info.slideScanDisplay.path)}</code>
-              {' '}— if you rotated the photo here, that undoes the rotation.
-              <div style={{ marginTop: '6px' }}>{button('Retry import', () => void retry())}</div>
-            </>
-          ) : null}
+          Retry Import shows SlideScan's display,{' '}
+          {info.slideScanDisplay.kind === 'render' ? "SlideScan's render" : <code>{fileName(info.slideScanDisplay.path)}</code>} — if you rotated the photo
+          here, that undoes the rotation.
+          <div style={{ marginTop: '6px' }}>{button('Retry import', () => void retry())}</div>
         </div>
       ) : null}
+      {info && !info.displaysDiffer && info.pending.length ? <EditInProgress info={info} /> : null}
       <div style={rowStyle}>
         {hasPsd ? (
           <>
@@ -241,6 +241,7 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
         {button('Edit Render in Photoshop', () => void editRender(), false, "Quicker: start from SlideScan's render")}
         {button('Prepare RAW for Lightroom', () => void editLightroom())}
         {button('Use Finished Edit as Display…', () => setDialogOpen(true), true)}
+        {button('Display History…', () => setHistoryOpen(true), false, 'Every display this slide has had; restore an earlier one')}
       </div>
       {psdChoice && info && info.psds.length > 1 ? (
         <div style={{ display: 'grid', gap: '4px', marginTop: '6px' }}>
@@ -259,6 +260,16 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
       {error ? <div style={{ ...errorBoxStyle, marginTop: '6px' }}>{error}</div> : null}
 
       <SlideScanNextSteps content={nextSteps} onClose={() => setNextSteps(null)} />
+      {historyOpen ? (
+        <DisplayHistoryDialog
+          asset={asset}
+          onClose={() => {
+            setHistoryOpen(false);
+            void loadInfo();
+          }}
+          onReplaced={onDisplayReplaced}
+        />
+      ) : null}
       {dialogOpen ? (
         <UseFinishedEditDialog
           asset={asset}
@@ -269,6 +280,40 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
           }}
           onReplaced={onDisplayReplaced}
         />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Edit in progress: files of the slide changed after its display was
+ * registered, so an edit set aside isn't forgotten.
+ */
+function EditInProgress({ info }: { info: SlideScanEditInfo }): ReactElement {
+  const newestJpeg = info.pending.find((f) => f.kind === 'jpeg');
+  const newestWork = info.pending.find((f) => f.kind === 'work');
+  const when = (iso: string) => new Date(iso).toLocaleString();
+  return (
+    <div style={{ ...warningBoxStyle, marginBottom: '8px' }}>
+      <strong>Edit in progress.</strong>{' '}
+      {newestJpeg ? (
+        <>
+          <code>{fileName(newestJpeg.path)}</code> ({when(newestJpeg.modified)}) isn't the display yet → <strong>Use Finished Edit as Display…</strong>
+        </>
+      ) : newestWork ? (
+        <>
+          <code>{fileName(newestWork.path)}</code> changed {when(newestWork.modified)}, after the current display; no JPEG exported since.
+        </>
+      ) : null}
+      {info.pending.length > 1 ? (
+        <details style={{ marginTop: '4px' }}>
+          <summary style={{ cursor: 'pointer', fontSize: '12px' }}>All {info.pending.length} changed files</summary>
+          {info.pending.map((f) => (
+            <div key={f.path} style={pathStyle}>
+              {f.path} — {when(f.modified)}
+            </div>
+          ))}
+        </details>
       ) : null}
     </div>
   );

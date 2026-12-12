@@ -81,6 +81,51 @@ export interface SlideScanEditInfo {
   // They differ: a replacement didn't finish importing, or the photo was
   // rotated in Tedography. "Retry import" finishes the former.
   displaysDiffer: boolean;
+  // Edit in progress: the slide's JPEGs and working files changed after its
+  // current display was registered (any at all while it uses its render),
+  // newest first.
+  pending: SlideScanPendingFile[];
+}
+
+export interface SlideScanPendingFile {
+  path: string;
+  kind: 'jpeg' | 'work';
+  modified: string;
+}
+
+// One display a slide has had: each registered JPEG, and SlideScan's render.
+export interface SlideScanDisplayVersion {
+  kind: 'render' | 'cleaned' | 'hand';
+  path: string;
+  sha256: string;
+  // The note it was first registered with (null for the render).
+  note: string | null;
+  work: string[];
+  firstRegistered: string | null;
+  lastRegistered: string | null;
+  // SlideScan's current display.
+  current: boolean;
+  // The file is there unchanged; only an available version can be restored.
+  status: 'available' | 'missing' | 'changed';
+  mismatchOverride: boolean;
+}
+
+export interface SlideScanDisplayHistoryResponse {
+  assetId: string;
+  slideName: string;
+  // Newest registration first; the render last.
+  versions: SlideScanDisplayVersion[];
+  events: Array<{ at: string; action: 'register' | 'unregister'; kind: 'cleaned' | 'hand' | null; path: string | null; note: string | null }>;
+  tedographyDisplaySha256: string | null;
+}
+
+export interface SlideScanRestoreRequest {
+  // 'render', or the path of a version from the history.
+  to: string;
+  // The version's SHA-256 as shown: refused if it no longer matches.
+  expectSha256: string;
+  // Optional: SlideScan writes a default naming the version.
+  note?: string;
 }
 
 export interface SlideScanCheckRequest {

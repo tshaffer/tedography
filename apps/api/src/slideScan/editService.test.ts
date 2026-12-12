@@ -10,6 +10,8 @@ import {
   previewableFile,
   openRawEdit,
   openRender,
+  getDisplayHistory,
+  restoreDisplay,
   replaceDisplay,
   retryImport,
   slideScanStatus,
@@ -203,18 +205,64 @@ describe('SlideScan editing', () => {
     // SlideScan now holds v2; Tedography still shows v1.
     const registeredV2 = { currentDisplay: { kind: 'hand', path: V2, sha256: NEW_SHA }, previous: { kind: 'hand', path: 'T001/DSC02587-v2.jpg', sha256: NEW_SHA, note: 'v2', registeredAt: 'now' } };
     reply = (args) =>
-      args.includes('--check')
-        ? json(displayUpdateJson(registeredV2))
-        : json(displayUpdateJson({ ...registeredV2, registration: 'unchanged', registered: { sha256: NEW_SHA }, stage: { manifest: manifestPath, report: '/r' } }));
+      args[0] === 'display-restage'
+        ? json({ ok: true, problems: [], currentDisplay: registeredV2.currentDisplay, stage: { manifest: manifestPath, report: '/r' } })
+        : json(displayUpdateJson(registeredV2));
     importResult = replaced;
     calls = [];
     const info = await getSlideEditInfo(deps(), 'asset-1');
     assert.equal(info.displaysDiffer, true);
     const retried = await retryImport(deps(), 'asset-1');
     assert.equal(retried.status, 'replaced', retried.problems.join('\n'));
-    // The same JPEG, its registration left exactly as is.
-    assert.deepEqual(calls[2], ['display-update', CAP, V2, '--expect-sha', NEW_SHA, '--json', '--skip-work', TIF]);
+    // Staged again with SlideScan's current display; no registration.
+    assert.deepEqual(calls[2], ['display-restage', CAP, '--json']);
     assert.equal(retried.info!.displaysDiffer, false);
+  });
+
+  it('Display History lists the versions; Restore goes back to one and imports it like a replacement', async () => {
+    const V1 = `${HAND}/DSC02587-v1.jpg`;
+    const RENDER = '/Volumes/ShMedia/Tedography/Slides/Processed/T001/DSC02587.jpg';
+    const version = (p: string, kind: string, sha: string, current: boolean) => ({ kind, path: p, sha256: sha, note: null, work: [], firstRegistered: null, lastRegistered: null, current, status: 'available', mismatchOverride: false });
+    const history = {
+      slide: { captureId: CAP, name: 'T001/DSC02587' },
+      versions: [version(`${HAND}/DSC02587-v1.jpg`, 'hand', OLD_SHA, true), version(RENDER, 'render', NEW_SHA, false)],
+      events: []
+    };
+    // Going back to the render: SlideScan unregisters, backs up and stages it.
+    await fs.writeFile(manifestPath, JSON.stringify({ storageRootId: 'slides', entries: [{ originalRelativePath: 'T001/DSC02587.ARW', externalId: CAP, displaySha256: NEW_SHA }] }));
+    reply = (args) =>
+      args[0] === 'display-history'
+        ? json(history)
+        : args[0] === 'display-restore'
+          ? json({ ok: true, problems: [], backup: '/r/b.sqlite', currentDisplay: { kind: 'render', path: RENDER, sha256: NEW_SHA }, stage: { manifest: manifestPath, report: '/r' } })
+          : json(displayUpdateJson());
+    const h = await getDisplayHistory(deps(), 'asset-1');
+    assert.deepEqual(h.versions.map((v) => [v.kind, v.current]), [['hand', true], ['render', false]]);
+    assert.equal(h.tedographyDisplaySha256, OLD_SHA);
+
+    const r = await restoreDisplay(deps(), 'asset-1', { to: 'render', expectSha256: NEW_SHA, note: 'too much retouching' });
+    assert.equal(r.status, 'replaced', r.problems.join('\n'));
+    assert.deepEqual(calls.find((c) => c[0] === 'display-restore'), ['display-restore', CAP, '--to', 'render', '--expect-sha', NEW_SHA, '--json', '--note', 'too much retouching']);
+    assert.equal(asset.displayContentHash, NEW_SHA);
+    assert.equal(r.backupPath, '/r/b.sqlite');
+
+    // Refusals: not one of its versions, or SlideScan says no (nothing written).
+    await assert.rejects(restoreDisplay(deps(), 'asset-1', { to: '/Users/x/y.jpg', expectSha256: OLD_SHA }), (e: SlideScanEditError) => e.code === 'INVALID_INPUT');
+    reply = (args) => (args[0] === 'display-history' ? json(history) : json({ ok: false, problems: [`${V1} is already the display`], backup: null, stage: null }, 1));
+    imports = [];
+    const refused = await restoreDisplay(deps(), 'asset-1', { to: V1, expectSha256: OLD_SHA });
+    assert.equal(refused.status, 'refused');
+    assert.deepEqual(imports, []);
+  });
+
+  it('previews a version from the history as well as the candidates', async () => {
+    const RENDER = '/Volumes/ShMedia/Tedography/Slides/Processed/T001/DSC02587.jpg';
+    reply = (args) =>
+      args[0] === 'display-history'
+        ? json({ slide: { captureId: CAP, name: 'T001/DSC02587' }, versions: [{ kind: 'render', path: RENDER, sha256: NEW_SHA, status: 'available' }], events: [] })
+        : json(displayUpdateJson());
+    assert.equal(await previewableFile(deps(), 'asset-1', RENDER), RENDER);
+    await assert.rejects(previewableFile(deps(), 'asset-1', '/etc/hosts'), (e: SlideScanEditError) => e.code === 'INVALID_INPUT');
   });
 
   it('a read-back that does not match is incomplete, never "replaced"', async () => {
@@ -279,6 +327,7 @@ describe('SlideScan editing', () => {
   });
 
   it('previews only the slide\'s own candidate JPEGs', async () => {
+    reply = (args) => (args[0] === 'display-history' ? json({ slide: { captureId: CAP, name: 'T001/DSC02587' }, versions: [], events: [] }) : json(displayUpdateJson()));
     assert.equal(await previewableFile(deps(), 'asset-1', V2), V2);
     await assert.rejects(previewableFile(deps(), 'asset-1', '/Users/x/secret.jpg'), (e: SlideScanEditError) => e.code === 'INVALID_INPUT');
   });
