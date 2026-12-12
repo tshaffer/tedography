@@ -11488,6 +11488,12 @@ export default function App() {
         return;
       }
 
+      // Browser and system shortcuts (⌘R reload, ⌘S, ⌘P, ⌘⌫…) aren't ours:
+      // without this, ⌘R reached the "r" (Discard) shortcut before reloading.
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+
       if (event.key === 'Escape' && albumTreeContextMenu) {
         event.preventDefault();
         closeAlbumTreeContextMenu();

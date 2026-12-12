@@ -1527,6 +1527,11 @@ export function PeopleReviewPage() {
         return;
       }
 
+      // ⌘C, ⌘A, ⌘R… are browser shortcuts, not review keys.
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+
       if (filteredItems.length === 0 || !currentItem) {
         return;
       }
