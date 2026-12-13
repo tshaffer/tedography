@@ -85,6 +85,9 @@ export interface SlideScanEditInfo {
   // current display was registered (any at all while it uses its render),
   // newest first.
   pending: SlideScanPendingFile[];
+  // The slide's working RAW and sidecar (from Edit RAW), if both are still there;
+  // edited: the sidecar holds saved Camera Raw or Lightroom settings. Null: none yet.
+  rawEdit: { arwPath: string; xmpPath: string; edited: boolean } | null;
 }
 
 export interface SlideScanPendingFile {

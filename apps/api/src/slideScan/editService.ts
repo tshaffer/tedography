@@ -72,6 +72,7 @@ interface DisplayUpdateJson {
   renderPath: string;
   currentDisplay: SlideScanEditInfo['slideScanDisplay'];
   pending?: SlideScanEditInfo['pending'];
+  rawEdit?: SlideScanEditInfo['rawEdit'];
   backup: string | null;
   registered: { sha256: string } | null;
   stage: { manifest: string | null; report: string } | null;
@@ -156,7 +157,8 @@ function toInfo(asset: MediaAsset, r: DisplayUpdateJson): SlideScanEditInfo {
     slideScanDisplay: r.currentDisplay,
     tedographyDisplaySha256: tedographySha,
     displaysDiffer: tedographySha !== r.currentDisplay.sha256,
-    pending: r.pending ?? []
+    pending: r.pending ?? [],
+    rawEdit: r.rawEdit ?? null
   };
 }
 

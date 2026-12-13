@@ -1043,8 +1043,8 @@ The section appears only for a slide imported from a SlideScan manifest, when Sl
 | Button | What it does |
 |---|---|
 | **Edit RAW in Camera Raw** | Opens the slide's working copy of its RAW file in Photoshop's Camera Raw, upright and cropped the way SlideScan rendered it. The first time, SlideScan makes the copy and its settings sidecar in `Hand Edits/<batch>/work/`; after that your Camera Raw settings are kept. |
-| **Continue Photoshop Edit** | Replaces the button above once the slide has a PSD: opens your layered PSD (asks which, if there's more than one). |
-| **Reopen RAW in Camera Raw** | Shown with Continue Photoshop Edit: opens the working RAW again with your saved settings, to redo tone, white balance or color. |
+| **Reopen RAW in Camera Raw** | Takes the place of Edit RAW once you've saved Camera Raw settings (**Done** or **Open** in Camera Raw saves them into the sidecar), or once the slide has a PSD: opens the same working RAW with your saved settings, to continue or redo tone, white balance or color. Nothing is reset; to start over from SlideScan's framing, move the `.xmp` sidecar aside first. |
+| **Continue Photoshop Edit** | Once the slide has a PSD: opens your layered PSD (asks which, if there's more than one). |
 | **Edit Render in Photoshop** | The quicker route: starts from SlideScan's processed image instead of the RAW. Save it as a PSD under a new name before changing anything; never save over the render. |
 | **Prepare RAW for Lightroom** | Makes the working RAW and sidecar and selects them in Finder, for editing in Lightroom Classic. |
 | **Use Finished Edit as Display…** | After you've exported a finished JPEG: checks it and replaces the slide's display. |
@@ -1052,7 +1052,7 @@ The section appears only for a slide imported from a SlideScan manifest, when Sl
 
 Each button that opens something ends with a **Next steps** message saying where to save your PSD, where to export the JPEG and what to name it, with **Copy Path** for the folder. It stays until you close it.
 
-**Which button is highlighted:** the next step, if there is one. A finished JPEG saved since the display was registered highlights **Use Finished Edit as Display…**; changed working files highlight **Continue Photoshop Edit** (or **Edit RAW in Camera Raw**). When neither applies, the section says **Up to date** with the file it's showing, and no button is highlighted. **Use Finished Edit as Display…** is then grayed out, since your latest JPEG is already the display; use **Display History…** to go back to an earlier one. The other buttons stay available, to edit again.
+**Which button is highlighted:** the next step, if there is one. A finished JPEG saved since the display was registered highlights **Use Finished Edit as Display…**; changed working files highlight **Continue Photoshop Edit** (or, with no PSD yet, **Reopen RAW** or **Edit RAW in Camera Raw**). When neither applies, the section says **Up to date** with the file it's showing, and no button is highlighted. **Use Finished Edit as Display…** is then grayed out, since your latest JPEG is already the display; use **Display History…** to go back to an earlier one. The other buttons stay available, to edit again.
 
 #### Editing a slide, start to finish
 

@@ -77,6 +77,8 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
   const stem = slide.split('/').pop() ?? slide;
   const psName = status.photoshop.appPath ? fileName(status.photoshop.appPath).replace(/\.app$/, '') : 'Photoshop';
   const hasPsd = (info?.psds.length ?? 0) > 0;
+  // The working RAW's sidecar holds your saved Camera Raw / Lightroom settings.
+  const rawEdited = info?.rawEdit?.edited === true;
 
   async function run(label: string, action: () => Promise<SlideScanOpenResponse>, describe: (r: SlideScanOpenResponse) => NextStepsContent): Promise<void> {
     setBusy(label);
@@ -110,8 +112,9 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
     </>
   ];
 
+  const rawLabel = rawEdited || hasPsd ? 'Reopen RAW in Camera Raw' : 'Edit RAW in Camera Raw';
   const editRaw = () =>
-    run('Edit RAW', () => openSlideRawEdit(asset.id, 'photoshop'), (r) => {
+    run(rawLabel, () => openSlideRawEdit(asset.id, 'photoshop'), (r) => {
       const folder = handFolder(info, r.path) ?? 'its Hand Edits folder';
       return {
         title: r.openedIn === 'photoshop' ? `Opened ${fileName(r.path)} in ${psName} (Camera Raw)` : `${fileName(r.path)} is ready`,
@@ -119,11 +122,16 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
           <>
             It's your working copy in <code>{dirOf(r.path)}</code>, upright and cropped as SlideScan rendered it.{' '}
             {r.firstTime ? 'SlideScan made the working copy and its sidecar just now.' : 'Your earlier Camera Raw settings are kept.'}
-            {r.sidecar === 'kept' && r.notes?.length ? <div style={{ ...mutedStyle, marginTop: '4px' }}>{r.notes.join(' ')}</div> : null}
+            {r.sidecar === 'kept' ? (
+              <div style={{ ...mutedStyle, marginTop: '4px' }}>
+                Its sidecar, <code>{fileName(r.path).replace(/\.[^.]+$/, '.xmp')}</code>, was left exactly as you saved it. To start over from SlideScan's framing
+                instead, move that file aside and click this again.
+              </div>
+            ) : null}
           </>
         ),
         steps: [
-          <>Edit in Camera Raw, then click <strong>Open</strong> to continue in Photoshop.</>,
+          <>Edit in Camera Raw (<strong>Done</strong> saves your settings into the sidecar), then click <strong>Open</strong> to continue in Photoshop.</>,
           <>
             Save your PSD (and any TIFFs) in <code>{folder}</code>, names starting with <code>{stem}</code>.
           </>,
@@ -257,14 +265,12 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
         </p>
       ) : null}
       <div style={rowStyle}>
-        {hasPsd ? (
-          <>
-            {button('Continue Photoshop Edit', () => (info!.psds.length === 1 ? void continuePsd(info!.psds[0]!) : setPsdChoice(psdChoice ? null : info!.psds[0]!)), editing, 'Open your layered PSD')}
-            {button('Reopen RAW in Camera Raw', () => void editRaw(), false, 'Open the working ARW with your saved Camera Raw settings')}
-          </>
-        ) : (
-          button('Edit RAW in Camera Raw', () => void editRaw(), editing, 'Open the working ARW, framed as SlideScan rendered it')
-        )}
+        {hasPsd
+          ? button('Continue Photoshop Edit', () => (info!.psds.length === 1 ? void continuePsd(info!.psds[0]!) : setPsdChoice(psdChoice ? null : info!.psds[0]!)), editing, 'Open your layered PSD')
+          : null}
+        {rawEdited || hasPsd
+          ? button('Reopen RAW in Camera Raw', () => void editRaw(), editing && !hasPsd, 'Open the working ARW with your saved Camera Raw settings')
+          : button('Edit RAW in Camera Raw', () => void editRaw(), editing, 'Open the working ARW, framed as SlideScan rendered it')}
         {button('Edit Render in Photoshop', () => void editRender(), false, "Quicker: start from SlideScan's render")}
         {button('Prepare RAW for Lightroom', () => void editLightroom())}
         {button(

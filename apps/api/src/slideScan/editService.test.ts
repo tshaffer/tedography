@@ -256,6 +256,14 @@ describe('SlideScan editing', () => {
     assert.deepEqual(imports, []);
   });
 
+  it('passes on whether the working RAW holds saved settings (null when SlideScan reports none)', async () => {
+    const rawEdit = { arwPath: `${HAND}/work/DSC02587.ARW`, xmpPath: `${HAND}/work/DSC02587.xmp`, edited: true };
+    reply = () => json(displayUpdateJson({ rawEdit }));
+    assert.deepEqual((await getSlideEditInfo(deps(), 'asset-1')).rawEdit, rawEdit);
+    reply = () => json(displayUpdateJson());
+    assert.equal((await getSlideEditInfo(deps(), 'asset-1')).rawEdit, null);
+  });
+
   it('Dismiss passes the time shown to SlideScan and returns the refreshed slide', async () => {
     reply = (args) => (args[0] === 'display-dismiss-pending' ? json({ ok: true, dismissed: [], pending: [] }) : json(displayUpdateJson({ pending: [] })));
     const info = await dismissPendingEdit(deps(), 'asset-1', '2026-12-12T12:39:57.390Z');

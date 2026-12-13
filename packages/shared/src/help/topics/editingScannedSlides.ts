@@ -37,9 +37,9 @@ The Edit Queue is a different workflow: it adds an edited copy as a new photo. F
 
 **The buttons:**
 
-- **Edit RAW in Camera Raw** — opens the slide's working copy of its RAW file in Photoshop's Camera Raw, upright and cropped the way SlideScan rendered it. The first time, SlideScan makes the copy and its settings sidecar in the slide's hand-edits folder (\`Hand Edits/<batch>/work/\`). After that, your Camera Raw settings are kept. Once the slide has a PSD, this button is replaced by two:
-  - **Continue Photoshop Edit** — opens your layered PSD. If there's more than one, it asks which.
-  - **Reopen RAW in Camera Raw** — opens the working RAW again with your saved settings, to redo tone, white balance or color.
+- **Edit RAW in Camera Raw** — opens the slide's working copy of its RAW file in Photoshop's Camera Raw, upright and cropped the way SlideScan rendered it. The first time, SlideScan makes the copy and its settings sidecar in the slide's hand-edits folder (\`Hand Edits/<batch>/work/\`). After that, your Camera Raw settings are kept.
+- **Reopen RAW in Camera Raw** — takes the place of Edit RAW once you've saved Camera Raw settings (clicking **Done** or **Open** in Camera Raw saves them into the sidecar), or once the slide has a PSD. It opens the same working RAW with your saved settings, to continue or redo tone, white balance or color. Nothing is reset; to start over from SlideScan's framing, move the \`.xmp\` sidecar aside first.
+- **Continue Photoshop Edit** — once the slide has a PSD: opens your layered PSD. If there's more than one, it asks which.
 - **Edit Render in Photoshop** — the quicker route: starts from SlideScan's processed image instead of the RAW. Save it as a PSD under a new name before changing anything; never save over the render.
 - **Prepare RAW for Lightroom** — makes the working RAW and sidecar and selects them in Finder, for editing in Lightroom Classic instead.
 - **Use Finished Edit as Display…** — after you've exported a finished JPEG: checks it and replaces the slide's display.
@@ -47,7 +47,7 @@ The Edit Queue is a different workflow: it adds an edited copy as a new photo. F
 
 **Next steps:** each button that opens something ends with a **Next steps** message saying exactly where to save your PSD, where to export the JPEG and what to name it, with **Copy Path** for the folder. It stays until you close it.
 
-**Which button is highlighted:** the next step, if there is one. A finished JPEG saved since the display was registered highlights **Use Finished Edit as Display…**; changed working files highlight **Continue Photoshop Edit** (or **Edit RAW in Camera Raw**). When neither applies, the section says **Up to date** with the file it's showing, and no button is highlighted. **Use Finished Edit as Display…** is then grayed out, since your latest JPEG is already the display; use **Display History…** to go back to an earlier one. The other buttons stay available, to edit again.
+**Which button is highlighted:** the next step, if there is one. A finished JPEG saved since the display was registered highlights **Use Finished Edit as Display…**; changed working files highlight **Continue Photoshop Edit** (or, with no PSD yet, **Reopen RAW** or **Edit RAW in Camera Raw**). When neither applies, the section says **Up to date** with the file it's showing, and no button is highlighted. **Use Finished Edit as Display…** is then grayed out, since your latest JPEG is already the display; use **Display History…** to go back to an earlier one. The other buttons stay available, to edit again.
 
 **Editing a slide, start to finish:**
 
