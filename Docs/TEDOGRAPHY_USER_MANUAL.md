@@ -1066,8 +1066,6 @@ Each button that opens something ends with a **Next steps** message saying where
 
 #### Editing a slide, start to finish
 
-> **Provisional (December 14, 2026):** the DustMagic Temp steps (3–5) haven't been tested end to end yet. On the next slide, check three things: that DustMagic writes its cleaned TIFF to `Slides/DustMagic Temp/cleaned/`, that the cleaned TIFF opens in Photoshop as 16-bit Display P3, and how large the resulting PSD is.
-
 The order matters: overall tone and color in Camera Raw, dust removal in DustMagic, then retouching in Photoshop on top of the cleaned image. The first Photoshop session only makes a temporary TIFF for DustMagic. The permanent PSD is made afterward, from DustMagic's cleaned TIFF.
 
 1. **Tedography:** select the slide and click **Edit RAW in Camera Raw** (or **Reopen RAW in Camera Raw**).
