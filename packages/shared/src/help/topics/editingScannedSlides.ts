@@ -27,7 +27,10 @@ export const editingScannedSlides: HelpTopic = {
     'retry import',
     'edit in progress',
     'dismiss',
-    'working files'
+    'working files',
+    'dustmagic',
+    'dust',
+    'tiff'
   ],
   body: `A slide imported from SlideScan (see **Importing Photos**) shows SlideScan's processed image. To retouch or regrade one, use the **Edit Slide (SlideScan)** section near the bottom of the Inspector. Tedography runs SlideScan for you: it prepares the files, opens them in Photoshop, checks the finished JPEG, and replaces the slide's display. The photo keeps its RAW original, albums, keywords, people, rating, capture date and location. Nothing in the slide scans folder is ever changed, and no file is deleted.
 
@@ -55,17 +58,59 @@ The Edit Queue is a different workflow: it adds an edited copy as a new photo. F
 - **Finished Edit** — the JPEG you exported, in Hand Edits. **Retry Import** and **Display History** rebuild the display from it; if it's gone, that version can't be restored.
 - **Display Shown** — Tedography's copy of the finished edit, in the original's \`.tedography-display\` folder: the image you see. Tedography manages it; a replaced one moves to the storage root's \`Trash\`.
 
-**Working Files** (collapsed) are only needed to revise the edit: the PSD (your retouching layers), the \`.xmp\` (your Camera Raw settings), the working ARW (a copy of the master scan, made again by Edit RAW if missing) and any TIFFs. If you delete one SlideScan recorded with the display, SlideScan warns that it's missing each time it checks the slide.
+**Working Files** (collapsed) are only needed to revise the edit: the PSD (your retouching layers), the \`.xmp\` (your Camera Raw settings), the working ARW (a copy of the master scan, made again by Edit RAW if missing) and any TIFFs saved in Hand Edits (the workflow below keeps DustMagic's TIFFs out of it). If you delete one SlideScan recorded with the display, SlideScan warns that it's missing each time it checks the slide.
 
 **Which button is highlighted:** the next step, if there is one. A finished JPEG saved since the display was registered highlights **Use Finished Edit as Display…**; changed working files highlight **Continue Photoshop Edit** (or, with no PSD yet, **Reopen RAW** or **Edit RAW in Camera Raw**). When neither applies, the section says **Up to date** with the file it's showing, and no button is highlighted. **Use Finished Edit as Display…** is then grayed out, since your latest JPEG is already the display; use **Display History…** to go back to an earlier one. The other buttons stay available, to edit again.
 
 **Editing a slide, start to finish:**
 
-1. Click **Edit RAW in Camera Raw** (or **Continue Photoshop Edit**, or **Edit Render in Photoshop**).
-2. Edit. From Camera Raw, click **Open** to continue in Photoshop.
-3. Save your PSD (and any TIFFs) in the slide's \`Hand Edits/<batch>\` folder, with names starting with the slide's filename (for example \`DSC02587\`).
-4. Export the finished JPEG into the same folder: full size, sRGB, upright, and a **new name** starting with the slide's filename, such as \`DSC02587-v3.jpg\`. Never save over an earlier JPEG; earlier versions are the slide's history.
-5. Back in Tedography, select the slide and click **Use Finished Edit as Display…**, then **Replace**.
+> **Provisional (December 14, 2026):** the DustMagic Temp steps (3–5) haven't been tested end to end yet. On the next slide, check three things: that DustMagic writes its cleaned TIFF to \`Slides/DustMagic Temp/cleaned/\`, that the cleaned TIFF opens in Photoshop as 16-bit Display P3, and how large the resulting PSD is.
+
+The order matters: overall tone and color in Camera Raw, dust removal in DustMagic, then retouching in Photoshop on top of the cleaned image. The first Photoshop session only makes a temporary TIFF for DustMagic. The permanent PSD is made afterward, from DustMagic's cleaned TIFF.
+
+1. **Tedography:** select the slide and click **Edit RAW in Camera Raw** (or **Reopen RAW in Camera Raw**).
+2. **Camera Raw:** adjust exposure, color, highlights, shadows and crop, then click **Open** to continue in Photoshop. This saves your settings in the slide's \`.xmp\` sidecar, in \`Hand Edits/<batch>/work/\`.
+3. **Photoshop, temporary TIFF:** choose **File → Save a Copy…** → TIFF (16-bit, with its Display P3 profile embedded), into \`Slides/DustMagic Temp/\`, named with the slide's filename only, such as \`DSC02590.tif\`. Then close the image and choose **Don't Save**. Nothing is lost: your Camera Raw settings are already in the sidecar, and no PSD is needed yet.
+4. **DustMagic:** open that one TIFF, not the folder (if it asks about subfolders, say no). Review the detections, especially near fine real detail such as stars, lettering or petroglyphs; the Mask Only view helps. DustMagic writes the cleaned copy, under the same name, to \`Slides/DustMagic Temp/cleaned/\`.
+5. **Photoshop, the permanent PSD:** open the cleaned TIFF. Check that the title bar shows **RGB/16** and that the profile is Display P3 (if Photoshop asks about a profile mismatch, choose **Use the embedded profile**). Choose **File → Save As…** → Photoshop format, with **ICC Profile** ticked, into the slide's \`Hand Edits/<batch>/\` folder, with a name starting with the slide's filename, such as \`DSC02590-Restored.psd\`. This is the slide's **master**. Rename its bottom layer \`DustMagic Cleaned\`.
+6. **Retouch on separate layers:** person removal, scratches DustMagic missed and local color corrections go on new layers or adjustment layers above the cleaned layer. For healing and cloning, use an empty layer with **Sample All Layers**. Leave the cleaned layer itself untouched; change it directly only deliberately, for a tool that needs it. Save the master (⌘S).
+7. **Export the finished JPEG** from a duplicate, so the master can't be overwritten:
+   1. With the master saved, choose **Image → Duplicate…** and tick **Duplicate Merged Layers Only**.
+   2. In the duplicate, choose **Edit → Convert to Profile…** → **sRGB IEC61966-2.1** (Relative Colorimetric, Black Point Compensation). Not Assign Profile.
+   3. **File → Save a Copy…** → JPEG, quality 12, into \`Hand Edits/<batch>/\`, with a **new name** starting with the slide's filename, such as \`DSC02590-Restored-v1.jpg\`. Never save over an earlier JPEG; earlier versions are the slide's history.
+   4. Close the duplicate and choose **Don't Save**.
+8. **Check, then clean up:** reopen the master to make sure it's intact, and look at the JPEG. Only when both are right, delete both TIFFs from \`Slides/DustMagic Temp/\` (the one you exported and the one in \`cleaned/\`).
+9. **Tedography:** select the slide, click **Use Finished Edit as Display…**, check the JPEG, add a note and click **Replace**. The section should then say **Up to date**, and **Slide Files** in Advanced Details should list three working files: the PSD, the \`.xmp\` and the working ARW.
+
+**Why \`Slides/DustMagic Temp\`:** SlideScan records working files only from the slide's \`Hand Edits/<batch>/\` folder and its subfolders (except subfolders whose names start with \`.\` or \`_\`). Files in \`Slides/DustMagic Temp/\` are never recorded, never show as **Edit in progress** and aren't backed up, so deleting them causes no warnings. TIFFs saved inside Hand Edits would be recorded as working files.
+
+**Starting from SlideScan's render** (**Edit Render in Photoshop**): save it as a PSD in \`Hand Edits/<batch>/\` before changing anything, then follow steps 6–9.
+
+**Revising a finished slide:** To change a finished slide later, you don't need DustMagic again:
+
+1. Click **Continue Photoshop Edit** to open the master PSD.
+2. Make your changes on layers, as in step 6, and save.
+3. Export a new JPEG as in step 7, with the next version number, such as \`-v2.jpg\`.
+4. Click **Use Finished Edit as Display…**, with a note saying what changed.
+
+To redo the RAW development itself (tone, white balance, crop), click **Reopen RAW in Camera Raw** and follow steps 2–9 again. That makes a new cleaned image and a new master, so retouching has to be redone.
+
+**Files to keep:**
+
+| File | Where | Keep? |
+|---|---|---|
+| Master scan (ARW) | \`Slides/Scans/<batch>/\` | Permanently. Read-only. |
+| Tedography's original (ARW) | \`Slides/Library/<batch>/\` | Permanently. Tedography manages it. |
+| SlideScan's render | \`Slides/Processed/<batch>/\` | Permanently. Every finished edit is checked against it. |
+| Camera Raw settings (\`.xmp\`) | \`Hand Edits/<batch>/work/\` | Permanently. |
+| Working ARW | \`Hand Edits/<batch>/work/\` | Keep for now. It's a copy of the master scan; Edit RAW makes it again if it's missing. |
+| Master PSD | \`Hand Edits/<batch>/\` | Permanently. |
+| Current finished JPEG | \`Hand Edits/<batch>/\` | Permanently. Retry Import, Display History and later imports need it. |
+| Earlier finished JPEGs | \`Hand Edits/<batch>/\` | Optional. Without one, Display History can't restore that version. |
+| TIFF exported for DustMagic | \`Slides/DustMagic Temp/\` | Temporary. Delete after step 8. |
+| DustMagic's cleaned TIFF | \`Slides/DustMagic Temp/cleaned/\` | Temporary. Delete after step 8. |
+| Tedography's display copy | \`Slides/Library/<batch>/.tedography-display/\` | Tedography manages it. Never move or delete it by hand. |
+| Replaced display copies | \`Slides/Library/Trash/\` | Can be deleted at any time. |
 
 **With Lightroom Classic:** click **Prepare RAW for Lightroom**. In Lightroom, right-click the Hand Edits folder in the Folders panel and choose **Synchronize Folder** (or **Import → Add** the RAW file). Edit in Develop (⌘E to retouch in Photoshop). Then choose **Metadata → Save Metadata to File** (⌘S), export with your SlideScan display preset (full size, sRGB, a new name starting with the slide's filename), and use **Use Finished Edit as Display…** as above.
 
