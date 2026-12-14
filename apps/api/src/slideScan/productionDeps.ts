@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import { config } from '../config.js';
 import { findById } from '../repositories/assetRepository.js';
+import { getStorageRootById } from '../import/storageRoots.js';
 import { importSuppliedDisplayManifest } from '../import/suppliedDisplay/importService.js';
 import { withSuppliedDisplayImportLock } from '../import/suppliedDisplay/importLock.js';
 import { suppliedDisplayImportDeps } from '../import/suppliedDisplay/productionDeps.js';
@@ -60,6 +61,7 @@ export const slideScanEditDeps: SlideScanEditDeps = {
   },
   runSlideScan,
   findAsset: findById,
+  storageRootPath: (rootId) => getStorageRootById(rootId)?.absolutePath ?? null,
   importManifest: (manifestPath) =>
     withSuppliedDisplayImportLock(() =>
       importSuppliedDisplayManifest({ manifestPath, dryRun: false, replaceDisplays: true }, suppliedDisplayImportDeps)

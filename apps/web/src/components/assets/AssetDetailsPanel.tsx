@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
-import { type MediaAsset, type MediaAssetPerson, type Person } from '@tedography/domain';
+import { type MediaAsset, type MediaAssetPerson, type Person, type SlideScanEditInfo } from '@tedography/domain';
 import type { EditQueueEntryWithFilename, EditMethod } from '../../api/editQueueApi';
 import Chip from '@mui/material/Chip';
 import Autocomplete from '@mui/material/Autocomplete';
@@ -12,6 +12,7 @@ import { listPeople } from '../../api/peoplePipelineApi';
 import { getLinkedAudioMediaUrl } from '../../utilities/mediaUrls';
 import { isSlideScanSlide } from '../../api/slideScanApi';
 import { SlideScanEditSection } from '../slideScan/SlideScanEditSection';
+import { SlideFilesList } from '../slideScan/SlideFilesList';
 import { StarRatingControl } from './StarRatingControl';
 
 interface AssetDetailsPanelProps {
@@ -370,6 +371,8 @@ export function AssetDetailsPanel({
   onChangeRating,
 }: AssetDetailsPanelProps) {
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Loaded by the Edit Slide section; shown in Advanced Details as Slide Files.
+  const [slideInfo, setSlideInfo] = useState<SlideScanEditInfo | null>(null);
   const [personPickerOpen, setPersonPickerOpen] = useState(false);
   const [personPickerBusy, setPersonPickerBusy] = useState(false);
   const [bulkPickerOpen, setBulkPickerOpen] = useState(false);
@@ -886,7 +889,7 @@ export function AssetDetailsPanel({
       ) : null}
 
       {asset && onSlideDisplayReplaced && isSlideScanSlide(asset) ? (
-        <SlideScanEditSection key={asset.id} asset={asset} onDisplayReplaced={onSlideDisplayReplaced} />
+        <SlideScanEditSection key={asset.id} asset={asset} onDisplayReplaced={onSlideDisplayReplaced} onInfo={setSlideInfo} />
       ) : null}
 
       {/* Advanced Details (collapsed by default) */}
@@ -902,6 +905,7 @@ export function AssetDetailsPanel({
         {advancedOpen ? (
           <div style={{ marginTop: '4px' }}>
             {advancedRows.map((row) => renderRow(row.label, row.value))}
+            {slideInfo && asset && slideInfo.assetId === asset.id && isSlideScanSlide(asset) ? <SlideFilesList info={slideInfo} /> : null}
           </div>
         ) : null}
       </div>

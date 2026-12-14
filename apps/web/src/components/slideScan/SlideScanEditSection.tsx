@@ -10,6 +10,8 @@ interface SlideScanEditSectionProps {
   asset: MediaAsset;
   /** The display changed: reload the photo. */
   onDisplayReplaced: () => Promise<void>;
+  /** The slide's info whenever it loads or changes (for the Slide Files list). */
+  onInfo?: (info: SlideScanEditInfo | null) => void;
 }
 
 const sectionStyle: CSSProperties = { borderTop: '1px solid #efefef', marginTop: '10px', paddingTop: '10px' };
@@ -32,7 +34,7 @@ function handFolder(info: SlideScanEditInfo | null, workingArw?: string): string
  * Camera Raw / Photoshop / Lightroom, then use the finished JPEG as its
  * display. Each action ends with a Next steps message.
  */
-export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEditSectionProps): ReactElement | null {
+export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: SlideScanEditSectionProps): ReactElement | null {
   const [status, setStatus] = useState<SlideScanStatusResponse | null>(null);
   const [info, setInfo] = useState<SlideScanEditInfo | null>(null);
   const [infoError, setInfoError] = useState<string | null>(null);
@@ -42,6 +44,10 @@ export function SlideScanEditSection({ asset, onDisplayReplaced }: SlideScanEdit
   const [dialogOpen, setDialogOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [psdChoice, setPsdChoice] = useState<string | null>(null);
+
+  useEffect(() => {
+    onInfo?.(info);
+  }, [info, onInfo]);
 
   useEffect(() => {
     let cancelled = false;

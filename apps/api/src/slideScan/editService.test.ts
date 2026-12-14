@@ -96,6 +96,7 @@ describe('SlideScan editing', () => {
       return reply(args);
     },
     findAsset: async (id) => (id === asset.id ? structuredClone(asset) : null),
+    storageRootPath: (rootId) => (rootId === 'slides' ? '/Volumes/Slides/Library' : null),
     importManifest: async (p) => {
       imports.push(p);
       return importResult(p);
@@ -262,6 +263,19 @@ describe('SlideScan editing', () => {
     assert.deepEqual((await getSlideEditInfo(deps(), 'asset-1')).rawEdit, rawEdit);
     reply = () => json(displayUpdateJson());
     assert.equal((await getSlideEditInfo(deps(), 'asset-1')).rawEdit, null);
+  });
+
+  it("gives the slide's files as full paths: the master scan, Tedography's original and the display it shows", async () => {
+    asset = slideAsset({ displayStorageType: 'archive-root', displayStorageRootId: 'slides', displayArchivePath: 'T001/.tedography-display/DSC02587__aaa.jpg' });
+    reply = () => json(displayUpdateJson({ masterPath: '/Volumes/Slides/Scans/T001/DSC02587.ARW' }));
+    const info = await getSlideEditInfo(deps(), 'asset-1');
+    assert.equal(info.masterPath, '/Volumes/Slides/Scans/T001/DSC02587.ARW');
+    assert.equal(info.tedographyOriginalPath, '/Volumes/Slides/Library/T001/DSC02587.ARW');
+    assert.equal(info.tedographyDisplayPath, '/Volumes/Slides/Library/T001/.tedography-display/DSC02587__aaa.jpg');
+    asset = slideAsset({ originalStorageRootId: 'gone' });
+    const unknown = await getSlideEditInfo(deps(), 'asset-1');
+    assert.equal(unknown.tedographyOriginalPath, null);
+    assert.equal(unknown.tedographyDisplayPath, null);
   });
 
   it('Dismiss passes the time shown to SlideScan and returns the refreshed slide', async () => {

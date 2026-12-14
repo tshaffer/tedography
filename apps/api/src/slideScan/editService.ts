@@ -38,6 +38,8 @@ export interface SlideScanEditDeps {
   pathExists(absolutePath: string): Promise<boolean>;
   runSlideScan(args: string[]): Promise<SlideScanRun>;
   findAsset(id: string): Promise<MediaAsset | null>;
+  /** A storage root's folder, to show a photo's files with full paths. */
+  storageRootPath(rootId: string): string | null;
   /** Imports a manifest with "Replace changed displays" on (under the shared import lock). */
   importManifest(manifestPath: string): Promise<SuppliedDisplayImportResponse>;
   openInApp(appPath: string, file: string): Promise<void>;
@@ -73,6 +75,7 @@ interface DisplayUpdateJson {
   currentDisplay: SlideScanEditInfo['slideScanDisplay'];
   pending?: SlideScanEditInfo['pending'];
   rawEdit?: SlideScanEditInfo['rawEdit'];
+  masterPath?: string | null;
   backup: string | null;
   registered: { sha256: string } | null;
   stage: { manifest: string | null; report: string } | null;
@@ -133,7 +136,13 @@ async function runJson<T>(deps: SlideScanEditDeps, args: string[]): Promise<T> {
   }
 }
 
-function toInfo(asset: MediaAsset, r: DisplayUpdateJson): SlideScanEditInfo {
+/** `<root folder>/<relative path>`, or null when either is unknown. */
+function fullPath(deps: SlideScanEditDeps, rootId: string | null | undefined, relative: string | null | undefined): string | null {
+  const root = rootId ? deps.storageRootPath(rootId) : null;
+  return root && relative ? path.join(root, relative) : null;
+}
+
+function toInfo(deps: SlideScanEditDeps, asset: MediaAsset, r: DisplayUpdateJson): SlideScanEditInfo {
   const recorded = r.work.recorded;
   const psds = [...recorded.filter((w) => w.exists).map((w) => w.path), ...r.work.found].filter((p) => LAYERED.test(p));
   const tedographySha = asset.displayContentHash ?? null;
@@ -158,7 +167,10 @@ function toInfo(asset: MediaAsset, r: DisplayUpdateJson): SlideScanEditInfo {
     tedographyDisplaySha256: tedographySha,
     displaysDiffer: tedographySha !== r.currentDisplay.sha256,
     pending: r.pending ?? [],
-    rawEdit: r.rawEdit ?? null
+    rawEdit: r.rawEdit ?? null,
+    masterPath: r.masterPath ?? null,
+    tedographyOriginalPath: fullPath(deps, asset.originalStorageRootId, asset.originalArchivePath),
+    tedographyDisplayPath: asset.displayStorageType === 'archive-root' ? fullPath(deps, asset.displayStorageRootId, asset.displayArchivePath) : null
   };
 }
 
@@ -171,7 +183,7 @@ async function check(deps: SlideScanEditDeps, asset: MediaAsset, captureId: stri
   if (request.file && !raw.candidates.some((c) => c.path === request.file)) {
     throw new SlideScanEditError('INVALID_INPUT', `${request.file} is not one of this slide's JPEGs in its hand-edits folders`);
   }
-  return { info: toInfo(asset, raw), raw };
+  return { info: toInfo(deps, asset, raw), raw };
 }
 
 export async function getSlideEditInfo(deps: SlideScanEditDeps, assetId: string, request: SlideScanCheckRequest = {}): Promise<SlideScanEditInfo> {
@@ -343,7 +355,7 @@ export async function replaceDisplay(deps: SlideScanEditDeps, assetId: string, r
       manifestPath: r.stage?.manifest ?? null
     };
     if (!r.registered) {
-      return { status: 'refused', problems: r.problems ?? ['SlideScan refused the JPEG'], verification: null, info: r.slide ? toInfo(asset, r) : null, ...base };
+      return { status: 'refused', problems: r.problems ?? ['SlideScan refused the JPEG'], verification: null, info: r.slide ? toInfo(deps, asset, r) : null, ...base };
     }
     if (!r.stage?.manifest || !r.ok) {
       return { status: 'incomplete', problems: r.problems, verification: null, info: (await check(deps, asset, captureId)).info, ...base };

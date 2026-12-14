@@ -1052,6 +1052,16 @@ The section appears only for a slide imported from a SlideScan manifest, when Sl
 
 Each button that opens something ends with a **Next steps** message saying where to save your PSD, where to export the JPEG and what to name it, with **Copy Path** for the folder. It stays until you close it.
 
+**Slide Files:** **Advanced Details** lists every file the slide's editing involves, with full paths. Needed for the photo, keep these:
+
+- **Master Scan** — SlideScan's source scan (`Slides/Scans`). Read-only; never changed.
+- **Original** — Tedography's copy of the master scan.
+- **SlideScan Render** — SlideScan's processed image. Every finished edit is checked against it, and Display History can go back to it.
+- **Finished Edit** — the JPEG you exported, in Hand Edits. **Retry Import** and **Display History** rebuild the display from it; if it's gone, that version can't be restored.
+- **Display Shown** — Tedography's copy of the finished edit, in the original's `.tedography-display` folder: the image you see. Tedography manages it; a replaced one moves to the storage root's `Trash`.
+
+**Working Files** (collapsed) are only needed to revise the edit: the PSD (your retouching layers), the `.xmp` (your Camera Raw settings), the working ARW (a copy of the master scan, made again by Edit RAW if missing) and any TIFFs. If you delete one SlideScan recorded with the display, SlideScan warns that it's missing each time it checks the slide.
+
 **Which button is highlighted:** the next step, if there is one. A finished JPEG saved since the display was registered highlights **Use Finished Edit as Display…**; changed working files highlight **Continue Photoshop Edit** (or, with no PSD yet, **Reopen RAW** or **Edit RAW in Camera Raw**). When neither applies, the section says **Up to date** with the file it's showing, and no button is highlighted. **Use Finished Edit as Display…** is then grayed out, since your latest JPEG is already the display; use **Display History…** to go back to an earlier one. The other buttons stay available, to edit again.
 
 #### Editing a slide, start to finish

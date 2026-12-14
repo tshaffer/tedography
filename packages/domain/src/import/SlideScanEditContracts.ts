@@ -88,6 +88,12 @@ export interface SlideScanEditInfo {
   // The slide's working RAW and sidecar (from Edit RAW), if both are still there;
   // edited: the sidecar holds saved Camera Raw or Lightroom settings. Null: none yet.
   rawEdit: { arwPath: string; xmpPath: string; edited: boolean } | null;
+  // Where the slide's files are, for the Inspector's Slide Files list: the
+  // master scan (SlideScan's source, read-only), and Tedography's original and
+  // the display file it shows. Null when unknown.
+  masterPath: string | null;
+  tedographyOriginalPath: string | null;
+  tedographyDisplayPath: string | null;
 }
 
 export interface SlideScanPendingFile {
