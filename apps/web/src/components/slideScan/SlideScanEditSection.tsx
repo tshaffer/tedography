@@ -131,7 +131,7 @@ export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: Slide
             {r.sidecar === 'kept' ? (
               <div style={{ ...mutedStyle, marginTop: '4px' }}>
                 Its sidecar, <code>{fileName(r.path).replace(/\.[^.]+$/, '.xmp')}</code>, was left exactly as you saved it. To start over from SlideScan's framing
-                instead, move that file aside and click this again.
+                instead, move that file (and its <code>.acr</code>, if there is one) aside and click this again.
               </div>
             ) : null}
           </>

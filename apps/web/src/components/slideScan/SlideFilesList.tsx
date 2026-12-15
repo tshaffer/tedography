@@ -25,6 +25,7 @@ function workingFileNote(file: string, info: SlideScanEditInfo): string {
   if (info.rawEdit && file === info.rawEdit.arwPath) return 'A copy of the master scan; Edit RAW makes it again if it’s missing.';
   if (/\.(psd|psb)$/i.test(file)) return 'Your layered edit, with its retouching.';
   if (/\.xmp$/i.test(file)) return 'Camera Raw or Lightroom settings.';
+  if (/\.acr$/i.test(file)) return 'Camera Raw’s AI mask data, used with its settings.';
   if (/\.tiff?$/i.test(file)) return 'An intermediate image.';
   return 'A working file.';
 }
