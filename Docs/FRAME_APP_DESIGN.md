@@ -1,6 +1,6 @@
 # Tedography Frame: Design
 
-Status: December 19, 2026. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Step 2, Send to Frame, is built in Tedography. From step 3, captions and the remembered display are built; resuming at login isn't.
+Status: December 19, 2026. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Step 2, Send to Frame, is built in Tedography. Step 3, captions and the remembered display, is built too.
 
 A small Mac app that plays photos on an external monitor like a digital picture frame, while the main display stays free for other work. The frame will be the Thunderbolt Display (2560 × 1440); the 4K Samsung stays the main display. Tedography sends it a show; after that it runs on its own, with Tedography stopped and the photo drive unplugged.
 
@@ -84,7 +84,6 @@ A native Swift app (SwiftUI, with AppKit for windows and displays).
 - **Controls:** pause, next, previous and time per photo. They appear when the mouse moves and hide after 3 seconds. Space, ← →, F and Esc work as in Tedography's slideshow.
 - **Display:** remembers the last display a show was full screen on, by the ID macOS gives it, and opens shows there full screen. If that display is disconnected during a full-screen show, the show pauses and waits instead of taking over the main one, then continues when the display is back. A show started while it's disconnected opens in an ordinary window. Working on the main display doesn't interrupt the show.
 - **Staying awake:** prevents display sleep only while a show is playing.
-- **Restarting:** optionally opens at login and resumes the last show.
 - **Bad files:** an unreadable photo is skipped and logged; the show keeps going.
 
 **Captions** are optional small text over the photo, off by default: the date it was taken and the place, such as "June 4, 2019 · Florence". When on, a caption fades in at the bottom left with each photo and fades out after about 8 seconds; at 5 seconds per photo or less, it stays as long as the photo. The C key and a button turn captions on or off while a show plays, if the show was sent with them. A photo with no date or place shows only what it has, or nothing. People's names aren't included.
@@ -93,7 +92,7 @@ A native Swift app (SwiftUI, with AppKit for windows and displays).
 
 1. **Package and player.** Agree on the format, then build the app against a hand-made package: crossfade, shuffle, loop, controls, staying awake. Done when it runs overnight on the external monitor while the main display is in use.
 2. **Send to Frame.** The dialog, API route and export. Done when an album goes from Tedography to the monitor in one step.
-3. **Frame behavior.** Remembered display, disconnect and reconnect, resume at login, captions.
+3. **Frame behavior.** Remembered display, disconnect and reconnect, captions.
 
 ## Testing
 
@@ -103,6 +102,6 @@ A native Swift app (SwiftUI, with AppKit for windows and displays).
 
 ## Not in the first version
 
-TV-specific features, people's names in captions, videos, music, automatic album updates, pairs of portrait photos, on/off schedules, remote control, and iPad or Apple TV versions. The package format leaves room for them.
+TV-specific features, people's names in captions, videos, music, automatic album updates, pairs of portrait photos, on/off schedules, starting at login, remote control, and iPad or Apple TV versions. The package format leaves room for them.
 
 A TV connected by HDMI should work as an ordinary external display, but the first version isn't tested on one and does nothing special for it (such as working around a TV that turns itself off).
