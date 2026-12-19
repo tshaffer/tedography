@@ -23,6 +23,7 @@ export * from './enums/KeywordAssignmentStatus.js';
 export * from './enums/MediaType.js';
 export * from './enums/PhotoState.js';
 export * from './enums/StorageRole.js';
+export * from './frame/index.js';
 export * from './import/index.js';
 export * from './types/SearchSpec.js';
 export * from './types/PrintTypes.js';

@@ -271,6 +271,8 @@ export const config = {
   // since several versions can be installed under one bundle ID).
   slideScanDir: parseOptionalAbsolutePathEnv('TEDOGRAPHY_SLIDESCAN_DIR'),
   photoshopApp: parseOptionalAbsolutePathEnv('TEDOGRAPHY_PHOTOSHOP_APP'),
+  // Optional: where shows for the Tedography Frame app are written (see frame/).
+  frameOutbox: parseOptionalAbsolutePathEnv('TEDOGRAPHY_FRAME_OUTBOX'),
   googlePhotos: {
     clientId: process.env.GOOGLE_PHOTOS_CLIENT_ID?.trim() || null,
     clientSecret: process.env.GOOGLE_PHOTOS_CLIENT_SECRET?.trim() || null,

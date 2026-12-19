@@ -1,6 +1,6 @@
 # Tedography Frame: Design
 
-Status: December 19, 2026. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Nothing in Tedography has changed yet.
+Status: December 19, 2026. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Step 2, Send to Frame, is built in Tedography. Captions, from step 3, are built too; the rest of step 3 isn't started.
 
 A small Mac app that plays photos on an external monitor like a digital picture frame, while the main display stays free for other work. The frame will be the Thunderbolt Display (2560 × 1440); the 4K Samsung stays the main display. Tedography sends it a show; after that it runs on its own, with Tedography stopped and the photo drive unplugged.
 
@@ -66,7 +66,7 @@ If shows grow large enough to make links worthwhile, a later `formatVersion` can
 
 1. The API checks that every photo exists and is readable. Videos are skipped and counted.
 2. It builds the package in a temporary folder next to the destination, then renames it into place, so the app never sees a half-written show.
-3. It runs `open -a "Tedography Frame" <package>`, the way slide files open in Photoshop now.
+3. It runs `open -b com.tedography.frame <package>`, the way slide files open in Photoshop now.
 4. The dialog shows progress, then what was sent and what was skipped.
 
 Packages go in `TEDOGRAPHY_FRAME_OUTBOX`, a new optional setting; unset means the feature is off. The app copies a show into its own library, and Tedography's copy is replaced on the next send. Keep the outbox on the Mac's internal disk: macOS can then share the storage between the two copies instead of using the space twice.
@@ -87,7 +87,7 @@ A native Swift app (SwiftUI, with AppKit for windows and displays).
 - **Restarting:** optionally opens at login and resumes the last show.
 - **Bad files:** an unreadable photo is skipped and logged; the show keeps going.
 
-**Captions** are optional small text over the photo, off by default: the date it was taken and the place, such as "June 4, 2019 · Florence". When on, a caption fades in at the bottom left with each photo and fades out after a few seconds. A photo with no date or place shows only what it has, or nothing. People's names aren't included.
+**Captions** are optional small text over the photo, off by default: the date it was taken and the place, such as "June 4, 2019 · Florence". When on, a caption fades in at the bottom left with each photo and fades out after about 8 seconds; at 5 seconds per photo or less, it stays as long as the photo. The C key and a button turn captions on or off while a show plays, if the show was sent with them. A photo with no date or place shows only what it has, or nothing. People's names aren't included.
 
 ## Build order
 

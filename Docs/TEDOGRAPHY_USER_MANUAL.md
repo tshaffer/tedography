@@ -47,6 +47,7 @@ Tedography is a personal photo archive and curation system. The primary workflow
 8. [Sharing and Printing](#8-sharing-and-printing)
    - 8.1 [Publish to Google Photos](#81-publish-to-google-photos)
    - 8.2 [Print](#82-print)
+   - 8.3 [Send to Frame](#83-send-to-frame)
 9. [People — Concepts and Browsing](#9-people--concepts-and-browsing)
    - 9.1 [Core Concepts](#91-core-concepts)
    - 9.2 [People in Library](#92-people-in-library)
@@ -649,6 +650,24 @@ Click the **Print** button in the toolbar (or **⋯ → Print**) with one or mor
 The Print feature is subject to role-based permissions. Limited users can print only in albums where they have been granted write access.
 
 **Note:** A photo's linked audio (see [1. Importing Photos](#1-importing-photos)) is not currently included in Google Photos publishing, prints, or Slideshow playback — it plays only from the Inspector's Audio section.
+
+### 8.3 Send to Frame
+
+**Tedography Frame** is a separate Mac app that plays a show on an external monitor, like a digital picture frame. It keeps its own copies of the photos, so a show plays even when Tedography is stopped or the photo drive is unplugged.
+
+1. Open an album, or select two or more photos. With fewer than two selected, everything in the current view is sent, in the order shown.
+2. Choose **⋯ → Send to Frame…**.
+3. Set the show's name, the time per photo, and whether to shuffle. The last settings you used are remembered.
+4. Click **Send**. When the photos are copied, Tedography Frame opens and starts the show.
+5. Drag its window to the external monitor and press `F` for full screen.
+
+- **Same name:** the new show replaces the old one, even while it's playing. Nothing is replaced if a send fails.
+- **Later edits:** a show doesn't follow changes made in Tedography. Send it again to pick them up.
+- **Videos** are skipped, and the dialog says how many.
+- **Captions** (date and place) appear at the bottom left of each photo. They fade after about 8 seconds, or stay for the photo's whole time if that's 5 seconds or less. To turn them on or off during a show, press `C` or use the captions button. They're available only if **Include captions** was checked when the show was sent.
+- **Your originals** are only read. The copies are JPEGs of the versions you see in Tedography, without GPS or other hidden details.
+
+The menu item appears when `TEDOGRAPHY_FRAME_OUTBOX` is set in `apps/api/.env` to a folder for the shows, best on the Mac's internal disk, and your role can import photos. Tedography Frame must be on the Mac that runs the Tedography API.
 
 ---
 

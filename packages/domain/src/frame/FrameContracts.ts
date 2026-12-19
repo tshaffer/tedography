@@ -1,0 +1,37 @@
+// Sending a show to the Tedography Frame app (see Docs/FRAME_APP_DESIGN.md).
+
+/** The times per photo the dialog and the app offer. */
+export const FRAME_SECONDS_PER_PHOTO = [1, 3, 5, 10, 15, 30] as const;
+
+export interface FrameStatusResponse {
+  // TEDOGRAPHY_FRAME_OUTBOX is set.
+  enabled: boolean;
+}
+
+export interface FrameShowPhotoInput {
+  assetId: string;
+  // Finished caption text. Sent only when captions are on.
+  date?: string;
+  place?: string;
+}
+
+export interface FrameSendRequest {
+  name: string;
+  secondsPerPhoto: number;
+  shuffle: boolean;
+  captions: boolean;
+  // In playing order.
+  photos: FrameShowPhotoInput[];
+}
+
+export interface FrameSendJob {
+  id: string;
+  name: string;
+  status: 'working' | 'sent' | 'failed';
+  // Photos copied so far, out of those being sent.
+  done: number;
+  total: number;
+  skippedVideos: number;
+  // Why it failed; or, when sent, why the app didn't open.
+  problem: string | null;
+}

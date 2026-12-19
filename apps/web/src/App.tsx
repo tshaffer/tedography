@@ -182,6 +182,8 @@ import { ExportQueueResultDialog } from './components/editQueue/ExportQueueResul
 import { PublishToGooglePhotosDialog } from './components/publish/PublishToGooglePhotosDialog';
 import { PrintDialog } from './components/print/PrintDialog';
 import { ExportPhotosDialog } from './components/export/ExportPhotosDialog';
+import { SendToFrameDialog } from './components/frame/SendToFrameDialog';
+import { getFrameStatus } from './api/frameApi';
 import {
   getEditHistory,
   getEditHistoryArchives,
@@ -4534,6 +4536,13 @@ export default function App() {
   const [publishToGooglePhotosOpen, setPublishToGooglePhotosOpen] = useState(false);
   const [printDialogOpen, setPrintDialogOpen] = useState(false);
   const [exportPhotosDialogOpen, setExportPhotosDialogOpen] = useState(false);
+  const [sendToFrameOpen, setSendToFrameOpen] = useState(false);
+  const [frameEnabled, setFrameEnabled] = useState(false);
+  useEffect(() => {
+    getFrameStatus()
+      .then((status) => setFrameEnabled(status.enabled))
+      .catch(() => setFrameEnabled(false));
+  }, []);
   const [editHistoryDialogOpen, setEditHistoryDialogOpen] = useState(false);
   const [editLookupDialogOpen, setEditLookupDialogOpen] = useState(false);
   const [editDiagnosticsDialogOpen, setEditDiagnosticsDialogOpen] = useState(false);
@@ -15024,6 +15033,17 @@ export default function App() {
                     >
                       Present
                     </button>
+                    {frameEnabled && can('import') ? (
+                      <button
+                        type="button"
+                        className="tdg-overflow-item"
+                        onClick={() => { setSendToFrameOpen(true); setToolbarOverflowOpen(false); }}
+                        disabled={slideshowAssets.length === 0}
+                        title="Send these photos to the Tedography Frame app as a show"
+                      >
+                        Send to Frame…
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       className="tdg-overflow-item"
@@ -15989,6 +16009,19 @@ export default function App() {
         assetsById={assetsById}
         onClose={() => setExportPhotosDialogOpen(false)}
       />
+      {sendToFrameOpen ? (
+        <SendToFrameDialog
+          assets={slideshowAssets}
+          isSelection={selectedAssetIds.length > 1}
+          suggestedName={
+            (isLibraryArea ? singleCheckedAlbumSection?.albumLabel ?? activeSmartAlbum?.label : undefined) ?? ''
+          }
+          placeFor={(asset) =>
+            resolveAssetLocation(asset, albumNodesById, singleCheckedAlbumId, globalLocationDisplayMode).text
+          }
+          onClose={() => setSendToFrameOpen(false)}
+        />
+      ) : null}
 
       <ImportAssetsDialog
         open={importDialogOpen}

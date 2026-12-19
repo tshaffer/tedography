@@ -44,6 +44,7 @@ import { googlePhotosRoutes } from './routes/googlePhotosRoutes.js';
 import { printRoutes } from './routes/printRoutes.js';
 import { albumMembershipRoutes, albumTreeRoutes } from './routes/albumTreeRoutes.js';
 import { importRoutes } from './routes/importRoutes.js';
+import { frameRoutes } from './routes/frameRoutes.js';
 import { slideScanRoutes } from './routes/slideScanRoutes.js';
 import { assetKeywordRoutes, keywordRoutes } from './routes/keywordRoutes.js';
 import { mediaRoutes } from './routes/mediaRoutes.js';
@@ -117,6 +118,8 @@ export function createServer(): Express {
   const app = express();
 
   app.use(cors({ credentials: true, origin: true }));
+  // A show of a whole album, with captions, is larger than the default 100 KB.
+  app.use('/api/frame', express.json({ limit: '10mb' }));
   app.use(express.json());
 
   // Session middleware — must come before auth routes and requireAuth
@@ -147,6 +150,7 @@ export function createServer(): Express {
 
   app.use('/api/import', importRoutes);
   app.use('/api/slidescan', slideScanRoutes);
+  app.use('/api/frame', frameRoutes);
   app.use('/api/media', mediaRoutes);
   app.use('/api/album-tree', albumTreeRoutes);
   app.use('/api/albums', albumMembershipRoutes);
