@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import {
   FRAME_SECONDS_PER_PHOTO,
   MediaType,
@@ -23,6 +23,9 @@ interface FrameSettings {
   shuffle: boolean;
   captions: boolean;
 }
+
+/** How long “Sent” stays up before the dialog closes itself. */
+const SENT_MESSAGE_MS = 3000;
 
 const settingsStorageKey = 'tedography.frame.settings';
 const defaultSettings: FrameSettings = { secondsPerPhoto: 30, shuffle: true, captions: false };
@@ -171,6 +174,16 @@ export function SendToFrameDialog({
       window.clearTimeout(timer);
     };
   }, [job]);
+
+  // Once sent, close by itself. A message about a problem stays until it's closed.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const sentCleanly = job?.status === 'sent' && !job.problem;
+  useEffect(() => {
+    if (!sentCleanly) return;
+    const timer = window.setTimeout(() => onCloseRef.current(), SENT_MESSAGE_MS);
+    return () => window.clearTimeout(timer);
+  }, [sentCleanly]);
 
   async function handleSend(): Promise<void> {
     setStarting(true);

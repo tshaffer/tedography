@@ -1,6 +1,6 @@
 # Tedography Frame: Design
 
-Status: December 19, 2026. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Step 2, Send to Frame, is built in Tedography. Captions, from step 3, are built too; the rest of step 3 isn't started.
+Status: December 19, 2026. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Step 2, Send to Frame, is built in Tedography. From step 3, captions and the remembered display are built; resuming at login isn't.
 
 A small Mac app that plays photos on an external monitor like a digital picture frame, while the main display stays free for other work. The frame will be the Thunderbolt Display (2560 × 1440); the 4K Samsung stays the main display. Tedography sends it a show; after that it runs on its own, with Tedography stopped and the photo drive unplugged.
 
@@ -82,7 +82,7 @@ A native Swift app (SwiftUI, with AppKit for windows and displays).
 - **Playback:** crossfade, shuffle, loop, and 1, 3, 5, 10, 15 or 30 seconds per photo. The crossfade is shorter when photos change quickly. Shuffle shows every photo once before repeating any. Only the current and next photos are held in memory.
 - **Fit on Screen:** every photo is scaled up or down to be as large as the screen allows, keeping its aspect ratio. The whole photo always shows, centered, never cropped or stretched. Any space left over is black, such as at the sides of a portrait photo.
 - **Controls:** pause, next, previous and time per photo. They appear when the mouse moves and hide after 3 seconds. Space, ← →, F and Esc work as in Tedography's slideshow.
-- **Display:** remembers the chosen display and returns to it full screen. If that display is disconnected, it pauses and waits instead of taking over the main one. Working on the main display doesn't interrupt the show.
+- **Display:** remembers the last display a show was full screen on, by the ID macOS gives it, and opens shows there full screen. If that display is disconnected during a full-screen show, the show pauses and waits instead of taking over the main one, then continues when the display is back. A show started while it's disconnected opens in an ordinary window. Working on the main display doesn't interrupt the show.
 - **Staying awake:** prevents display sleep only while a show is playing.
 - **Restarting:** optionally opens at login and resumes the last show.
 - **Bad files:** an unreadable photo is skipped and logged; the show keeps going.

@@ -658,10 +658,11 @@ The Print feature is subject to role-based permissions. Limited users can print 
 1. Open an album, or select two or more photos. With fewer than two selected, everything in the current view is sent, in the order shown.
 2. Choose **⋯ → Send to Frame…**.
 3. Set the show's name, the time per photo, and whether to shuffle. The last settings you used are remembered.
-4. Click **Send**. When the photos are copied, Tedography Frame opens and starts the show.
-5. Drag its window to the external monitor and press `F` for full screen.
+4. Click **Send**. When the photos are copied, Tedography Frame opens and starts the show, and the dialog closes after 3 seconds. If something went wrong, it stays open and says what.
+5. The first time, drag its window to the external monitor and press `F` for full screen. After that, shows open full screen there by themselves.
 
 - **Same name:** the new show replaces the old one, even while it's playing. Nothing is replaced if a send fails.
+- **Monitor disconnected:** a full-screen show pauses, and continues when the monitor is back. To use a different monitor, press `Esc`, drag the window there and press `F`.
 - **Later edits:** a show doesn't follow changes made in Tedography. Send it again to pick them up.
 - **Videos** are skipped, and the dialog says how many.
 - **Captions** (date and place) appear at the bottom left of each photo. They fade after about 8 seconds, or stay for the photo's whole time if that's 5 seconds or less. To turn them on or off during a show, press `C` or use the captions button. They're available only if **Include captions** was checked when the show was sent.
