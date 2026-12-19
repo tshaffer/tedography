@@ -79,7 +79,7 @@ A native Swift app (SwiftUI, with AppKit for windows and displays).
 
 - **Library:** shows live in `~/Library/Application Support/Tedography Frame/`. A simple list lets you play, rename or delete them.
 - **Replacing a show that's playing:** the new version takes over at the next photo change.
-- **Playback:** crossfade, shuffle, loop, 5 seconds to 24 hours per photo. Shuffle shows every photo once before repeating any. Only the current and next photos are held in memory.
+- **Playback:** crossfade, shuffle, loop, and 1, 3, 5, 10, 15 or 30 seconds per photo. The crossfade is shorter when photos change quickly. Shuffle shows every photo once before repeating any. Only the current and next photos are held in memory.
 - **Fit on Screen:** every photo is scaled up or down to be as large as the screen allows, keeping its aspect ratio. The whole photo always shows, centered, never cropped or stretched. Any space left over is black, such as at the sides of a portrait photo.
 - **Controls:** pause, next, previous and time per photo. They appear when the mouse moves and hide after 3 seconds. Space, ← →, F and Esc work as in Tedography's slideshow.
 - **Display:** remembers the chosen display and returns to it full screen. If that display is disconnected, it pauses and waits instead of taking over the main one. Working on the main display doesn't interrupt the show.
