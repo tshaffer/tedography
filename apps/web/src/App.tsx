@@ -3237,10 +3237,14 @@ function getPhotoStateBadgeColor(photoState: PhotoState): string {
   return '#5b6573';
 }
 
+/** A supplied display can change (rotation, replacement) while the original doesn't. */
+function getAssetDisplayVersion(asset: MediaAsset): string | null {
+  return asset.displayContentHash ?? asset.originalContentHash ?? null;
+}
+
 function getAssetDisplayImageUrl(asset: MediaAsset): string | null {
   if (typeof asset.id === 'string' && asset.id.trim().length > 0) {
-    // A supplied display can change (rotation, replacement) while the original doesn't.
-    return getDisplayMediaUrl(asset.id, asset.displayContentHash ?? asset.originalContentHash);
+    return getDisplayMediaUrl(asset.id, getAssetDisplayVersion(asset));
   }
 
   return null;
@@ -5194,7 +5198,7 @@ export default function App() {
   // When true, the grid is in touch multi-select mode: taps toggle selection
   // rather than replacing it. Entered via long-press on a thumbnail.
   const [touchSelectionMode, setTouchSelectionMode] = useState(false);
-  const selectedAssetIdRef = useRef<string | null>(null);
+  const presentedPhotoRef = useRef<{ assetId: string | null; version: string | null }>({ assetId: null, version: null });
   const thumbnailSizeRootRef = useRef<HTMLDivElement | null>(null);
   const aiMenuRootRef = useRef<HTMLDivElement | null>(null);
   const layoutMenuRootRef = useRef<HTMLDivElement | null>(null);
@@ -5605,10 +5609,17 @@ export default function App() {
   }, [libraryBrowseMode]);
 
   // ── Presentation channel ──────────────────────────────────────────────────
-  // Keep a ref so the hello-handler always reads the latest selectedAssetId.
+  // The version goes with the photo: image URLs are cached for good, so without it
+  // the presentation window could show a photo as it was before an edit or rotation.
+  const selectedAssetVersion = useMemo(() => {
+    const asset = assets.find((candidate) => candidate.id === selectedAssetId);
+    return asset ? getAssetDisplayVersion(asset) : null;
+  }, [assets, selectedAssetId]);
+
+  // Keep a ref so the hello-handler always reads the latest photo.
   useEffect(() => {
-    selectedAssetIdRef.current = selectedAssetId;
-  }, [selectedAssetId]);
+    presentedPhotoRef.current = { assetId: selectedAssetId, version: selectedAssetVersion };
+  }, [selectedAssetId, selectedAssetVersion]);
 
   useEffect(() => {
     const channel = new BroadcastChannel(PRESENTATION_CHANNEL_NAME);
@@ -5617,11 +5628,7 @@ export default function App() {
     channel.addEventListener('message', (event: MessageEvent<PresentationMessage>) => {
       if (event.data.type === 'hello') {
         // Presentation window just opened — send it the current photo.
-        const current = selectedAssetIdRef.current;
-        const msg: PresentationMessage = current
-          ? { type: 'current', assetId: current }
-          : { type: 'current', assetId: null };
-        channel.postMessage(msg);
+        channel.postMessage({ type: 'current', ...presentedPhotoRef.current } satisfies PresentationMessage);
       }
     });
 
@@ -5631,16 +5638,20 @@ export default function App() {
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Broadcast the current photo to any open presentation window whenever it changes.
+  // Broadcast the current photo to any open presentation window whenever it, or its image, changes.
   useEffect(() => {
     const channel = presentationChannelRef.current;
     if (!channel) return;
     if (selectedAssetId) {
-      channel.postMessage({ type: 'photo', assetId: selectedAssetId } satisfies PresentationMessage);
+      channel.postMessage({
+        type: 'photo',
+        assetId: selectedAssetId,
+        version: selectedAssetVersion
+      } satisfies PresentationMessage);
     } else {
       channel.postMessage({ type: 'clear' } satisfies PresentationMessage);
     }
-  }, [selectedAssetId]);
+  }, [selectedAssetId, selectedAssetVersion]);
 
   useEffect(() => {
     window.localStorage.setItem(slideshowLoopStorageKey, slideshowLoop ? 'true' : 'false');
@@ -11206,11 +11217,11 @@ export default function App() {
 
     // Prefetch forward first because next-image navigation is the primary review flow.
     if (nextAsset) {
-      prefetchImage(getDisplayMediaUrl(nextAsset.id));
+      prefetchImage(getDisplayMediaUrl(nextAsset.id, getAssetDisplayVersion(nextAsset)));
     }
 
     if (previousAsset) {
-      prefetchImage(getDisplayMediaUrl(previousAsset.id));
+      prefetchImage(getDisplayMediaUrl(previousAsset.id, getAssetDisplayVersion(previousAsset)));
     }
   }
 
