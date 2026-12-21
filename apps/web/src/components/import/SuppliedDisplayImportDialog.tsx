@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
 import type {
   AlbumTreeNode,
   SuppliedDisplayImportEntryResult,
@@ -7,6 +7,7 @@ import type {
 } from '@tedography/domain';
 import { listAlbumTreeNodes } from '../../api/albumTreeApi';
 import { importSuppliedDisplayManifest } from '../../api/importApi';
+import { AlbumTreePicker } from '../albums/AlbumTreePicker';
 
 interface SuppliedDisplayImportDialogProps {
   open: boolean;
@@ -87,18 +88,6 @@ const buttonStyle: CSSProperties = {
 const primaryButtonStyle: CSSProperties = { ...buttonStyle, backgroundColor: '#1f6feb', borderColor: '#1f6feb', color: '#fff' };
 const disabledButtonStyle: CSSProperties = { ...buttonStyle, opacity: 0.55, cursor: 'not-allowed' };
 
-function albumPathLabel(node: AlbumTreeNode, byId: Map<string, AlbumTreeNode>): string {
-  const labels: string[] = [];
-  let current: AlbumTreeNode | undefined = node;
-  const seen = new Set<string>();
-  while (current && !seen.has(current.id)) {
-    seen.add(current.id);
-    labels.unshift(current.label);
-    current = current.parentId ? byId.get(current.parentId) : undefined;
-  }
-  return labels.join(' / ');
-}
-
 export function SuppliedDisplayImportDialog({
   open,
   onClose,
@@ -124,14 +113,6 @@ export function SuppliedDisplayImportDialog({
       .then(setAlbums)
       .catch(() => setAlbums([]));
   }, [open]);
-
-  const albumOptions = useMemo(() => {
-    const byId = new Map(albums.map((node) => [node.id, node]));
-    return albums
-      .filter((node) => node.nodeType === 'Album')
-      .map((node) => ({ id: node.id, label: albumPathLabel(node, byId) }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-  }, [albums]);
 
   if (!open) return null;
 
@@ -241,24 +222,18 @@ export function SuppliedDisplayImportDialog({
           />
         </div>
 
-        <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
           <div style={{ flex: '1 1 320px' }}>
             <label style={labelStyle} htmlFor="tdg-manifest-album">Add new photos to album (optional)</label>
-            <select
+            <AlbumTreePicker
               id="tdg-manifest-album"
-              style={inputStyle}
+              nodes={albums}
               value={albumId}
-              onChange={(event) => setAlbumId(event.target.value)}
-            >
-              <option value="">No album</option>
-              {albumOptions.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+              onChange={setAlbumId}
+              disabled={busy !== null}
+            />
           </div>
-          <label style={{ fontSize: '12px', display: 'flex', gap: '6px', alignItems: 'center' }}>
+          <label style={{ fontSize: '12px', display: 'flex', gap: '6px', alignItems: 'center', marginTop: '24px' }}>
             <input
               type="checkbox"
               checked={replaceDisplays}

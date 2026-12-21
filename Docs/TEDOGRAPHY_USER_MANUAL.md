@@ -125,7 +125,7 @@ Imported photos appear in Library with the state **New** — the starting point 
 
 1. Put the RAW files you're keeping in a storage root, as for any import.
 2. In the Import dialog, click **Import from SlideScan Manifest…**.
-3. Enter the full path of SlideScan's manifest file, optionally choose an album, and click **Check**. The table lists every entry: *Ready to import*, *Already imported*, *Display changed*, or *Error* with the reason.
+3. Enter the full path of SlideScan's manifest file, optionally choose an album, and click **Check**. To choose the album, click the album field: open groups as in the Library sidebar, or type part of an album's name to find it. The table lists every entry: *Ready to import*, *Already imported*, *Display changed*, or *Error* with the reason.
 4. Click **Import**. Large manifests are processed in batches of 25 with a running count; a batch that fails is retried automatically. If an import stops partway, click **Check** and **Import** again: finished slides are skipped.
 
 What Tedography does and guarantees:
