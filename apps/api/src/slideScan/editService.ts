@@ -197,11 +197,12 @@ async function launch(deps: SlideScanEditDeps, status: SlideScanStatusResponse, 
     await deps.openInApp(status.photoshop.appPath!, file);
     return { openedIn: 'photoshop', path: file, photoshopProblem: null };
   }
+  if (target === 'none') return { openedIn: 'none', path: file, photoshopProblem: null };
   await deps.revealInFinder(file);
   return { openedIn: 'finder', path: file, photoshopProblem: target === 'photoshop' ? status.photoshop.problem : null };
 }
 
-/** raw-edit: the working ARW and sidecar (made the first time, reused after), opened in Photoshop or shown in Finder. */
+/** raw-edit: the working ARW and sidecar (made the first time, reused after), opened in Photoshop, shown in Finder, or only prepared. */
 export async function openRawEdit(deps: SlideScanEditDeps, assetId: string, target: SlideScanOpenTarget = 'photoshop'): Promise<SlideScanOpenResponse> {
   const status = await requireEnabled(deps);
   const { captureId } = await slideAsset(deps, assetId);

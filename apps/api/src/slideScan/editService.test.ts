@@ -355,6 +355,11 @@ describe('SlideScan editing', () => {
     assert.match(noPs.photoshopProblem!, /TEDOGRAPHY_PHOTOSHOP_APP/);
     const lightroom = await openRawEdit(deps(), 'asset-1', 'finder');
     assert.deepEqual([lightroom.openedIn, lightroom.photoshopProblem], ['finder', null]);
+
+    opened.length = 0;
+    const photoBridge = await openRawEdit(deps(), 'asset-1', 'none');
+    assert.deepEqual([photoBridge.openedIn, photoBridge.path, photoBridge.photoshopProblem], ['none', `${HAND}/work/DSC02587.ARW`, null]);
+    assert.deepEqual(opened, []);
   });
 
   it('previews only the slide\'s own candidate JPEGs', async () => {

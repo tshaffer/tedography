@@ -144,7 +144,8 @@ export interface SlideScanCheckRequest {
   allowMismatch?: boolean;
 }
 
-export type SlideScanOpenTarget = 'photoshop' | 'finder';
+// 'none' only prepares the files (for PhotoBridge, which finds them itself).
+export type SlideScanOpenTarget = 'photoshop' | 'finder' | 'none';
 
 export interface SlideScanOpenRequest {
   // raw-edit: where to open the working ARW. Lightroom users ask for 'finder'.

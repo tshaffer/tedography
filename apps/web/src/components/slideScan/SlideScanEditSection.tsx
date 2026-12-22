@@ -176,6 +176,44 @@ export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: Slide
       };
     });
 
+  // Makes the same working ARW and sidecar, but opens nothing: PhotoBridge finds them itself.
+  const preparePhotoBridge = () =>
+    run('Prepare for PhotoBridge', () => openSlideRawEdit(asset.id, 'none'), (r) => {
+      const edited = r.sidecar === 'kept';
+      return {
+        title: edited ? 'This slide already has saved RAW settings' : 'The slide is ready for PhotoBridge',
+        summary: edited ? (
+          <>
+            PhotoBridge only starts from an untouched working copy, so it can't start this slide as it is. If PhotoBridge already delivered this slide, it can't edit it
+            again yet.
+          </>
+        ) : (
+          <>
+            The working copy is <code>{r.path}</code>. Don't change it in Camera Raw or Lightroom before PhotoBridge starts.
+          </>
+        ),
+        steps: edited
+          ? [
+              <>
+                To start over from SlideScan's framing, move <code>{fileName(r.path).replace(/\.[^.]+$/, '.xmp')}</code> (and its <code>.acr</code>, if there is one)
+                out of <code>{dirOf(r.path)}</code>.
+              </>,
+              <>
+                Click <strong>Prepare for PhotoBridge</strong> again.
+              </>
+            ]
+          : [
+              <>
+                In ChatGPT, say <strong>Edit {stem}</strong>.
+              </>,
+              <>
+                After it's delivered, come back to this photo and choose <strong>Use Finished Edit as Display…</strong>, then tell ChatGPT <strong>Replaced</strong>.
+              </>
+            ],
+        copyPath: dirOf(r.path)
+      };
+    });
+
   const continuePsd = (psd: string) =>
     run('Continue Photoshop Edit', () => openSlidePsd(asset.id, psd), (r) => {
       const folder = handFolder(info) ?? dirOf(r.path);
@@ -279,6 +317,7 @@ export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: Slide
           : button('Edit RAW in Camera Raw', () => void editRaw(), editing, 'Open the working ARW, framed as SlideScan rendered it')}
         {button('Edit Render in Photoshop', () => void editRender(), false, "Quicker: start from SlideScan's render")}
         {button('Prepare RAW for Lightroom', () => void editLightroom())}
+        {button('Prepare for PhotoBridge', () => void preparePhotoBridge(), false, 'Make the working ARW for ChatGPT to edit; opens nothing')}
         {button(
           'Use Finished Edit as Display…',
           () => setDialogOpen(true),

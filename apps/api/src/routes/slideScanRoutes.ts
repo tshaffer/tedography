@@ -95,7 +95,7 @@ slideScanRoutes.get('/assets/:assetId/preview', requireFeature('import'), async 
 slideScanRoutes.post('/assets/:assetId/raw-edit', requireFeature('import'), async (req, res) => {
   const body = (req.body ?? {}) as Partial<SlideScanOpenRequest>;
   try {
-    res.json(await openRawEdit(slideScanEditDeps, assetIdOf(req), body.open === 'finder' ? 'finder' : 'photoshop'));
+    res.json(await openRawEdit(slideScanEditDeps, assetIdOf(req), body.open === 'finder' || body.open === 'none' ? body.open : 'photoshop'));
   } catch (error) {
     fail(res, error, 'Preparing the RAW');
   }

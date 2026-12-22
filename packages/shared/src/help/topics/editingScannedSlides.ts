@@ -47,6 +47,7 @@ The Edit Queue is a different workflow: it adds an edited copy as a new photo. F
 - **Continue Photoshop Edit** — once the slide has a PSD: opens your layered PSD. If there's more than one, it asks which.
 - **Edit Render in Photoshop** — the quicker route: starts from SlideScan's processed image instead of the RAW. Save it as a PSD under a new name before changing anything; never save over the render.
 - **Prepare RAW for Lightroom** — makes the working RAW and sidecar and selects them in Finder, for editing in Lightroom Classic instead.
+- **Prepare for PhotoBridge** — makes the same working RAW and sidecar but opens nothing, for ChatGPT to edit through PhotoBridge. PhotoBridge needs an untouched copy, so it can't start if you've already saved RAW settings for the slide.
 - **Use Finished Edit as Display…** — after you've exported a finished JPEG: checks it and replaces the slide's display.
 - **Display History…** — every display the slide has had, and restoring an earlier one.
 

@@ -1067,6 +1067,7 @@ The section appears only for a slide imported from a SlideScan manifest, when Sl
 | **Continue Photoshop Edit** | Once the slide has a PSD: opens your layered PSD (asks which, if there's more than one). |
 | **Edit Render in Photoshop** | The quicker route: starts from SlideScan's processed image instead of the RAW. Save it as a PSD under a new name before changing anything; never save over the render. |
 | **Prepare RAW for Lightroom** | Makes the working RAW and sidecar and selects them in Finder, for editing in Lightroom Classic. |
+| **Prepare for PhotoBridge** | Makes the same working RAW and sidecar but opens nothing, for ChatGPT to edit through PhotoBridge. It can't start if you've already saved RAW settings for the slide. |
 | **Use Finished Edit as Display…** | After you've exported a finished JPEG: checks it and replaces the slide's display. |
 | **Display History…** | Every display the slide has had; restores an earlier one. |
 
