@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { SlideScanOpenResponse } from '@tedography/domain';
-import { batchRequest, prepareSlides, slideName } from './prepareSlides';
+import { batchRequest, prepareSlides, slideName, slidesToPrepare } from './prepareSlides';
 
 const slides = ['DSC1', 'DSC2', 'DSC3'].map((n) => ({ id: n, filename: `${n}.jpg` }));
 const response = (id: string, sidecar: SlideScanOpenResponse['sidecar']) =>
@@ -40,4 +40,10 @@ test('stops when asked, keeping what is done', async () => {
   let n = 0;
   const done = await prepareSlides(slides, async (id) => { n++; return response(id, 'created'); }, undefined, () => n === 1);
   assert.equal(done.length, 1);
+});
+
+test('the Inspector prepares every selected slide, or only its own when that is not selected', () => {
+  assert.deepEqual(slidesToPrepare(slides[2]!, slides).map((s) => s.id), ['DSC1', 'DSC2', 'DSC3']);
+  assert.deepEqual(slidesToPrepare(slides[2]!, slides.slice(0, 2)).map((s) => s.id), ['DSC3']);
+  assert.deepEqual(slidesToPrepare(slides[0]!, []).map((s) => s.id), ['DSC1']);
 });

@@ -1073,7 +1073,7 @@ The section appears only for a slide imported from a SlideScan manifest, when Sl
 
 Each button that opens something ends with a **Next steps** message saying where to save your PSD, where to export the JPEG and what to name it, with **Copy Path** for the folder. It stays until you close it.
 
-**Several slides for PhotoBridge:** select the slides, right-click one and choose **Prepare … Slides for PhotoBridge…**. Tedography prepares them one after another and then shows the request to give ChatGPT, such as "Edit these slides as a batch: T001/DSC02595, T001/DSC02596", with **Copy**. Slides that already have saved RAW settings, or can't be prepared, are listed and left out. Selected photos that aren't scanned slides are left out too; digital photos go through the Edit Queue.
+**Several slides for PhotoBridge:** select the slides and click **Prepare … Slides for PhotoBridge** in the Inspector, or right-click one and choose the same. (The Inspector's other buttons are only for the slide it's showing.) Tedography prepares them one after another and then shows the request to give ChatGPT, such as "Edit these slides as a batch: T001/DSC02595, T001/DSC02596", with **Copy for ChatGPT**. Slides that already have saved RAW settings, or can't be prepared, are listed and left out. Selected photos that aren't scanned slides are left out too; digital photos go through the Edit Queue.
 
 **Slide Files:** **Advanced Details** lists every file the slide's editing involves, with full paths. Needed for the photo, keep these:
 

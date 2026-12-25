@@ -10,6 +10,11 @@ export type PreparedSlide =
   | { outcome: 'edited'; id: string; name: string }
   | { outcome: 'failed'; id: string; name: string; problem: string };
 
+/** What the Inspector's button prepares: all the selected slides if this one is among them, else this one. */
+export function slidesToPrepare(asset: SlideToPrepare, selected: SlideToPrepare[]): SlideToPrepare[] {
+  return selected.some((s) => s.id === asset.id) ? selected : [{ id: asset.id, filename: asset.filename }];
+}
+
 const stemOf = (file: string): string => (file.split('/').pop() ?? file).replace(/\.[^.]+$/, '');
 
 /** "T001/DSC02595" from …/Hand Edits/T001/work/DSC02595.ARW: numbers repeat between batches, so ChatGPT gets both. */

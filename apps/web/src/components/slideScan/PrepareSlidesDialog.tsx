@@ -62,7 +62,9 @@ export function PrepareSlidesDialog({ slides, otherCount, onClose }: PrepareSlid
           {edited.length > 0 ? (
             <div style={warningBoxStyle}>
               <strong>Already have saved RAW settings:</strong> {edited.map((d) => d.name).join(', ')}. PhotoBridge only starts from an untouched working copy, so it can't
-              start these. Slides it has already delivered can't be edited again yet.
+              start these. Slides it has already delivered can't be edited again yet. To
+              start one over from SlideScan's framing, move its <code>.xmp</code> (and <code>.acr</code>, if there is one) out of <code>Hand Edits/&lt;batch&gt;/work</code>, then
+              prepare it again.
             </div>
           ) : null}
           {failed.length > 0 ? (
@@ -82,12 +84,17 @@ export function PrepareSlidesDialog({ slides, otherCount, onClose }: PrepareSlid
               {otherCount} selected photo{otherCount === 1 ? " isn't a scanned slide" : "s aren't scanned slides"}. For digital photos, use the Edit Queue.
             </div>
           ) : null}
-          {finished && ready.length > 0 ? <div style={mutedStyle}>Don't change the working copies in Camera Raw or Lightroom before PhotoBridge starts.</div> : null}
+          {finished && ready.length > 0 ? (
+            <div style={mutedStyle}>
+              Don't change the working {ready.length === 1 ? 'copy' : 'copies'} in Camera Raw or Lightroom before PhotoBridge starts. After {ready.length === 1 ? "it's" : "they're"}{' '}
+              delivered, choose <strong>Use Finished Edit as Display…</strong> for {ready.length === 1 ? 'the slide' : 'each slide'}, then tell ChatGPT <strong>Replaced</strong>.
+            </div>
+          ) : null}
         </div>
         <div style={footerStyle}>
           {request ? (
             <button type="button" style={buttonStyle} onClick={() => void copy()}>
-              {copied ? 'Copied' : 'Copy'}
+              {copied ? 'Copied' : 'Copy for ChatGPT'}
             </button>
           ) : null}
           {finished ? (

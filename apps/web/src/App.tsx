@@ -6797,6 +6797,18 @@ export default function App() {
     [assetsAfterAdditionalFilters]
   );
 
+  // The scanned slides among the selected photos, for Prepare for PhotoBridge.
+  const selectedSlides = useMemo<SlideToPrepare[]>(
+    () =>
+      selectedAssetIds
+        .flatMap((id) => {
+          const asset = assetsById.get(id);
+          return asset && isSlideScanSlide(asset) ? [{ id, filename: asset.filename }] : [];
+        })
+        .sort((a, b) => a.filename.localeCompare(b.filename, undefined, { numeric: true })),
+    [assetsById, selectedAssetIds]
+  );
+
   const visibleAssets = useMemo(() => {
     if (primaryArea === 'Search') {
       return searchResults;
@@ -12169,12 +12181,6 @@ export default function App() {
         ? 'No write access to this album'
         : undefined;
     const editQueueAddableIds = selectedAssetIds.filter((id) => !editQueueAssetIdSet.has(id));
-    const selectedSlides = selectedAssetIds
-      .flatMap((id) => {
-        const asset = assetsById.get(id);
-        return asset && isSlideScanSlide(asset) ? [{ id, filename: asset.filename }] : [];
-      })
-      .sort((a, b) => a.filename.localeCompare(b.filename, undefined, { numeric: true }));
 
     const renderItem = (
       label: string,
@@ -13866,6 +13872,8 @@ export default function App() {
             }
             onReimportAsset={can('maintenance') ? () => void handleReimportSelectedAsset() : undefined}
             onSlideDisplayReplaced={can('import') ? handleSlideDisplayReplaced : undefined}
+            selectedSlides={selectedSlides}
+            selectedCount={selectedAssetIds.length}
             onRebuildDerivedFiles={can('maintenance') ? () => void handleRebuildDerivedFilesForSelectedAsset() : undefined}
             onShowInAlbum={
               isSearchArea && selectedAssetIds.length === 1 && selectedAsset

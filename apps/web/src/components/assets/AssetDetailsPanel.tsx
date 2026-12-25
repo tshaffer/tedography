@@ -12,6 +12,7 @@ import { listPeople } from '../../api/peoplePipelineApi';
 import { getLinkedAudioMediaUrl } from '../../utilities/mediaUrls';
 import { isSlideScanSlide } from '../../api/slideScanApi';
 import { SlideScanEditSection } from '../slideScan/SlideScanEditSection';
+import type { SlideToPrepare } from '../slideScan/prepareSlides';
 import { SlideFilesList } from '../slideScan/SlideFilesList';
 import { StarRatingControl } from './StarRatingControl';
 
@@ -61,6 +62,9 @@ interface AssetDetailsPanelProps {
   keywordsSlot?: ReactNode;
   /** Set when the user may edit slides through SlideScan: reloads the photo after its display is replaced. */
   onSlideDisplayReplaced?: (() => Promise<void>) | undefined;
+  /** The scanned slides among the selected photos, and how many photos are selected. */
+  selectedSlides?: SlideToPrepare[] | undefined;
+  selectedCount?: number | undefined;
   editQueueEntry?: EditQueueEntryWithFilename | null;
   onSaveEditNote?: ((note: string) => Promise<void>) | undefined;
   onChangeEditMethod?: ((method: EditMethod) => Promise<void>) | undefined;
@@ -365,6 +369,8 @@ export function AssetDetailsPanel({
   bulkPersonTag,
   keywordsSlot,
   onSlideDisplayReplaced,
+  selectedSlides,
+  selectedCount,
   editQueueEntry = null,
   onSaveEditNote,
   onChangeEditMethod,
@@ -889,7 +895,7 @@ export function AssetDetailsPanel({
       ) : null}
 
       {asset && onSlideDisplayReplaced && isSlideScanSlide(asset) ? (
-        <SlideScanEditSection key={asset.id} asset={asset} onDisplayReplaced={onSlideDisplayReplaced} onInfo={setSlideInfo} />
+        <SlideScanEditSection key={asset.id} asset={asset} selectedSlides={selectedSlides} selectedCount={selectedCount} onDisplayReplaced={onSlideDisplayReplaced} onInfo={setSlideInfo} />
       ) : null}
 
       {/* Advanced Details (collapsed by default) */}

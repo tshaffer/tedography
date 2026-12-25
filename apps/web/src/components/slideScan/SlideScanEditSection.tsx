@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
 import type { MediaAsset, SlideScanEditInfo, SlideScanOpenResponse, SlideScanStatusResponse } from '@tedography/domain';
 import { dismissSlidePendingEdit, getSlideEditInfo, getSlideScanStatus, openSlidePsd, openSlideRawEdit, openSlideRender, retrySlideImport } from '../../api/slideScanApi';
+import { PrepareSlidesDialog } from './PrepareSlidesDialog';
+import { slidesToPrepare, type SlideToPrepare } from './prepareSlides';
 import { SlideScanNextSteps, type NextStepsContent } from './SlideScanNextSteps';
 import { UseFinishedEditDialog } from './UseFinishedEditDialog';
 import { DisplayHistoryDialog } from './DisplayHistoryDialog';
@@ -9,6 +11,9 @@ import { buttonStyle, disabledStyle, errorBoxStyle, mutedStyle, pathStyle, prima
 
 interface SlideScanEditSectionProps {
   asset: MediaAsset;
+  /** The scanned slides among the selected photos, and how many photos are selected. */
+  selectedSlides?: SlideToPrepare[] | undefined;
+  selectedCount?: number | undefined;
   /** The display changed: reload the photo. */
   onDisplayReplaced: () => Promise<void>;
   /** The slide's info whenever it loads or changes (for the Slide Files list). */
@@ -35,7 +40,7 @@ function handFolder(info: SlideScanEditInfo | null, workingArw?: string): string
  * Camera Raw / Photoshop / Lightroom, then use the finished JPEG as its
  * display. Each action ends with a Next steps message.
  */
-export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: SlideScanEditSectionProps): ReactElement | null {
+export function SlideScanEditSection({ asset, selectedSlides, selectedCount, onDisplayReplaced, onInfo }: SlideScanEditSectionProps): ReactElement | null {
   const [status, setStatus] = useState<SlideScanStatusResponse | null>(null);
   const [info, setInfo] = useState<SlideScanEditInfo | null>(null);
   const [infoError, setInfoError] = useState<string | null>(null);
@@ -44,6 +49,7 @@ export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: Slide
   const [nextSteps, setNextSteps] = useState<NextStepsContent | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [preparing, setPreparing] = useState<{ slides: SlideToPrepare[]; otherCount: number } | null>(null);
   const [psdChoice, setPsdChoice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -177,43 +183,9 @@ export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: Slide
       };
     });
 
-  // Makes the same working ARW and sidecar, but opens nothing: PhotoBridge finds them itself.
-  const preparePhotoBridge = () =>
-    run('Prepare for PhotoBridge', () => openSlideRawEdit(asset.id, 'none'), (r) => {
-      const edited = r.sidecar === 'kept';
-      return {
-        title: edited ? 'This slide already has saved RAW settings' : 'The slide is ready for PhotoBridge',
-        summary: edited ? (
-          <>
-            PhotoBridge only starts from an untouched working copy, so it can't start this slide as it is. If PhotoBridge already delivered this slide, it can't edit it
-            again yet.
-          </>
-        ) : (
-          <>
-            The working copy is <code>{r.path}</code>. Don't change it in Camera Raw or Lightroom before PhotoBridge starts.
-          </>
-        ),
-        steps: edited
-          ? [
-              <>
-                To start over from SlideScan's framing, move <code>{fileName(r.path).replace(/\.[^.]+$/, '.xmp')}</code> (and its <code>.acr</code>, if there is one)
-                out of <code>{dirOf(r.path)}</code>.
-              </>,
-              <>
-                Click <strong>Prepare for PhotoBridge</strong> again.
-              </>
-            ]
-          : [
-              <>
-                In ChatGPT, say <strong>Edit {stem}</strong>.
-              </>,
-              <>
-                After it's delivered, come back to this photo and choose <strong>Use Finished Edit as Display…</strong>, then tell ChatGPT <strong>Replaced</strong>.
-              </>
-            ],
-        copyPath: dirOf(r.path)
-      };
-    });
+  // Prepare for PhotoBridge covers every selected slide; the other buttons only this one.
+  const toPrepare = slidesToPrepare(asset, selectedSlides ?? []);
+  const several = (selectedCount ?? 1) > 1;
 
   const continuePsd = (psd: string) =>
     run('Continue Photoshop Edit', () => openSlidePsd(asset.id, psd), (r) => {
@@ -318,7 +290,12 @@ export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: Slide
           : button('Edit RAW in Camera Raw', () => void editRaw(), editing, 'Open the working ARW, framed as SlideScan rendered it')}
         {button('Edit Render in Photoshop', () => void editRender(), false, "Quicker: start from SlideScan's render")}
         {button('Prepare RAW for Lightroom', () => void editLightroom())}
-        {button('Prepare for PhotoBridge', () => void preparePhotoBridge(), false, 'Make the working ARW for ChatGPT to edit; opens nothing')}
+        {button(
+          toPrepare.length > 1 ? `Prepare ${toPrepare.length} Slides for PhotoBridge` : 'Prepare for PhotoBridge',
+          () => setPreparing({ slides: toPrepare, otherCount: Math.max(0, (selectedCount ?? 1) - toPrepare.length) }),
+          false,
+          toPrepare.length > 1 ? 'Make the working ARWs of all the selected slides for ChatGPT to edit; opens nothing' : 'Make the working ARW for ChatGPT to edit; opens nothing'
+        )}
         {button(
           'Use Finished Edit as Display…',
           () => setDialogOpen(true),
@@ -328,6 +305,11 @@ export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: Slide
         )}
         {button('Display History…', () => setHistoryOpen(true), false, 'Every display this slide has had; restore an earlier one')}
       </div>
+      {several ? (
+        <p style={{ ...mutedStyle, margin: '6px 0 0' }}>
+          {toPrepare.length > 1 ? 'Except for Prepare, these buttons' : 'These buttons'} are for <strong>{stem}</strong> only.
+        </p>
+      ) : null}
       {psdChoice && info && info.psds.length > 1 ? (
         <div style={{ display: 'grid', gap: '4px', marginTop: '6px' }}>
           <span style={mutedStyle}>Which PSD?</span>
@@ -345,6 +327,16 @@ export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: Slide
       {error ? <div style={{ ...errorBoxStyle, marginTop: '6px' }}>{error}</div> : null}
 
       <SlideScanNextSteps content={nextSteps} onClose={() => setNextSteps(null)} />
+      {preparing ? (
+        <PrepareSlidesDialog
+          slides={preparing.slides}
+          otherCount={preparing.otherCount}
+          onClose={() => {
+            setPreparing(null);
+            void loadInfo();
+          }}
+        />
+      ) : null}
       {historyOpen ? (
         <DisplayHistoryDialog
           asset={asset}
