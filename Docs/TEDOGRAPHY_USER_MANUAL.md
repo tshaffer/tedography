@@ -1067,11 +1067,13 @@ The section appears only for a slide imported from a SlideScan manifest, when Sl
 | **Continue Photoshop Edit** | Once the slide has a PSD: opens your layered PSD (asks which, if there's more than one). |
 | **Edit Render in Photoshop** | The quicker route: starts from SlideScan's processed image instead of the RAW. Save it as a PSD under a new name before changing anything; never save over the render. |
 | **Prepare RAW for Lightroom** | Makes the working RAW and sidecar and selects them in Finder, for editing in Lightroom Classic. |
-| **Prepare for PhotoBridge** | Makes the same working RAW and sidecar but opens nothing, for ChatGPT to edit through PhotoBridge. It can't start if you've already saved RAW settings for the slide. |
+| **Prepare for PhotoBridge** | Makes the same working RAW and sidecar but opens nothing, for ChatGPT to edit through PhotoBridge. It can't start if you've already saved RAW settings for the slide. For several slides at once, see below. |
 | **Use Finished Edit as Display…** | After you've exported a finished JPEG: checks it and replaces the slide's display. |
 | **Display History…** | Every display the slide has had; restores an earlier one. |
 
 Each button that opens something ends with a **Next steps** message saying where to save your PSD, where to export the JPEG and what to name it, with **Copy Path** for the folder. It stays until you close it.
+
+**Several slides for PhotoBridge:** select the slides, right-click one and choose **Prepare … Slides for PhotoBridge…**. Tedography prepares them one after another and then shows the request to give ChatGPT, such as "Edit these slides as a batch: T001/DSC02595, T001/DSC02596", with **Copy**. Slides that already have saved RAW settings, or can't be prepared, are listed and left out. Selected photos that aren't scanned slides are left out too; digital photos go through the Edit Queue.
 
 **Slide Files:** **Advanced Details** lists every file the slide's editing involves, with full paths. Needed for the photo, keep these:
 

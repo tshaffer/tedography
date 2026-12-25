@@ -172,6 +172,9 @@ import {
   deleteEditFolderFile,
 } from './api/editQueueApi';
 import { AddToEditQueueDialog } from './components/editQueue/AddToEditQueueDialog';
+import { isSlideScanSlide } from './api/slideScanApi';
+import { PrepareSlidesDialog } from './components/slideScan/PrepareSlidesDialog';
+import type { SlideToPrepare } from './components/slideScan/prepareSlides';
 import { EditHistoryDialog } from './components/editQueue/EditHistoryDialog';
 import { EditDiagnosticsDialog } from './components/editQueue/EditDiagnosticsDialog';
 import { EditLookupDialog } from './components/editQueue/EditLookupDialog';
@@ -4512,6 +4515,7 @@ export default function App() {
   const [editQueueRefreshing, setEditQueueRefreshing] = useState(false);
   const [editQueueError, setEditQueueError] = useState<string | null>(null);
   const [addToEditQueueDialogOpen, setAddToEditQueueDialogOpen] = useState(false);
+  const [slidesToPrepare, setSlidesToPrepare] = useState<{ slides: SlideToPrepare[]; otherCount: number } | null>(null);
   // 'add' = bulk-add the current selection (toolbar); 'edit' = change the note &
   // type of the single already-queued selected asset (AI menu).
   const [addToEditQueueDialogMode, setAddToEditQueueDialogMode] = useState<'add' | 'edit'>('add');
@@ -12165,6 +12169,12 @@ export default function App() {
         ? 'No write access to this album'
         : undefined;
     const editQueueAddableIds = selectedAssetIds.filter((id) => !editQueueAssetIdSet.has(id));
+    const selectedSlides = selectedAssetIds
+      .flatMap((id) => {
+        const asset = assetsById.get(id);
+        return asset && isSlideScanSlide(asset) ? [{ id, filename: asset.filename }] : [];
+      })
+      .sort((a, b) => a.filename.localeCompare(b.filename, undefined, { numeric: true }));
 
     const renderItem = (
       label: string,
@@ -12258,6 +12268,15 @@ export default function App() {
               editQueueAddableIds.length > 0
                 ? undefined
                 : 'All selected photos are already in the Edit Queue'
+            )
+          : null}
+        {selectedSlides.length > 0
+          ? renderItem(
+              selectedSlides.length === 1 ? 'Prepare for PhotoBridge…' : `Prepare ${selectedSlides.length} Slides for PhotoBridge…`,
+              can('import'),
+              <PsychologyIcon fontSize="inherit" style={toolbarIconContentStyle} />,
+              () => setSlidesToPrepare({ slides: selectedSlides, otherCount: selectedAssetIds.length - selectedSlides.length }),
+              can('import') ? 'Make the working RAWs for ChatGPT to edit; opens nothing' : 'Your role cannot prepare slides'
             )
           : null}
         <div style={contextMenuDividerStyle} />
@@ -15899,6 +15918,9 @@ export default function App() {
           />
         );
       })()}
+      {slidesToPrepare ? (
+        <PrepareSlidesDialog slides={slidesToPrepare.slides} otherCount={slidesToPrepare.otherCount} onClose={() => setSlidesToPrepare(null)} />
+      ) : null}
       <EditQueueDialog
         open={editQueueDialogOpen}
         entries={editQueueEntries}

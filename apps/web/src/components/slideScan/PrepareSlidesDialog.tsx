@@ -1,0 +1,106 @@
+import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { openSlideRawEdit } from '../../api/slideScanApi';
+import { batchRequest, prepareSlides, type PreparedSlide, type SlideToPrepare } from './prepareSlides';
+import { bodyStyle, buttonStyle, dialogStyle, footerStyle, headerStyle, mutedStyle, okBoxStyle, overlayStyle, plainProblem, primaryButtonStyle, warningBoxStyle } from './slideScanStyles';
+
+interface PrepareSlidesDialogProps {
+  slides: SlideToPrepare[];
+  /** Selected photos that aren't scanned slides, and so are left out. */
+  otherCount: number;
+  onClose: () => void;
+}
+
+/** Prepare for PhotoBridge, for several selected slides: starts at once, then says what to tell ChatGPT. */
+export function PrepareSlidesDialog({ slides, otherCount, onClose }: PrepareSlidesDialogProps): ReactElement {
+  const [done, setDone] = useState<PreparedSlide[]>([]);
+  const [finished, setFinished] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const stop = useRef(false);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return; // React runs effects twice in development
+    started.current = true;
+    void prepareSlides(slides, (id) => openSlideRawEdit(id, 'none'), setDone, () => stop.current).then(() => setFinished(true));
+  }, [slides]);
+
+  const ready = done.filter((d) => d.outcome === 'ready');
+  const edited = done.filter((d) => d.outcome === 'edited');
+  const failed = done.flatMap((d) => (d.outcome === 'failed' ? [d] : []));
+  const request = finished ? batchRequest(done) : null;
+  const count = (n: number) => `${n} slide${n === 1 ? '' : 's'}`;
+  const title = !finished ? `Preparing ${count(slides.length)} for PhotoBridge…` : ready.length === slides.length ? `${count(ready.length)} ready for PhotoBridge` : `${ready.length} of ${count(slides.length)} ready for PhotoBridge`;
+
+  async function copy(): Promise<void> {
+    if (!request) return;
+    try {
+      await navigator.clipboard.writeText(request);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div style={overlayStyle} onClick={finished ? onClose : undefined}>
+      <section data-dialog-box style={dialogStyle(560)} onClick={(event) => event.stopPropagation()} role="dialog" aria-label={title}>
+        <div data-dialog-handle style={headerStyle}>
+          <h2 style={{ margin: 0, fontSize: '17px' }}>{title}</h2>
+        </div>
+        <div style={bodyStyle}>
+          {!finished ? <div role="status">{done.length} of {slides.length} done.</div> : null}
+          {request ? (
+            <div>
+              <div style={{ marginBottom: '6px' }}>
+                Open the PhotoBridge app, then tell ChatGPT:
+              </div>
+              <div style={okBoxStyle}>{request}</div>
+              {ready.length > 20 ? <div style={{ ...mutedStyle, marginTop: '6px' }}>A PhotoBridge batch holds up to 20 pictures, so ask for these in parts.</div> : null}
+            </div>
+          ) : null}
+          {edited.length > 0 ? (
+            <div style={warningBoxStyle}>
+              <strong>Already have saved RAW settings:</strong> {edited.map((d) => d.name).join(', ')}. PhotoBridge only starts from an untouched working copy, so it can't
+              start these. Slides it has already delivered can't be edited again yet.
+            </div>
+          ) : null}
+          {failed.length > 0 ? (
+            <div style={warningBoxStyle}>
+              <strong>Couldn't be prepared:</strong>
+              <ul style={{ margin: '4px 0 0', paddingLeft: '18px' }}>
+                {failed.map((d) => (
+                  <li key={d.id}>
+                    {d.name}: {plainProblem(d.problem)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {otherCount > 0 ? (
+            <div style={mutedStyle}>
+              {otherCount} selected photo{otherCount === 1 ? " isn't a scanned slide" : "s aren't scanned slides"}. For digital photos, use the Edit Queue.
+            </div>
+          ) : null}
+          {finished && ready.length > 0 ? <div style={mutedStyle}>Don't change the working copies in Camera Raw or Lightroom before PhotoBridge starts.</div> : null}
+        </div>
+        <div style={footerStyle}>
+          {request ? (
+            <button type="button" style={buttonStyle} onClick={() => void copy()}>
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          ) : null}
+          {finished ? (
+            <button type="button" style={primaryButtonStyle} onClick={onClose}>
+              Close
+            </button>
+          ) : (
+            <button type="button" style={buttonStyle} onClick={() => { stop.current = true; }}>
+              Stop
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
