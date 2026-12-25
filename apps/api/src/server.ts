@@ -46,6 +46,7 @@ import { albumMembershipRoutes, albumTreeRoutes } from './routes/albumTreeRoutes
 import { importRoutes } from './routes/importRoutes.js';
 import { frameRoutes } from './routes/frameRoutes.js';
 import { slideScanRoutes } from './routes/slideScanRoutes.js';
+import { rawPhotoRoutes } from './routes/rawPhotoRoutes.js';
 import { assetKeywordRoutes, keywordRoutes } from './routes/keywordRoutes.js';
 import { mediaRoutes } from './routes/mediaRoutes.js';
 import { peoplePipelineRoutes } from './routes/peoplePipelineRoutes.js';
@@ -150,6 +151,7 @@ export function createServer(): Express {
 
   app.use('/api/import', importRoutes);
   app.use('/api/slidescan', slideScanRoutes);
+  app.use('/api/raw-photos', rawPhotoRoutes);
   app.use('/api/frame', frameRoutes);
   app.use('/api/media', mediaRoutes);
   app.use('/api/album-tree', albumTreeRoutes);

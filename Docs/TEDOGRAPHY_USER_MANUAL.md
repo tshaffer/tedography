@@ -66,6 +66,7 @@ Tedography is a personal photo archive and curation system. The primary workflow
     - 11.2 [Edit History](#112-edit-history)
     - 11.3 [Check Edit Queue](#113-check-edit-queue)
     - 11.4 [Editing Scanned Slides](#114-editing-scanned-slides)
+    - 11.5 [Photos with a Nikon RAW File](#115-photos-with-a-nikon-raw-file)
 12. [Duplicate Management *(not yet available)*](#12-duplicate-management)
 13. [Maintenance](#13-maintenance)
     - 13.1 [Maintenance Dialog](#131-maintenance-dialog)
@@ -956,7 +957,7 @@ Set both or neither. With neither set, exports, finished edits and the manifest 
 
 **2. Export** — Open the **Edit Queue** dialog (**Open Queue** from the same toolbar menu). Check the photos to export and click **Export (N)**. Tedography copies the originals to your export folder under their *working filenames* (below), writes `notes.txt`, and merges into `manifest.json` (do not delete or rename it). **An existing file is never overwritten.** Each photo is reported as one of: *exported* (new copy made); *already exported* (a file is verifiably this photo's working copy — recorded by Tedography, identical to the original, or, for a JPEG, the same image data with only the metadata changed, as Lightroom does — so it's left alone); *exported before, working copy not found* (it may have been moved into a project subfolder, so nothing is copied until you choose **Export anyway**, which recreates it under the same name); *filename conflict* (a file Tedography can't confirm as this photo's copy already uses the name — nothing is changed; move or rename it yourself); or *failed*. Photos that were exported or already had a working copy are then unchecked; any that need attention stay checked. Exporting a different subset later adds/updates entries rather than replacing the file, so an original you exported previously — and haven't imported its edit for yet — stays matchable even if it's no longer checked (or no longer in the queue at all) in a later export. Entries are never removed automatically, and nothing in the app deletes `manifest.json`, so you can resume an old project or produce a later version at any time, even after you've moved the working files to a "completed" folder.
 
-**Working filenames.** Many photos share a library filename (`IMG_3161.jpg`), so a new export is named after the photo plus a code that identifies it: `IMG_3161__tdg0f1023d0.jpg`. The extension is unchanged and the library photo keeps its own name. The code comes from the photo's internal ID, lengthened if another photo already has that name. Each photo gets one working filename, recorded permanently in the database and reused every time, even if the file was moved or deleted, or `manifest.json` was lost (a missing manifest is rebuilt from those records on the next export or import; one that can't be read is left untouched and reported). Copies exported before codes were introduced keep their plain names, as does a verified copy already sitting in the export folder under the library name. When you export a photo that is itself an edit, the new name drops the earlier code and `_edited` text and uses that photo's own code, so names don't grow with each round. The export result lists renamed files, the queue shows **Working file** under a photo whose working name differs, `notes.txt` leads with it, and **Find in Queue & History** finds it.
+**Working filenames.** Many photos share a library filename (`IMG_3161.jpg`), so a new export is named after the photo plus a code that identifies it: `IMG_3161__tdg0f1023d0.jpg`. The extension is unchanged and the library photo keeps its own name. The code comes from the photo's internal ID, lengthened if another photo already has that name. Each photo gets one working filename, recorded permanently in the database and reused every time, even if the file was moved or deleted, or `manifest.json` was lost (a missing manifest is rebuilt from those records on the next export or import; one that can't be read is left untouched and reported). Copies exported before codes were introduced keep their plain names, as does a verified copy already sitting in the export folder under the library name. When you export a photo that is itself an edit, the new name drops the earlier code and `_edited` text and uses that photo's own code, so names don't grow with each round. The export result gives the request to paste into ChatGPT (**Copy for ChatGPT**) when PhotoBridge can edit the photos (HEIC and NEF), and the steps for Lightroom Classic. It also lists renamed files, the queue shows **Working file** under a photo whose working name differs, `notes.txt` leads with it, and **Find in Queue & History** finds it.
 
 To recover a lost working copy, put the photo back in the queue if needed, export it, choose **Export anyway**, and point Lightroom's **Locate** at the new file. This recreates the original only — not derivatives such as `-Edit.tif` or PSDs, sidecar files, or metadata that had been written into the lost file.
 
@@ -1173,6 +1174,37 @@ Add these to `apps/api/.env`, then restart the API:
 - `TEDOGRAPHY_PHOTOSHOP_APP` — the full path of the Photoshop app to use, such as `/Applications/Adobe Photoshop 2027/Adobe Photoshop 2027.app`. It's needed when more than one version is installed. Without it, files are selected in Finder instead, and the section says so.
 
 Files open on the Mac running Tedography's API.
+
+### 11.5 Photos with a Nikon RAW File
+
+A photo can have its Nikon RAW file (NEF) attached. It stays one photo in the library: the RAW file is what gets edited, and the finished edit replaces what Tedography shows.
+
+**Attach RAW files to photos already in the library**
+
+1. In the Import dialog, click **Attach Nikon RAW Files…**.
+2. Enter the full path of a folder and click **Find**. Subfolders are included.
+3. Check the pairs. Each shows the RAW file beside the library photo. A pair is ticked for you only when the capture time and the picture number both match and nothing else competes. For the others, choose the photo and tick it yourself.
+4. Click **Attach**.
+
+Each NEF is copied beside its photo, and the files in the folder you chose are left alone. The photo's JPEG, date, albums, people and caption don't change. Files named `.NEF` that are really JPEGs or web pages are listed and skipped.
+
+A NEF with no matching photo can be imported in the usual way. It then becomes a photo of its own, and everything below works for it too.
+
+**Edit**
+
+Use the Edit Queue as for any photo. **Export** copies the NEF. When you import the finished JPEG, it replaces the photo's display, and no second photo is created. Finished edits in other formats, such as TIFF, are skipped with a message.
+
+**The Nikon RAW section of the Inspector**
+
+- **Display History…** lists every display the photo has had, with the original last. **Restore…** shows an earlier one again. Nothing is deleted.
+- **Continue Photoshop Edit** opens the layered Photoshop file of the current display, if PhotoBridge made one. Save your changes, then export a full-size sRGB JPEG to the folder and name it gives you, and click **Import Edited Files** in the Edit Queue.
+- **Detach RAW File…** undoes an attachment. It appears only while the photo has no edits. The library's copy of the NEF goes to Trash.
+
+**Good to know**
+
+- The NEF and the original JPEG are never changed. Edited displays are kept in a hidden `.tedography-display` folder beside them, so back that folder up with your originals.
+- **Rotate** adds a turned display to the history.
+- **Trash** moves the photo with its RAW file and all its displays.
 
 ---
 

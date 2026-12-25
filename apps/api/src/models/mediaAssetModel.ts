@@ -60,6 +60,8 @@ const mediaAssetSchema = new Schema<MediaAsset>(
     displayFileFormat: { type: String, required: true, trim: true },
     displaySource: { type: String, required: false, enum: ['supplied', null], default: undefined },
     displayContentHash: { type: String, required: false, trim: true },
+    rawOriginal: { type: Schema.Types.Mixed, required: false, default: undefined },
+    displayVersions: { type: [Schema.Types.Mixed], required: false, default: undefined },
     externalSourceId: { type: String, required: false, trim: true },
     cameraRole: { type: String, required: false, enum: ['scanner', null], default: undefined },
     thumbnailStorageType: {

@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import type { ScanFileStatus, ScannedCandidateFileDto, ScanImportResponse } from '@tedography/domain';
-import { findByOriginalStorageRootAndArchivePaths } from '../repositories/assetRepository.js';
+import { findByOriginalStorageRootAndArchivePaths, findByRawOriginalPaths } from '../repositories/assetRepository.js';
 import { buildDisplayFilePlan } from './displayFilePlanning.js';
 import { extractImportMetadata } from './exifMetadata.js';
 import { computeSha256ForFile } from './fileHash.js';
@@ -169,6 +169,11 @@ export async function scanImportTarget(input: {
   const existingByPathMap = new Map<string, string>();
   for (const existingAsset of existingByPath) {
     existingByPathMap.set(existingAsset.originalArchivePath, existingAsset.id);
+  }
+
+  // A RAW file attached to a photo is already in the library, as part of that photo.
+  for (const asset of await findByRawOriginalPaths(root.id, archivePaths)) {
+    if (asset.rawOriginal) existingByPathMap.set(asset.rawOriginal.archivePath, asset.id);
   }
 
   const files: ScannedCandidateFileDto[] = nonConsumedFiles.map((discoveredFile) => {

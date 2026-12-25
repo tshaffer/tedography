@@ -10,6 +10,8 @@ import EmojiEmotionsIcon from '@mui/icons-material/EmojiEmotions';
 import FaceIcon from '@mui/icons-material/Face';
 import { listPeople } from '../../api/peoplePipelineApi';
 import { getLinkedAudioMediaUrl } from '../../utilities/mediaUrls';
+import { isRawPhoto } from '../../api/rawPhotoApi';
+import { RawPhotoSection } from '../rawPhoto/RawPhotoSection';
 import { isSlideScanSlide } from '../../api/slideScanApi';
 import { SlideScanEditSection } from '../slideScan/SlideScanEditSection';
 import type { SlideToPrepare } from '../slideScan/prepareSlides';
@@ -426,9 +428,13 @@ export function AssetDetailsPanel({
     { label: 'Original Root', value: formatValue(asset.originalStorageRootId) },
     { label: 'Original Path', value: formatValue(asset.originalArchivePath) },
     { label: 'Display Storage', value: formatValue(asset.displayStorageType) },
+    ...(asset.rawOriginal ? [{ label: 'RAW File', value: asset.rawOriginal.archivePath }] : []),
     ...(asset.displaySource === 'supplied'
       ? [
-          { label: 'Display Image', value: 'Processed image supplied at import (kept as archival)' },
+          {
+            label: 'Display Image',
+            value: isRawPhoto(asset) ? 'Finished edit (see Display History)' : 'Processed image supplied at import (kept as archival)'
+          },
           { label: 'Display Path', value: formatValue(asset.displayArchivePath) }
         ]
       : []),
@@ -896,6 +902,10 @@ export function AssetDetailsPanel({
 
       {asset && onSlideDisplayReplaced && isSlideScanSlide(asset) ? (
         <SlideScanEditSection key={asset.id} asset={asset} selectedSlides={selectedSlides} selectedCount={selectedCount} onDisplayReplaced={onSlideDisplayReplaced} onInfo={setSlideInfo} />
+      ) : null}
+
+      {asset && onSlideDisplayReplaced && isRawPhoto(asset) ? (
+        <RawPhotoSection key={asset.id} asset={asset} onChanged={onSlideDisplayReplaced} />
       ) : null}
 
       {/* Advanced Details (collapsed by default) */}

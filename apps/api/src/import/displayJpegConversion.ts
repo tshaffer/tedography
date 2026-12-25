@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
+import { isNefFilename, nefHiddenRotation, nefProblem } from '../rawPhoto/nefFile.js';
 
 export interface ConvertToDisplayJpegInput {
   sourceAbsolutePath: string;
@@ -8,11 +9,11 @@ export interface ConvertToDisplayJpegInput {
   forceRegenerate?: boolean;
 }
 
-function runSipsConvert(sourceAbsolutePath: string, targetAbsolutePath: string): Promise<void> {
+function runSipsConvert(sourceAbsolutePath: string, targetAbsolutePath: string, turn = 0): Promise<void> {
   return new Promise((resolve, reject) => {
     execFile(
       'sips',
-      ['-s', 'format', 'jpeg', sourceAbsolutePath, '--out', targetAbsolutePath],
+      ['-s', 'format', 'jpeg', ...(turn ? ['--rotate', String(turn)] : []), sourceAbsolutePath, '--out', targetAbsolutePath],
       (error, _stdout, stderr) => {
         if (error) {
           const stderrMessage = stderr?.trim();
@@ -55,7 +56,14 @@ export async function convertToDisplayJpeg(input: ConvertToDisplayJpegInput): Pr
   const parentDirectory = path.dirname(input.targetAbsolutePath);
   await fs.mkdir(parentDirectory, { recursive: true });
 
-  await runSipsConvert(input.sourceAbsolutePath, input.targetAbsolutePath);
+  let turn = 0;
+  if (isNefFilename(input.sourceAbsolutePath)) {
+    const problem = await nefProblem(input.sourceAbsolutePath);
+    if (problem) throw new Error(problem);
+    // Turned in Nikon's own software: Camera Raw shows that, macOS doesn't.
+    turn = await nefHiddenRotation(input.sourceAbsolutePath);
+  }
+  await runSipsConvert(input.sourceAbsolutePath, input.targetAbsolutePath, turn);
 
   if (!(await hasReusableTarget(input.targetAbsolutePath))) {
     throw new Error('Display JPEG conversion did not produce a usable JPG output file');

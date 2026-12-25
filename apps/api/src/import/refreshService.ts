@@ -30,6 +30,7 @@ import { walkImportFiles } from './importFileWalker.js';
 import { getStorageRootById, getStorageRoots } from './storageRoots.js';
 import { normalizeRelativePath, resolveSafeAbsolutePath } from './storagePathUtils.js';
 import { getMediaSupport } from './supportedMedia.js';
+import { displayedSize } from '../rawPhoto/nefFile.js';
 import { generateJpegThumbnail } from './thumbnailGeneration.js';
 
 export type RefreshServiceErrorCode = 'INVALID_INPUT' | 'NOT_FOUND' | 'UNAVAILABLE';
@@ -290,6 +291,9 @@ async function processAssetRefresh(
         country: asset.country ?? null
       };
 
+    if (reimportMetadata && originalFileFormat === 'nef' && displayPlan.displayDerivedPath) {
+      Object.assign(metadata, await displayedSize(resolveDerivedAbsolutePath(displayPlan.displayDerivedPath)));
+    }
     const updatedAsset = await updateMediaAssetSourceData({
       id: asset.id,
       filename: path.basename(relativePath),

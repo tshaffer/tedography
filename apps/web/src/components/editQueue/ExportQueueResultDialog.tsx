@@ -1,6 +1,7 @@
-import type { CSSProperties, ReactElement } from 'react';
+import { useState, type CSSProperties, type ReactElement } from 'react';
 import CircularProgress from '@mui/material/CircularProgress';
 import type { ExportItemResult } from '../../api/editQueueApi.js';
+import { chatGptRequest, MAX_BATCH } from './chatGptRequest';
 
 interface ExportQueueResultDialogProps {
   open: boolean;
@@ -50,6 +51,7 @@ const titleStyle: CSSProperties = {
 
 const bodyStyle: CSSProperties = {
   padding: '16px 18px',
+  overflowY: 'auto',
 };
 
 const progressBodyStyle: CSSProperties = {
@@ -83,6 +85,19 @@ const okButtonStyle: CSSProperties = {
   fontWeight: 500,
 };
 
+const requestStyle: CSSProperties = {
+  margin: '6px 0 0',
+  padding: '8px 10px',
+  borderRadius: '6px',
+  border: '1px solid #a7d7b0',
+  backgroundColor: '#f0faf2',
+  maxHeight: '20vh',
+  overflowY: 'auto',
+  overflowWrap: 'anywhere',
+};
+
+const smallStyle: CSSProperties = { marginTop: '6px', fontSize: '12px', color: '#6b7280', overflowWrap: 'anywhere' };
+
 const STATUS_LABELS: Record<ExportItemResult['status'], string> = {
   exported: 'Exported',
   alreadyExported: 'Already exported',
@@ -101,6 +116,7 @@ export function ExportQueueResultDialog({
   onExportAnyway,
   onClose,
 }: ExportQueueResultDialogProps): ReactElement | null {
+  const [copied, setCopied] = useState(false);
   if (!open) return null;
 
   const attention = (results ?? []).filter((r) => r.status !== 'exported' && r.status !== 'alreadyExported');
@@ -113,6 +129,19 @@ export function ExportQueueResultDialog({
   // Lightroom only needs synchronizing when this export added files.
   const hasNewFiles = (results ?? []).some((r) => r.status === 'exported');
   const exportFolderName = exportPath?.split('/').filter(Boolean).pop() ?? null;
+
+  const { request, count, unsupported } = chatGptRequest(results ?? []);
+
+  async function copy(): Promise<void> {
+    if (!request) return;
+    try {
+      await navigator.clipboard.writeText(request);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  }
 
   function handleOverlayClick(): void {
     if (!exporting) onClose();
@@ -159,9 +188,21 @@ export function ExportQueueResultDialog({
             <p style={{ ...messageStyle, marginTop: '10px', fontSize: '11px', color: '#6b7280' }}>
               Existing files in the export folder are never overwritten or deleted by Tedography.
             </p>
+            {request ? (
+              <div style={{ ...messageStyle, marginTop: '12px', color: '#1f2937' }}>
+                <strong>To edit with ChatGPT:</strong> open the PhotoBridge app, then tell ChatGPT:
+                <div style={requestStyle}>{request}</div>
+                {count > MAX_BATCH ? (
+                  <div style={smallStyle}>A PhotoBridge batch holds up to {MAX_BATCH} pictures, so ask for these in parts.</div>
+                ) : null}
+                {unsupported.length > 0 ? (
+                  <div style={smallStyle}>PhotoBridge can’t edit this format, so these are left out: {unsupported.join(', ')}</div>
+                ) : null}
+              </div>
+            ) : null}
             {hasNewFiles ? (
-              <p style={{ ...messageStyle, marginTop: '10px', color: '#1f2937' }}>
-                <strong>Next, in Lightroom Classic:</strong> in the Library module’s Folders panel, right-click{' '}
+              <p style={{ ...messageStyle, marginTop: '12px', color: '#1f2937' }}>
+                <strong>To edit in Lightroom Classic:</strong> in the Library module’s Folders panel, right-click{' '}
                 <strong>{exportFolderName ?? 'the export folder'}</strong> and choose <strong>Synchronize Folder…</strong>.
                 Leave <strong>Remove missing photos from catalog</strong> unchecked.
               </p>
@@ -181,6 +222,15 @@ export function ExportQueueResultDialog({
                 }}
               >
                 Export anyway ({previously.length})
+              </button>
+            ) : null}
+            {request ? (
+              <button
+                type="button"
+                style={{ ...okButtonStyle, backgroundColor: '#fff', color: '#1f2937', borderColor: '#c8c8c8' }}
+                onClick={() => void copy()}
+              >
+                {copied ? 'Copied' : 'Copy for ChatGPT'}
               </button>
             ) : null}
             <button type="button" style={okButtonStyle} onClick={onClose} autoFocus>OK</button>

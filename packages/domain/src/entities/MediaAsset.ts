@@ -67,6 +67,29 @@ export interface MediaAssetPerson {
   confirmedAt?: string | null;
 }
 
+/** A Nikon RAW file (NEF) attached to the photo made from it. It stays in the library beside the photo and is never changed. */
+export interface RawOriginal {
+  storageRootId: string;
+  archivePath: string;
+  contentHash: string;
+  fileSizeBytes: number;
+  fileFormat: string;
+  attachedAt: string;
+}
+
+/** A display image that replaced a RAW photo's own. All are kept, so that any of them can be restored. */
+export interface PhotoDisplayVersion {
+  contentHash: string;
+  storageRootId: string;
+  archivePath: string;
+  width: number;
+  height: number;
+  addedAt: string;
+  source: 'edit' | 'rotation';
+  // The finished edit's name in the return folder.
+  sourceFilename?: string | null;
+}
+
 export interface MediaAsset {
   id: string;
 
@@ -107,6 +130,10 @@ export interface MediaAsset {
   displaySource?: 'supplied' | null;
   // SHA-256 of the supplied display file, for integrity checks and cache busting.
   displayContentHash?: string | null;
+  // The Nikon RAW file this photo was made from, when one has been attached.
+  rawOriginal?: RawOriginal | null;
+  // Displays that replaced a RAW photo's own, oldest first (see apps/api/src/rawPhoto).
+  displayVersions?: PhotoDisplayVersion[];
   // Identifier from the system that supplied the asset (e.g. a SlideScan capture id).
   externalSourceId?: string | null;
   // 'scanner' when cameraMake/cameraModel describe the device that digitized a

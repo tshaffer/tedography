@@ -65,6 +65,9 @@ import {
 } from '../editQueue/returnFiles.js';
 import { placeEditedFile } from '../editQueue/importPlacement.js';
 import { resolveEditedAssetMetadata } from '../editQueue/inheritedMetadata.js';
+import { rawSourceOf, replaceRawPhotoDisplay } from '../rawPhoto/displayService.js';
+import { rawPhotoDeps } from '../rawPhoto/productionDeps.js';
+import { resolveSafeAbsolutePath } from '../import/storagePathUtils.js';
 
 export const editQueueRoutes: RouterType = Router();
 
@@ -575,9 +578,12 @@ editQueueRoutes.post('/export', requireFeature('maintenance'), async (req, res) 
         continue;
       }
 
+      // A photo with a Nikon RAW file is edited from that file.
+      const raw = rawSourceOf(asset);
       let sourcePath: string;
       try {
-        sourcePath = resolveOriginalAbsolutePathForAsset(asset);
+        const rawRoot = raw ? getStorageRootById(raw.storageRootId) : null;
+        sourcePath = raw && rawRoot ? resolveSafeAbsolutePath(rawRoot, raw.archivePath) : resolveOriginalAbsolutePathForAsset(asset);
       } catch (err) {
         log.error(`Failed to resolve original for asset ${assetId}`, err);
         results.push({
@@ -594,9 +600,9 @@ editQueueRoutes.post('/export', requireFeature('maintenance'), async (req, res) 
       const outcome = await exportOneAsset(
         {
           assetId,
-          filename: asset.filename,
+          filename: raw ? path.posix.basename(raw.archivePath) : asset.filename,
           sourcePath,
-          contentHash: asset.originalContentHash ?? null,
+          contentHash: raw?.contentHash ?? asset.originalContentHash ?? null,
           note: entry.note,
         },
         {
@@ -761,6 +767,54 @@ editQueueRoutes.post('/import', requireFeature('maintenance'), async (req, res) 
     const mediaSupport = getMediaSupport(editedFilename);
     if (!mediaSupport.isSupportedMedia) {
       results.push({ filename: editedFilename, status: 'skipped', message: 'Unsupported media type' });
+      continue;
+    }
+
+    // A photo with a RAW file: the finished edit replaces its display, and the
+    // earlier displays stay available in its Display History. No second photo.
+    if (rawSourceOf(sourceAsset)) {
+      if (!['.jpg', '.jpeg'].includes(mediaSupport.extension ?? '')) {
+        results.push({
+          filename: editedFilename,
+          status: 'skipped',
+          message: 'Only a JPEG can replace the display of a photo with a Nikon RAW file. Left where it is.',
+        });
+        continue;
+      }
+      try {
+        await replaceRawPhotoDisplay(sourceAsset.id, absolutePath, editedFilename, rawPhotoDeps);
+        const removed = await fs.unlink(absolutePath).then(() => true, () => false);
+        await removeQueueEntry(sourceAsset.id);
+        await createEditHistoryEntry({
+          sourceAssetId: sourceAsset.id,
+          sourceFilename: sourceAsset.filename,
+          note: manifestEntry.note,
+          editedFilename,
+          status: 'succeeded',
+          errorMessage: null,
+          editedAssetId: null,
+          editMethod,
+        });
+        results.push({
+          filename: editedFilename,
+          status: 'imported',
+          assetId: sourceAsset.id,
+          message: `Replaced the display of ${sourceAsset.filename}. The earlier one is in Display History.${removed ? '' : ` The file could not be deleted from the ${path.basename(folders.returnPath)} folder; remove it manually.`}`,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        log.error(`Failed to replace the display of ${sourceAsset.id} with ${editedFilename}`, err);
+        await createEditHistoryEntry({
+          sourceAssetId: sourceAsset.id,
+          sourceFilename: sourceAsset.filename,
+          note: manifestEntry.note,
+          editedFilename,
+          status: 'failed',
+          errorMessage: message,
+          editMethod,
+        });
+        results.push({ filename: editedFilename, status: 'error', message });
+      }
       continue;
     }
 

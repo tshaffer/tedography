@@ -174,10 +174,13 @@ export async function exportOneAsset(input: ExportAssetInput, ctx: ExportContext
       record ??= await assignCodedName(input, ctx, nowIso);
     }
 
-    const name = record.exportedFilename;
+    // A photo exported as a JPEG before its RAW file was attached keeps its working
+    // name, with the RAW file's extension; the JPEG copy is left where it is.
+    const nowRaw = /\.nef$/i.test(filename) && !/\.nef$/i.test(record.exportedFilename);
+    const name = nowRaw ? `${basenameWithoutExt(record.exportedFilename)}${path.extname(filename)}` : record.exportedFilename;
     workingName = name;
     const dest = path.join(ctx.exportPath, name);
-    const exportedBefore = record.exported || previous != null;
+    const exportedBefore = !nowRaw && (record.exported || previous != null);
 
     // Exported before but nothing at the expected path: the working copy may have
     // been moved into a project folder. Copying again would give Lightroom a

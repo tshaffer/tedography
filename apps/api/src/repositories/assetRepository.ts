@@ -9,6 +9,8 @@ import {
   type MediaAssetAlbumMembership,
   type MediaAssetPerson,
   type DisplayStorageType,
+  type PhotoDisplayVersion,
+  type RawOriginal,
   type MediaAsset
 } from '@tedography/domain';
 import { getEffectiveAlbumSortTime, hasUsableCaptureDateTime } from '@tedography/shared';
@@ -105,6 +107,7 @@ export async function getAllAssetsForLibrary(): Promise<MediaAsset[]> {
           editedAssetIds: 1,
           displaySource: 1,
           displayContentHash: 1,
+          rawOriginal: 1,
           cameraRole: 1,
           externalSourceId: 1,
           rating: 1,
@@ -175,6 +178,7 @@ export async function getAssetPageForLibrary(input?: {
           editedAssetIds: 1,
           displaySource: 1,
           displayContentHash: 1,
+          rawOriginal: 1,
           cameraRole: 1,
           externalSourceId: 1,
           rating: 1,
@@ -819,6 +823,71 @@ export async function updateSuppliedDisplayAsset(
     { returnDocument: 'after', projection: { _id: 0 }, runValidators: true }
   ).lean<MediaAsset | null>();
   return asset ? normalizeMediaAsset(asset) : null;
+}
+
+export interface RawPhotoAssetUpdate {
+  rawOriginal?: RawOriginal | null;
+  displayVersions?: PhotoDisplayVersion[];
+  width?: number | null;
+  height?: number | null;
+  displayStorageType?: DisplayStorageType;
+  displayStorageRootId?: string | null;
+  displayArchivePath?: string | null;
+  displayDerivedPath?: string | null;
+  displayFileFormat?: string;
+  displaySource?: 'supplied' | null;
+  displayContentHash?: string | null;
+  thumbnailStorageType?: 'derived-root' | null;
+  thumbnailDerivedPath?: string | null;
+  thumbnailFileFormat?: string | null;
+}
+
+/** Sets only the fields given: a RAW photo's dates, albums, people and captions are never part of this. */
+export async function updateRawPhotoAsset(id: string, fields: RawPhotoAssetUpdate): Promise<MediaAsset | null> {
+  const updatePayload = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+  const asset = await MediaAssetModel.findOneAndUpdate(
+    { id },
+    { $set: updatePayload },
+    { returnDocument: 'after', projection: { _id: 0 }, runValidators: true }
+  ).lean<MediaAsset | null>();
+  return asset ? normalizeMediaAsset(asset) : null;
+}
+
+/** Photos whose attached RAW file is at one of these paths. */
+export async function findByRawOriginalPaths(storageRootId: string, archivePaths: string[]): Promise<MediaAsset[]> {
+  if (archivePaths.length === 0) return [];
+  const assets = await MediaAssetModel.find(
+    { 'rawOriginal.storageRootId': storageRootId, 'rawOriginal.archivePath': { $in: archivePaths } },
+    { _id: 0 }
+  ).lean<MediaAsset[]>();
+  return normalizeMediaAssets(assets);
+}
+
+/** Photos that hold a RAW file with one of these contents, as their original or attached. */
+export async function findByRawContentHashes(contentHashes: string[]): Promise<MediaAsset[]> {
+  if (contentHashes.length === 0) return [];
+  const assets = await MediaAssetModel.find(
+    { $or: [{ 'rawOriginal.contentHash': { $in: contentHashes } }, { originalContentHash: { $in: contentHashes } }] },
+    { _id: 0 }
+  ).lean<MediaAsset[]>();
+  return normalizeMediaAssets(assets);
+}
+
+/** Photos taken within a second of any of these instants, by their file's own date or the date in the library. */
+export async function findByCaptureInstants(instants: Date[]): Promise<MediaAsset[]> {
+  const found = new Map<string, MediaAsset>();
+  for (let index = 0; index < instants.length; index += 50) {
+    const ranges = instants.slice(index, index + 50).map((at) => ({
+      $gte: new Date(at.getTime() - 1000).toISOString(),
+      $lte: new Date(at.getTime() + 1000).toISOString()
+    }));
+    const assets = await MediaAssetModel.find(
+      { $or: ranges.flatMap((range) => [{ exifCaptureDateTime: range }, { captureDateTime: range }]) },
+      { _id: 0 }
+    ).lean<MediaAsset[]>();
+    for (const asset of assets) found.set(asset.id, normalizeMediaAsset(asset));
+  }
+  return [...found.values()];
 }
 
 export async function updateMediaAssetOriginalArchivePath(input: {

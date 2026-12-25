@@ -73,6 +73,8 @@ Tedography scans `TEDOGRAPHY_EDIT_PATH` for `*_edited.*` files, matches each one
 
 The original file is not modified.
 
+**Photos with a Nikon RAW file** are different: Export copies the NEF, and importing a JPEG edit replaces the photo's display instead of creating a new asset. See section 11.5 of the user manual.
+
 ### 5. After Import
 
 - **Clear Queue** — removes all entries from the edit queue (does not affect files or assets)

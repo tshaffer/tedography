@@ -17,6 +17,8 @@ import { getMediaSupport } from './supportedMedia.js';
 import { hasSuppliedDisplay, rotateSuppliedDisplay } from './suppliedDisplay/maintenance.js';
 import { suppliedDisplayMaintenanceDeps } from './suppliedDisplay/productionDeps.js';
 import { getStorageRootById } from './storageRoots.js';
+import { rawSourceOf, rotateRawPhotoDisplay } from '../rawPhoto/displayService.js';
+import { rawPhotoDeps } from '../rawPhoto/productionDeps.js';
 import { resolveSafeAbsolutePath } from './storagePathUtils.js';
 
 export type AssetRotationServiceErrorCode = 'INVALID_INPUT' | 'NOT_FOUND' | 'CONFLICT' | 'UNAVAILABLE';
@@ -160,6 +162,14 @@ export async function rotateAsset(assetId: string, direction: AssetRotationDirec
   // An asset with a supplied display is rotated by rotating that display image;
   // its original (e.g. an ARW) is never rewritten.
   const suppliedAsset = await findById(assetId);
+  // A photo with a RAW file gets a rotated display, listed in its history; its files are never rewritten.
+  if (suppliedAsset && rawSourceOf(suppliedAsset)) {
+    try {
+      return await rotateRawPhotoDisplay(assetId, Number(getSipsRotateDegrees(direction)) as 90 | 180 | 270, rawPhotoDeps);
+    } catch (error) {
+      throw new AssetRotationServiceError('CONFLICT', error instanceof Error ? error.message : 'Failed to rotate asset');
+    }
+  }
   if (suppliedAsset && hasSuppliedDisplay(suppliedAsset)) {
     try {
       return await rotateSuppliedDisplay(

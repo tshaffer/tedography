@@ -423,6 +423,8 @@ interface ImportAssetsDialogProps {
   initialAlbumDestination?: ImportAssetsDialogInitialAlbumDestination | null;
   // Opens the SlideScan manifest import (RAW originals with supplied display images).
   onOpenManifestImport?: () => void;
+  // Opens the dialog that attaches Nikon RAW files to the photos made from them.
+  onOpenAttachNef?: () => void;
 }
 
 export function ImportAssetsDialog({
@@ -430,7 +432,8 @@ export function ImportAssetsDialog({
   onClose,
   onImportCompleted,
   initialAlbumDestination,
-  onOpenManifestImport
+  onOpenManifestImport,
+  onOpenAttachNef
 }: ImportAssetsDialogProps) {
   const [roots, setRoots] = useState<StorageRootDto[]>([]);
   const [rootsLoading, setRootsLoading] = useState(false);
@@ -1120,11 +1123,18 @@ export function ImportAssetsDialog({
       <section data-dialog-box style={dialogStyle} onClick={(event) => event.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
           <h2 data-dialog-handle style={{ margin: 0 }}>Import Assets</h2>
-          {onOpenManifestImport ? (
-            <button type="button" style={buttonStyle} onClick={onOpenManifestImport}>
-              Import from SlideScan Manifest…
-            </button>
-          ) : null}
+          <div style={{ display: 'flex', gap: '8px' }}>
+            {onOpenAttachNef ? (
+              <button type="button" style={buttonStyle} onClick={onOpenAttachNef}>
+                Attach Nikon RAW Files…
+              </button>
+            ) : null}
+            {onOpenManifestImport ? (
+              <button type="button" style={buttonStyle} onClick={onOpenManifestImport}>
+                Import from SlideScan Manifest…
+              </button>
+            ) : null}
+          </div>
         </div>
         <p style={{ marginTop: '8px', marginBottom: 0, fontSize: '12px', color: '#666' }}>
           Browse server storage roots like folders, scan the selected folder only, then import directly

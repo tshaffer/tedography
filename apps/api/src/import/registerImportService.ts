@@ -10,7 +10,8 @@ import {
   addAssetToAlbum,
   createMediaAsset,
   findById,
-  findByOriginalStorageRootAndArchivePaths
+  findByOriginalStorageRootAndArchivePaths,
+  findByRawOriginalPaths
 } from '../repositories/assetRepository.js';
 import { findAlbumTreeNodeById } from '../repositories/albumTreeRepository.js';
 import { linkEditedAsset } from '../repositories/editHistoryRepository.js';
@@ -26,6 +27,7 @@ import {
 import { getStorageRootById, getStorageRoots } from './storageRoots.js';
 import { normalizeRelativePath, resolveSafeAbsolutePath } from './storagePathUtils.js';
 import { getMediaSupport } from './supportedMedia.js';
+import { displayedSize } from '../rawPhoto/nefFile.js';
 import { findLoudPhotoCaptureMatch } from './loudPhotoCapture.js';
 import { generateJpegThumbnail } from './thumbnailGeneration.js';
 import { schedulePeoplePipelineForAsset } from '../people/peoplePipelineService.js';
@@ -136,6 +138,11 @@ export async function registerImportedFiles(input: {
   const existingByPathMap = new Map<string, MediaAsset>();
   for (const asset of existingByPath) {
     existingByPathMap.set(asset.originalArchivePath, asset);
+  }
+
+  // A RAW file attached to a photo is part of that photo, not a photo of its own.
+  for (const asset of await findByRawOriginalPaths(root.id, Array.from(new Set(normalizedInputPaths)))) {
+    if (asset.rawOriginal) existingByPathMap.set(asset.rawOriginal.archivePath, asset);
   }
 
   for (const requestedRelativePath of input.relativePaths) {
@@ -290,6 +297,10 @@ export async function registerImportedFiles(input: {
       }
 
       const metadata = await extractImportMetadata(absolutePath, { includeReverseGeocode: true });
+      // A NEF's own tags give the sensor's size, before any turn.
+      if (originalFileFormat === 'nef' && displayPlan.displayDerivedPath) {
+        Object.assign(metadata, await displayedSize(resolveDerivedAbsolutePath(displayPlan.displayDerivedPath)));
+      }
       const importedAt = new Date();
 
       const sidecar = await readAiSidecar(absolutePath);

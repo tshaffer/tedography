@@ -235,6 +235,7 @@ import {
   type ImportAssetsDialogInitialAlbumDestination
 } from './components/import/ImportAssetsDialog';
 import { SuppliedDisplayImportDialog } from './components/import/SuppliedDisplayImportDialog';
+import { AttachNefDialog } from './components/rawPhoto/AttachNefDialog';
 import { KeywordManagementDialog } from './components/maintenance/KeywordManagementDialog';
 import { MaintenanceDialog } from './components/maintenance/MaintenanceDialog';
 import { HelpDialog } from './components/help/HelpDialog';
@@ -4503,6 +4504,7 @@ export default function App() {
   const [albumTreeError, setAlbumTreeError] = useState<string | null>(null);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [suppliedDisplayImportOpen, setSuppliedDisplayImportOpen] = useState(false);
+  const [attachNefOpen, setAttachNefOpen] = useState(false);
   const [importDialogInitialAlbumDestination, setImportDialogInitialAlbumDestination] =
     useState<ImportAssetsDialogInitialAlbumDestination | null>(null);
   const [moveDialogNodeId, setMoveDialogNodeId] = useState<string | null>(null);
@@ -16067,6 +16069,12 @@ export default function App() {
           void loadAlbumCaptureDateRanges();
         }}
         onOpenManifestImport={() => setSuppliedDisplayImportOpen(true)}
+        onOpenAttachNef={() => setAttachNefOpen(true)}
+      />
+      <AttachNefDialog
+        open={attachNefOpen}
+        onClose={() => setAttachNefOpen(false)}
+        onAttached={() => void loadAssets({ showLoading: false, preserveCachedFirstPage: false })}
       />
       <SuppliedDisplayImportDialog
         open={suppliedDisplayImportOpen}

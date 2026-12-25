@@ -39,6 +39,18 @@ async function moveSuppliedDisplayToTrash(asset: MediaAsset): Promise<void> {
   await moveArchiveFileToTrash(storageRoot, asset.displayArchivePath);
 }
 
+/** An attached RAW file and every earlier display go with their photo. */
+async function moveRawPhotoFilesToTrash(asset: MediaAsset): Promise<void> {
+  const files = [...(asset.displayVersions ?? []), ...(asset.rawOriginal ? [asset.rawOriginal] : [])];
+  for (const { storageRootId, archivePath } of files) {
+    const storageRoot = getStorageRootById(storageRootId);
+    if (!storageRoot) {
+      throw new Error(`Storage root not found: ${storageRootId}`);
+    }
+    await moveArchiveFileToTrash(storageRoot, archivePath);
+  }
+}
+
 export async function trashAssetsByIds(assetIds: string[]): Promise<TrashAssetsResponse> {
   const normalizedIds = [...new Set(assetIds.map((id) => id.trim()).filter(Boolean))];
   if (normalizedIds.length === 0) {
@@ -61,6 +73,7 @@ export async function trashAssetsByIds(assetIds: string[]): Promise<TrashAssetsR
     try {
       const originalAbsolutePath = resolveOriginalAbsolutePathForAsset(asset);
       await moveSuppliedDisplayToTrash(asset);
+      await moveRawPhotoFilesToTrash(asset);
       await moveOriginalFileToTrash({
         originalStorageRootId: asset.originalStorageRootId,
         originalArchivePath: asset.originalArchivePath,
