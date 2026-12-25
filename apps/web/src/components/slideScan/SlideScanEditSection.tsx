@@ -4,6 +4,7 @@ import { dismissSlidePendingEdit, getSlideEditInfo, getSlideScanStatus, openSlid
 import { SlideScanNextSteps, type NextStepsContent } from './SlideScanNextSteps';
 import { UseFinishedEditDialog } from './UseFinishedEditDialog';
 import { DisplayHistoryDialog } from './DisplayHistoryDialog';
+import { preparedOnly } from './preparedOnly';
 import { buttonStyle, disabledStyle, errorBoxStyle, mutedStyle, pathStyle, primaryButtonStyle, warningBoxStyle } from './slideScanStyles';
 
 interface SlideScanEditSectionProps {
@@ -281,10 +282,10 @@ export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: Slide
   };
 
   // Which button, if any, is the next step: a finished JPEG waiting → use it;
-  // working files changed → keep editing; otherwise the slide is up to date
-  // and nothing is highlighted.
+  // working files changed → keep editing; otherwise (only prepared, or up to
+  // date) nothing is highlighted.
   const jpegWaiting = info ? info.pending.some((f) => f.kind === 'jpeg') : false;
-  const editing = info ? !jpegWaiting && info.pending.length > 0 : false;
+  const editing = info ? !jpegWaiting && info.pending.length > 0 && !preparedOnly(info) : false;
   const upToDate = info !== null && !info.displaysDiffer && info.pending.length === 0;
 
   return (
@@ -300,7 +301,7 @@ export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: Slide
         </div>
       ) : null}
       {info && !info.displaysDiffer && info.pending.length ? (
-        <EditInProgress info={info} busy={busy !== null} onDismiss={() => void dismissPending(info.pending[0]!.modified)} />
+        <EditInProgress info={info} stem={stem} busy={busy !== null} onDismiss={() => void dismissPending(info.pending[0]!.modified)} />
       ) : null}
       {upToDate ? (
         <p style={{ ...mutedStyle, margin: '0 0 6px' }}>
@@ -373,14 +374,19 @@ export function SlideScanEditSection({ asset, onDisplayReplaced, onInfo }: Slide
  * Edit in progress: files of the slide changed after its display was
  * registered, so an edit set aside isn't forgotten.
  */
-function EditInProgress({ info, busy, onDismiss }: { info: SlideScanEditInfo; busy: boolean; onDismiss: () => void }): ReactElement {
+function EditInProgress({ info, stem, busy, onDismiss }: { info: SlideScanEditInfo; stem: string; busy: boolean; onDismiss: () => void }): ReactElement {
   const newestJpeg = info.pending.find((f) => f.kind === 'jpeg');
   const newestWork = info.pending.find((f) => f.kind === 'work');
   const when = (iso: string) => new Date(iso).toLocaleString();
+  const prepared = preparedOnly(info);
   return (
     <div style={{ ...warningBoxStyle, marginBottom: '8px' }}>
-      <strong>Edit in progress.</strong>{' '}
-      {newestJpeg ? (
+      <strong>{prepared ? 'Prepared, not edited yet.' : 'Edit in progress.'}</strong>{' '}
+      {prepared ? (
+        <>
+          For PhotoBridge, tell ChatGPT <strong>Edit {stem}</strong>. Or edit the working copy yourself, in Camera Raw or Lightroom.
+        </>
+      ) : newestJpeg ? (
         <>
           <code>{fileName(newestJpeg.path)}</code> ({when(newestJpeg.modified)}) isn't the display yet → <strong>Use Finished Edit as Display…</strong>
         </>
@@ -400,7 +406,7 @@ function EditInProgress({ info, busy, onDismiss }: { info: SlideScanEditInfo; bu
       </button>
       {info.pending.length > 1 ? (
         <details style={{ marginTop: '4px' }}>
-          <summary style={{ cursor: 'pointer', fontSize: '12px' }}>All {info.pending.length} changed files</summary>
+          <summary style={{ cursor: 'pointer', fontSize: '12px' }}>All {info.pending.length} {prepared ? 'prepared' : 'changed'} files</summary>
           {info.pending.map((f) => (
             <div key={f.path} style={pathStyle}>
               {f.path} — {when(f.modified)}

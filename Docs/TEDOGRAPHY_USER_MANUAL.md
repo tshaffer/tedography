@@ -1083,7 +1083,7 @@ Each button that opens something ends with a **Next steps** message saying where
 
 **Working Files** (collapsed) are only needed to revise the edit: the PSD (your retouching layers), the `.xmp` (your Camera Raw settings), the `.acr` if you used AI masks such as Facial Skin or Sky (the mask data), the working ARW (a copy of the master scan, made again by Edit RAW if missing) and any TIFFs saved in Hand Edits (the workflow below keeps DustMagic's TIFFs out of it). If you delete one SlideScan recorded with the display, SlideScan warns that it's missing each time it checks the slide.
 
-**Which button is highlighted:** the next step, if there is one. A finished JPEG saved since the display was registered highlights **Use Finished Edit as Display…**; changed working files highlight **Continue Photoshop Edit** (or, with no PSD yet, **Reopen RAW** or **Edit RAW in Camera Raw**). When neither applies, the section says **Up to date** with the file it's showing, and no button is highlighted. **Use Finished Edit as Display…** is then grayed out, since your latest JPEG is already the display; use **Display History…** to go back to an earlier one. The other buttons stay available, to edit again.
+**Which button is highlighted:** the next step, if there is one. A finished JPEG saved since the display was registered highlights **Use Finished Edit as Display…**; changed working files highlight **Continue Photoshop Edit** (or, with no PSD yet, **Reopen RAW** or **Edit RAW in Camera Raw**). A slide that has only been prepared (for PhotoBridge or Lightroom) and not edited yet has no highlighted button. When nothing is waiting, the section says **Up to date** with the file it's showing, and no button is highlighted. **Use Finished Edit as Display…** is then grayed out, since your latest JPEG is already the display; use **Display History…** to go back to an earlier one. The other buttons stay available, to edit again.
 
 #### Editing a slide, start to finish
 
@@ -1160,6 +1160,8 @@ If the slide's display in Tedography isn't the one SlideScan has, the section sa
 #### Edit in progress
 
 A yellow **Edit in progress** line appears in the section when the slide's PSD, TIFFs, sidecars or JPEGs were saved after its current display was registered, so an edit you set aside isn't forgotten. If a newer JPEG is waiting, it names it. If you didn't actually edit anything (Photoshop sometimes asks to save an unchanged file), click **Dismiss**. The reminder comes back if a file changes again.
+
+If the slide has only been prepared, the line says **Prepared, not edited yet** instead, with what to tell ChatGPT. You don't need to dismiss it.
 
 #### Setup
 
