@@ -12,6 +12,7 @@ import { searching } from './searching.js';
 import { photoAdjustments } from './photoAdjustments.js';
 import { editQueue } from './editQueue.js';
 import { editingScannedSlides } from './editingScannedSlides.js';
+import { photoBridge } from './photoBridge.js';
 import { externalEditingTopics } from './externalEditing.generated.js';
 import { sharingAndPrinting } from './sharingAndPrinting.js';
 import { people } from './people.js';
@@ -34,6 +35,7 @@ export const helpTopics: HelpTopic[] = [
   photoAdjustments,
   editQueue,
   editingScannedSlides,
+  photoBridge,
   ...externalEditingTopics,
   sharingAndPrinting,
   people,

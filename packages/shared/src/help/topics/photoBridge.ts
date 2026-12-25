@@ -1,0 +1,59 @@
+import type { HelpTopic } from '../types.js';
+
+export const photoBridge: HelpTopic = {
+  slug: 'photobridge',
+  title: 'Editing Photos with PhotoBridge (ChatGPT)',
+  category: 'Editing',
+  order: 4,
+  keywords: [
+    'photobridge',
+    'chatgpt',
+    'ai edit',
+    'digital photo',
+    'heic',
+    'iphone',
+    'nikon',
+    'nef',
+    'raw',
+    'attach raw',
+    'slide',
+    'batch',
+    'approval code',
+    'copy for chatgpt',
+    'import edited files',
+    'display history',
+    'restore'
+  ],
+  body: `PhotoBridge is a separate app on your Mac that lets ChatGPT edit a picture for you in Photoshop and Camera Raw. It works with **digital photos** as well as **scanned slides**. Your originals are never changed, and nothing is delivered until you approve the finished picture.
+
+**What it can edit:**
+
+| Picture | Works? | How to send it | Where the finished edit goes |
+|---|---|---|---|
+| HEIC photo (iPhone) | Yes | Edit Queue | A new photo beside the original |
+| Nikon RAW photo (NEF) | Yes | Edit Queue | Replaces what Tedography shows for the photo; earlier versions stay in **Display History** |
+| Scanned slide from SlideScan | Yes | **Prepare for PhotoBridge** | Replaces the slide's display; earlier versions stay in **Display History** |
+| JPEG, PNG, TIFF and other digital photos | No | — | If you have the Nikon RAW file of a JPEG, attach it first (see below) |
+
+**Edit a digital photo:**
+
+1. Open the **PhotoBridge** app on your Mac.
+2. In Tedography, select the photo and click **Add to Edit Queue**. You can add a note, such as "faces too dark"; ChatGPT reads it.
+3. Open the **Edit Queue**, check the photo and click **Export**.
+4. The message that appears after the export shows what to tell ChatGPT, such as "Edit IMG_1234". Click **Copy for ChatGPT** and paste it into ChatGPT. If you closed the message, just type the request, or export the photo again to see it again; the existing copy is left alone.
+5. ChatGPT edits the picture, opens a before and after in Preview, and gives you an approval code. Reply "approve" and the code, or ask for changes.
+6. In the **Edit Queue**, click **Import Edited Files**.
+7. Tell ChatGPT "Imported". PhotoBridge checks the result, and ChatGPT tells you whether everything is right.
+
+**Several photos at once:** check them all in the Edit Queue before you click **Export**. The request to copy then asks for a batch. A batch holds up to 20 pictures.
+
+**Nikon photos:** ChatGPT edits the RAW file, so the photo needs one.
+
+- **If the library has only the JPEG,** open the **Import** dialog, click **Attach Nikon RAW Files…**, enter the folder that holds the NEF files, check the pairs and click **Attach**. You do this once per photo. It stays one photo, with the same date, albums, people and caption.
+- **To go back to an earlier version,** select the photo and choose **Display History…** in the Inspector's Nikon RAW section, then **Restore…**.
+- **To carry on by hand,** choose **Continue Photoshop Edit** in the same section. Save your changes, export a full-size sRGB JPEG to the folder and name it gives you, and click **Import Edited Files**.
+
+**HEIC photos:** the edit is a separate photo, so if you don't want it, delete the edited copy. The original is still there.
+
+**Edit a scanned slide:** slides don't use the Edit Queue. Select the slide and click **Prepare for PhotoBridge** in the Inspector's Edit Slide (SlideScan) section, then tell ChatGPT to edit it. When you've approved the finished picture, click **Use Finished Edit as Display…**, check it and click **Replace**, and tell ChatGPT "Replaced". See **Editing Scanned Slides**.`
+};

@@ -32,7 +32,9 @@ export const editingScannedSlides: HelpTopic = {
     'dust',
     'tiff',
     'acr',
-    'mask'
+    'mask',
+    'photobridge',
+    'chatgpt'
   ],
   body: `A slide imported from SlideScan (see **Importing Photos**) shows SlideScan's processed image. To retouch or regrade one, use the **Edit Slide (SlideScan)** section near the bottom of the Inspector. Tedography runs SlideScan for you: it prepares the files, opens them in Photoshop, checks the finished JPEG, and replaces the slide's display. The photo keeps its RAW original, albums, keywords, people, rating, capture date and location. Nothing in the slide scans folder is ever changed, and no file is deleted.
 
@@ -47,7 +49,7 @@ The Edit Queue is a different workflow: it adds an edited copy as a new photo. F
 - **Continue Photoshop Edit** — once the slide has a PSD: opens your layered PSD. If there's more than one, it asks which.
 - **Edit Render in Photoshop** — the quicker route: starts from SlideScan's processed image instead of the RAW. Save it as a PSD under a new name before changing anything; never save over the render.
 - **Prepare RAW for Lightroom** — makes the working RAW and sidecar and selects them in Finder, for editing in Lightroom Classic instead.
-- **Prepare for PhotoBridge** — makes the same working RAW and sidecar but opens nothing, for ChatGPT to edit through PhotoBridge. PhotoBridge needs an untouched copy, so it can't start if you've already saved RAW settings for the slide. For several slides at once, select them first; the button then prepares them all, and ends with the request to copy into ChatGPT.
+- **Prepare for PhotoBridge** — makes the same working RAW and sidecar but opens nothing, for ChatGPT to edit through PhotoBridge. PhotoBridge needs an untouched copy, so it can't start if you've already saved RAW settings for the slide. For several slides at once, select them first; the button then prepares them all, and ends with the request to copy into ChatGPT. PhotoBridge also edits digital photos; see **Editing Photos with PhotoBridge (ChatGPT)**.
 - **Use Finished Edit as Display…** — after you've exported a finished JPEG: checks it and replaces the slide's display.
 - **Display History…** — every display the slide has had, and restoring an earlier one.
 
