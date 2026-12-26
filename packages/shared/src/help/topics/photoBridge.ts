@@ -22,7 +22,8 @@ export const photoBridge: HelpTopic = {
     'copy for chatgpt',
     'import edited files',
     'display history',
-    'restore'
+    'restore',
+    'badge'
   ],
   body: `PhotoBridge is a separate app on your Mac that lets ChatGPT edit a picture for you in Photoshop and Camera Raw. It works with **digital photos** as well as **scanned slides**. Your originals are never changed, and nothing is delivered until you approve the finished picture.
 
@@ -55,5 +56,7 @@ export const photoBridge: HelpTopic = {
 
 **HEIC photos:** the edit is a separate photo, so if you don't want it, delete the edited copy. The original is still there.
 
-**Edit a scanned slide:** slides don't use the Edit Queue. Select the slide and click **Prepare for PhotoBridge** in the Inspector's Edit Slide (SlideScan) section, then tell ChatGPT to edit it. When you've approved the finished picture, click **Use Finished Edit as Display…**, check it and click **Replace**, and tell ChatGPT "Replaced". See **Editing Scanned Slides**.`
+**Edit a scanned slide:** slides don't use the Edit Queue. Select the slide and click **Prepare for PhotoBridge** in the Inspector's Edit Slide (SlideScan) section, then tell ChatGPT to edit it. When you've approved the finished picture, click **Use Finished Edit as Display…**, check it and click **Replace**, and tell ChatGPT "Replaced". See **Editing Scanned Slides**.
+
+**See where each photo stands:** two of the **Photo Badges** in the view settings are for PhotoBridge. **Ready for PhotoBridge** (orange clock) marks a HEIC or NEF photo you have exported from the Edit Queue, or a slide you have prepared, that isn't finished yet. It means only that the files are ready, so it also appears if you plan to edit them yourself. **Edited with PhotoBridge** (dark blue) marks photos that show a picture finished with PhotoBridge; a HEIC photo's original gets it too.`
 };

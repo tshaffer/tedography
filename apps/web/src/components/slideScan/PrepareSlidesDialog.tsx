@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { openSlideRawEdit } from '../../api/slideScanApi';
+import { notifyPhotoBridgeChanged } from '../photoBridge/usePhotoBridgeBadges';
 import { batchRequest, prepareSlides, type PreparedSlide, type SlideToPrepare } from './prepareSlides';
 import { bodyStyle, buttonStyle, dialogStyle, footerStyle, headerStyle, mutedStyle, okBoxStyle, overlayStyle, plainProblem, primaryButtonStyle, warningBoxStyle } from './slideScanStyles';
 
@@ -21,7 +22,10 @@ export function PrepareSlidesDialog({ slides, otherCount, onClose }: PrepareSlid
   useEffect(() => {
     if (started.current) return; // React runs effects twice in development
     started.current = true;
-    void prepareSlides(slides, (id) => openSlideRawEdit(id, 'none'), setDone, () => stop.current).then(() => setFinished(true));
+    void prepareSlides(slides, (id) => openSlideRawEdit(id, 'none'), setDone, () => stop.current).then(() => {
+      setFinished(true);
+      notifyPhotoBridgeChanged();
+    });
   }, [slides]);
 
   const ready = done.filter((d) => d.outcome === 'ready');

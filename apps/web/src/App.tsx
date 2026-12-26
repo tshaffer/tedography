@@ -60,6 +60,8 @@ import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import BrushIcon from '@mui/icons-material/Brush';
+import PhotoFilterIcon from '@mui/icons-material/PhotoFilter';
+import ScheduleIcon from '@mui/icons-material/Schedule';
 import StarIcon from '@mui/icons-material/Star';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
@@ -174,6 +176,7 @@ import {
 import { AddToEditQueueDialog } from './components/editQueue/AddToEditQueueDialog';
 import { isSlideScanSlide } from './api/slideScanApi';
 import { PrepareSlidesDialog } from './components/slideScan/PrepareSlidesDialog';
+import { usePhotoBridgeBadges } from './components/photoBridge/usePhotoBridgeBadges';
 import type { SlideToPrepare } from './components/slideScan/prepareSlides';
 import { EditHistoryDialog } from './components/editQueue/EditHistoryDialog';
 import { EditDiagnosticsDialog } from './components/editQueue/EditDiagnosticsDialog';
@@ -430,6 +433,8 @@ const showThumbnailEditQueueBadgesStorageKey = 'tedography.showThumbnailEditQueu
 const showThumbnailEditedImportBadgesStorageKey = 'tedography.showThumbnailEditedImportBadges';
 const showThumbnailHasEditedVersionBadgesStorageKey = 'tedography.showThumbnailHasEditedVersionBadges';
 const showThumbnailEditMethodBadgesStorageKey = 'tedography.showThumbnailEditMethodBadges';
+const showThumbnailPhotoBridgeReadyBadgesStorageKey = 'tedography.showThumbnailPhotoBridgeReadyBadges';
+const showThumbnailPhotoBridgeEditedBadgesStorageKey = 'tedography.showThumbnailPhotoBridgeEditedBadges';
 const showThumbnailPeopleBadgesStorageKey = 'tedography.showThumbnailPeopleBadges';
 const showThumbnailOrderingBadgesStorageKey = 'tedography.showThumbnailOrderingBadges';
 const showThumbnailRatingBadgesStorageKey = 'tedography.showThumbnailRatingBadges';
@@ -3276,6 +3281,8 @@ type AssetCardProps = {
   showEditedImportBadge: boolean;
   showHasEditedVersionBadge: boolean;
   editMethodBadges: EditMethod[];
+  showPhotoBridgeReadyBadge: boolean;
+  showPhotoBridgeEditedBadge: boolean;
   showRatingBadge: boolean;
   showPeopleBadge: boolean;
   showFilename?: boolean;
@@ -3307,6 +3314,8 @@ function AssetCard({
   showEditedImportBadge,
   showHasEditedVersionBadge,
   editMethodBadges,
+  showPhotoBridgeReadyBadge,
+  showPhotoBridgeEditedBadge,
   showRatingBadge,
   showPeopleBadge,
   showFilename = false,
@@ -3519,6 +3528,16 @@ function AssetCard({
               {method === 'ai' ? <AutoAwesomeIcon style={cardBadgeIconStyle} /> : <BrushIcon style={cardBadgeIconStyle} />}
             </span>
           ))}
+          {showPhotoBridgeReadyBadge ? (
+            <span style={{ ...cardBadgeChipStyle, backgroundColor: '#ea580c' }} title="Ready to edit with PhotoBridge">
+              <ScheduleIcon style={cardBadgeIconStyle} />
+            </span>
+          ) : null}
+          {showPhotoBridgeEditedBadge ? (
+            <span style={{ ...cardBadgeChipStyle, backgroundColor: '#1e3a8a' }} title="Edited with PhotoBridge">
+              <PhotoFilterIcon style={cardBadgeIconStyle} />
+            </span>
+          ) : null}
           {showRatingBadge && asset.rating ? (
             <span
               style={{ ...cardBadgeChipStyle, backgroundColor: '#f59e0b' }}
@@ -5012,6 +5031,19 @@ export default function App() {
     }
     return window.localStorage.getItem(showThumbnailEditMethodBadgesStorageKey) === 'true';
   });
+  const [showThumbnailPhotoBridgeReadyBadges, setShowThumbnailPhotoBridgeReadyBadges] = useState<boolean>(() => {
+    if (typeof window === 'undefined') {
+      return true;
+    }
+    return window.localStorage.getItem(showThumbnailPhotoBridgeReadyBadgesStorageKey) !== 'false';
+  });
+  const [showThumbnailPhotoBridgeEditedBadges, setShowThumbnailPhotoBridgeEditedBadges] = useState<boolean>(() => {
+    if (typeof window === 'undefined') {
+      return true;
+    }
+    return window.localStorage.getItem(showThumbnailPhotoBridgeEditedBadgesStorageKey) !== 'false';
+  });
+  const photoBridgeBadges = usePhotoBridgeBadges(showThumbnailPhotoBridgeReadyBadges || showThumbnailPhotoBridgeEditedBadges, assets, editQueueEntries);
   const [showThumbnailPeopleBadges, setShowThumbnailPeopleBadges] = useState<boolean>(() => {
     if (typeof window === 'undefined') {
       return false;
@@ -5554,6 +5586,14 @@ export default function App() {
       showThumbnailEditMethodBadges ? 'true' : 'false'
     );
   }, [showThumbnailEditMethodBadges]);
+
+  useEffect(() => {
+    window.localStorage.setItem(showThumbnailPhotoBridgeReadyBadgesStorageKey, showThumbnailPhotoBridgeReadyBadges ? 'true' : 'false');
+  }, [showThumbnailPhotoBridgeReadyBadges]);
+
+  useEffect(() => {
+    window.localStorage.setItem(showThumbnailPhotoBridgeEditedBadgesStorageKey, showThumbnailPhotoBridgeEditedBadges ? 'true' : 'false');
+  }, [showThumbnailPhotoBridgeEditedBadges]);
 
   useEffect(() => {
     window.localStorage.setItem(
@@ -14653,6 +14693,28 @@ export default function App() {
                   </span>
                   Edit Method
                 </label>
+                <label style={toggleOptionLabelStyle} title="Exported from the Edit Queue, or a prepared slide, and not edited yet">
+                  <input
+                    type="checkbox"
+                    checked={showThumbnailPhotoBridgeReadyBadges}
+                    onChange={(event) => setShowThumbnailPhotoBridgeReadyBadges(event.target.checked)}
+                  />
+                  <span style={{ ...menuBadgeChipStyle, backgroundColor: '#ea580c' }}>
+                    <ScheduleIcon style={menuBadgeChipIconStyle} />
+                  </span>
+                  Ready for PhotoBridge
+                </label>
+                <label style={toggleOptionLabelStyle} title="Finished with PhotoBridge">
+                  <input
+                    type="checkbox"
+                    checked={showThumbnailPhotoBridgeEditedBadges}
+                    onChange={(event) => setShowThumbnailPhotoBridgeEditedBadges(event.target.checked)}
+                  />
+                  <span style={{ ...menuBadgeChipStyle, backgroundColor: '#1e3a8a' }}>
+                    <PhotoFilterIcon style={menuBadgeChipIconStyle} />
+                  </span>
+                  Edited with PhotoBridge
+                </label>
                 <label style={toggleOptionLabelStyle}>
                   <input
                     type="checkbox"
@@ -15561,6 +15623,8 @@ export default function App() {
                           showEditedImportBadge={showThumbnailEditedImportBadges}
                           showHasEditedVersionBadge={showThumbnailHasEditedVersionBadges}
                           editMethodBadges={getEditMethodBadgesForAsset(asset)}
+                          showPhotoBridgeReadyBadge={showThumbnailPhotoBridgeReadyBadges && photoBridgeBadges.ready.has(asset.id)}
+                          showPhotoBridgeEditedBadge={showThumbnailPhotoBridgeEditedBadges && photoBridgeBadges.edited.has(asset.id)}
                           showRatingBadge={showThumbnailRatingBadges}
                           showPeopleBadge={showThumbnailPeopleBadges}
                           showFilename={showGridFilenames}
@@ -15602,6 +15666,8 @@ export default function App() {
                           showEditedImportBadge={showThumbnailEditedImportBadges}
                           showHasEditedVersionBadge={showThumbnailHasEditedVersionBadges}
                           editMethodBadges={getEditMethodBadgesForAsset(asset)}
+                          showPhotoBridgeReadyBadge={showThumbnailPhotoBridgeReadyBadges && photoBridgeBadges.ready.has(asset.id)}
+                          showPhotoBridgeEditedBadge={showThumbnailPhotoBridgeEditedBadges && photoBridgeBadges.edited.has(asset.id)}
                           showRatingBadge={showThumbnailRatingBadges}
                           showPeopleBadge={showThumbnailPeopleBadges}
                           showFilename={showGridFilenames}
@@ -15651,6 +15717,8 @@ export default function App() {
                     showEditedImportBadge={showThumbnailEditedImportBadges}
                     showHasEditedVersionBadge={showThumbnailHasEditedVersionBadges}
                     editMethodBadges={getEditMethodBadgesForAsset(asset)}
+                    showPhotoBridgeReadyBadge={showThumbnailPhotoBridgeReadyBadges && photoBridgeBadges.ready.has(asset.id)}
+                    showPhotoBridgeEditedBadge={showThumbnailPhotoBridgeEditedBadges && photoBridgeBadges.edited.has(asset.id)}
                     showRatingBadge={showThumbnailRatingBadges}
                     showPeopleBadge={showThumbnailPeopleBadges}
                           showFilename={showGridFilenames}
