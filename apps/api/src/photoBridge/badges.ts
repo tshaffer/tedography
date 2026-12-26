@@ -130,6 +130,9 @@ async function exportedAssetIds(deps: PhotoBridgeBadgeDeps, names: ExportNameRec
     .map((n) => n.assetId);
 }
 
+/** Digital photos exported for PhotoBridge and not finished. */
+export const getExportedForPhotoBridge = async (deps: PhotoBridgeBadgeDeps): Promise<string[]> => exportedAssetIds(deps, await deps.listExportNames());
+
 /**
  * Prepared slides nobody has edited: the working RAW and its sidecar are there, the
  * sidecar is still as SlideScan wrote it, and nothing newer has been made. The same

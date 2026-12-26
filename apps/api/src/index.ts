@@ -12,6 +12,8 @@ import { syncPersonIndexes } from './repositories/personRepository.js';
 import { syncSmartAlbumIndexes } from './repositories/smartAlbumRepository.js';
 import { syncUserIndexes } from './repositories/userRepository.js';
 import { syncRoleIndexes } from './repositories/roleRepository.js';
+import { recoverInterruptedMoves } from './moveFiles/moveService.js';
+import { moveFilesDeps } from './moveFiles/productionDeps.js';
 
 await connectToMongo();
 
@@ -25,6 +27,15 @@ await syncFaceDetectionIndexes();
 await syncFaceMatchReviewIndexes();
 await syncUserIndexes();
 await syncRoleIndexes();
+
+// Finish or undo any move of photos that was cut short. A drive that isn't connected must not stop Tedography.
+try {
+  const { finished, undone, problems } = await recoverInterruptedMoves(moveFilesDeps);
+  if (finished.length + undone.length > 0) log.info(`Interrupted moves repaired: ${finished.length} finished, ${undone.length} undone`);
+  for (const problem of problems.values()) log.error(problem);
+} catch (error) {
+  log.error('Could not check for interrupted moves', error);
+}
 
 const app = createServer();
 

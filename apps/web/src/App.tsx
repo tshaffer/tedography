@@ -62,6 +62,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import BrushIcon from '@mui/icons-material/Brush';
 import PhotoFilterIcon from '@mui/icons-material/PhotoFilter';
 import ScheduleIcon from '@mui/icons-material/Schedule';
+import DriveFileMoveIcon from '@mui/icons-material/DriveFileMove';
 import StarIcon from '@mui/icons-material/Star';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
@@ -239,6 +240,7 @@ import {
 } from './components/import/ImportAssetsDialog';
 import { SuppliedDisplayImportDialog } from './components/import/SuppliedDisplayImportDialog';
 import { AttachNefDialog } from './components/rawPhoto/AttachNefDialog';
+import { MoveFilesDialog } from './components/moveFiles/MoveFilesDialog';
 import { KeywordManagementDialog } from './components/maintenance/KeywordManagementDialog';
 import { MaintenanceDialog } from './components/maintenance/MaintenanceDialog';
 import { HelpDialog } from './components/help/HelpDialog';
@@ -4524,6 +4526,7 @@ export default function App() {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [suppliedDisplayImportOpen, setSuppliedDisplayImportOpen] = useState(false);
   const [attachNefOpen, setAttachNefOpen] = useState(false);
+  const [assetIdsToMove, setAssetIdsToMove] = useState<string[] | null>(null);
   const [importDialogInitialAlbumDestination, setImportDialogInitialAlbumDestination] =
     useState<ImportAssetsDialogInitialAlbumDestination | null>(null);
   const [moveDialogNodeId, setMoveDialogNodeId] = useState<string | null>(null);
@@ -12303,6 +12306,15 @@ export default function App() {
         )}
         {can('maintenance')
           ? renderItem(
+              'Move to Folder…',
+              true,
+              <DriveFileMoveIcon fontSize="inherit" style={toolbarIconContentStyle} />,
+              () => setAssetIdsToMove(selectedAssetIds),
+              'Move the files to another storage folder. Albums stay as they are.'
+            )
+          : null}
+        {can('maintenance')
+          ? renderItem(
               'Add to Edit Queue…',
               editQueueAddableIds.length > 0,
               <span style={{ display: 'flex', alignItems: 'center', gap: '1px' }}>
@@ -16139,6 +16151,16 @@ export default function App() {
         onOpenManifestImport={() => setSuppliedDisplayImportOpen(true)}
         onOpenAttachNef={() => setAttachNefOpen(true)}
       />
+      {assetIdsToMove ? (
+        <MoveFilesDialog
+          assetIds={assetIdsToMove}
+          onClose={() => setAssetIdsToMove(null)}
+          onMoved={async () => {
+            await loadAssets({ showLoading: false });
+            if (selectedAssetId) setSelectedAssetDetails(await loadAssetDetails(selectedAssetId));
+          }}
+        />
+      ) : null}
       <AttachNefDialog
         open={attachNefOpen}
         onClose={() => setAttachNefOpen(false)}

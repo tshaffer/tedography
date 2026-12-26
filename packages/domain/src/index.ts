@@ -27,6 +27,7 @@ export * from './frame/index.js';
 export * from './import/index.js';
 export * from './types/RawPhotoTypes.js';
 export * from './types/PhotoBridgeTypes.js';
+export * from './types/MoveFilesTypes.js';
 export * from './types/SearchSpec.js';
 export * from './types/PrintTypes.js';
 export * from './types/AuthTypes.js';

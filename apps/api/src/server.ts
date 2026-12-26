@@ -48,6 +48,7 @@ import { frameRoutes } from './routes/frameRoutes.js';
 import { slideScanRoutes } from './routes/slideScanRoutes.js';
 import { rawPhotoRoutes } from './routes/rawPhotoRoutes.js';
 import { photoBridgeRoutes } from './routes/photoBridgeRoutes.js';
+import { moveFilesRoutes } from './routes/moveFilesRoutes.js';
 import { assetKeywordRoutes, keywordRoutes } from './routes/keywordRoutes.js';
 import { mediaRoutes } from './routes/mediaRoutes.js';
 import { peoplePipelineRoutes } from './routes/peoplePipelineRoutes.js';
@@ -154,6 +155,7 @@ export function createServer(): Express {
   app.use('/api/slidescan', slideScanRoutes);
   app.use('/api/raw-photos', rawPhotoRoutes);
   app.use('/api/photobridge', photoBridgeRoutes);
+  app.use('/api/move-files', moveFilesRoutes);
   app.use('/api/frame', frameRoutes);
   app.use('/api/media', mediaRoutes);
   app.use('/api/album-tree', albumTreeRoutes);

@@ -18,6 +18,7 @@ import { sharingAndPrinting } from './sharingAndPrinting.js';
 import { people } from './people.js';
 import { peopleReviewAndMaintenance } from './peopleReviewAndMaintenance.js';
 import { maintenance } from './maintenance.js';
+import { movingFiles } from './movingFiles.js';
 import { usersAndPermissions } from './usersAndPermissions.js';
 import { runningOnTheNetwork } from './runningOnTheNetwork.js';
 
@@ -28,6 +29,7 @@ export const helpTopics: HelpTopic[] = [
   reviewingPhotos,
   viewingAndBrowsing,
   albumManagement,
+  movingFiles,
   keywords,
   smartAlbums,
   location,
