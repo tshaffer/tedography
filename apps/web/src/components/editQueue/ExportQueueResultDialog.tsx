@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactElement } from 'react';
 import CircularProgress from '@mui/material/CircularProgress';
 import type { ExportItemResult } from '../../api/editQueueApi.js';
-import { chatGptRequest, MAX_BATCH } from './chatGptRequest';
+import { cannotEditMessage, chatGptRequest, MAX_BATCH } from './chatGptRequest';
 
 interface ExportQueueResultDialogProps {
   open: boolean;
@@ -130,7 +130,9 @@ export function ExportQueueResultDialog({
   const hasNewFiles = (results ?? []).some((r) => r.status === 'exported');
   const exportFolderName = exportPath?.split('/').filter(Boolean).pop() ?? null;
 
-  const { request, count, unsupported } = chatGptRequest(results ?? []);
+  const forChatGpt = chatGptRequest(results ?? []);
+  const { request, count, unsupported } = forChatGpt;
+  const cannotEdit = cannotEditMessage(forChatGpt);
 
   async function copy(): Promise<void> {
     if (!request) return;
@@ -199,6 +201,10 @@ export function ExportQueueResultDialog({
                   <div style={smallStyle}>PhotoBridge can’t edit this format, so these are left out: {unsupported.join(', ')}</div>
                 ) : null}
               </div>
+            ) : cannotEdit ? (
+              <p style={{ ...messageStyle, marginTop: '12px', color: '#1f2937' }}>
+                <strong>To edit with ChatGPT:</strong> {cannotEdit}
+              </p>
             ) : null}
             {hasNewFiles ? (
               <p style={{ ...messageStyle, marginTop: '12px', color: '#1f2937' }}>

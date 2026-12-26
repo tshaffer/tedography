@@ -15,6 +15,18 @@ export interface ChatGptRequest {
   unsupported: string[];
 }
 
+/** Why there is nothing to copy for ChatGPT, when PhotoBridge can edit none of the exported photos. */
+export function cannotEditMessage({ request, unsupported }: ChatGptRequest): string | null {
+  if (request || unsupported.length === 0) return null;
+  const types = new Set(unsupported.map((name) => {
+    const ext = (/\.([^.]+)$/.exec(name)?.[1] ?? '').toUpperCase();
+    return ext === 'JPG' ? 'JPEG' : ext === 'TIF' ? 'TIFF' : ext;
+  }));
+  const type = types.size === 1 ? [...types][0] : '';
+  const what = `${unsupported.length === 1 ? 'this' : 'these'}${type ? ` ${type}` : ''} photo${unsupported.length === 1 ? '' : 's'}`;
+  return `PhotoBridge can’t edit ${what}. Of digital photos, it edits only HEIC and Nikon NEF files.`;
+}
+
 /** What to tell ChatGPT about the photos that are in the export folder. Photos sharing a name are given by their working name. */
 export function chatGptRequest(results: ExportItemResult[]): ChatGptRequest {
   const inFolder = results.filter((r) => r.status === 'exported' || r.status === 'alreadyExported');
