@@ -79,6 +79,26 @@ describe('Edit Queue: capture date of an edited slide', () => {
     assert.equal(result.captureDateTimeSource, 'manual');
   });
 
+  // DCP_0675: no date in the original file, so the finished JPEG had only Photoshop's own.
+  for (const [what, extra] of [
+    ['a creation date', { captureDateTimeTag: 'CreateDate', cameraMake: null, cameraModel: null }],
+    ['a creation date in a file that names a camera', { captureDateTimeTag: 'CreateDate' }],
+    ['a modification date', { captureDateTimeTag: 'ModifyDate' }]
+  ] as Array<[string, Partial<EditedFileMetadata>]>) {
+    it(`keeps the original's date when the edited file has only ${what}`, () => {
+      const photo = source({ captureDateTime: '1999-11-26T08:55:02.000Z', captureDateTimeSource: 'changed-after-import' });
+      const result = resolveEditedAssetMetadata(photo, editedFile({ captureDateTime: new Date('2026-12-26T21:03:31Z'), ...extra }));
+      assert.equal(result.captureDateTime?.toISOString(), '1999-11-26T08:55:02.000Z');
+      assert.equal(result.captureDateTimeSource, 'changed-after-import');
+    });
+  }
+
+  it('still takes a date fixed in Lightroom (DateTimeOriginal)', () => {
+    const photo = source({ captureDateTime: '1999-11-26T08:55:02.000Z', captureDateTimeSource: 'exif-original' });
+    const result = resolveEditedAssetMetadata(photo, editedFile({ captureDateTime: new Date('1998-11-26T08:55:02Z') }));
+    assert.equal(result.captureDateTime?.toISOString(), '1998-11-26T08:55:02.000Z');
+  });
+
   it('keeps a date the user marked wrong, and the flag', () => {
     const photo = source({
       captureDateTime: '2010-01-01T00:00:00.000Z',

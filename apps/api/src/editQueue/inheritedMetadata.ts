@@ -75,6 +75,15 @@ export function sourceLocationIsEstablished(source: EditSourceAsset): boolean {
   return source.locationSource === 'manual' || source.locationSource === 'inherited' || sourceClockIsUnreliable(source);
 }
 
+/**
+ * The edited file says when the photo was taken, not just when a file was made.
+ * Photoshop writes the day of the edit as the creation date, so only
+ * DateTimeOriginal counts here, even in a file that names a camera.
+ */
+function hasOriginalCaptureDate(edited: EditedFileMetadata): boolean {
+  return edited.captureDateTimeTag === 'DateTimeOriginal' || edited.captureDateTimeTag === 'SubSecDateTimeOriginal';
+}
+
 function toDate(value: string | null | undefined): Date | null {
   if (!value) return null;
   const date = new Date(value);
@@ -85,12 +94,15 @@ function toDate(value: string | null | undefined): Date | null {
  * Decides the capture date and location of an asset imported from the Edit
  * Queue. By default the edited file's EXIF wins and the source fills the gaps
  * (Lightroom keeps the original's EXIF, and a date fixed there is intentional).
+ * A date that may only be the day of the edit never replaces the source's.
  * When the source's date or location was established in Tedography (a manual
  * date or location, a sibling-inherited location, a scanner's camera clock, a
  * date marked wrong) the source's values are kept as they are.
  */
 export function resolveEditedAssetMetadata(source: EditSourceAsset, edited: EditedFileMetadata): InheritedEditMetadata {
   const sourceCaptureDateTime = toDate(source.captureDateTime);
+
+  const editedDate = hasOriginalCaptureDate(edited) || !sourceCaptureDateTime ? edited.captureDateTime : null;
 
   const date: Pick<InheritedEditMetadata, 'captureDateTime' | 'captureDateTimeSource' | 'captureDateTimeMarkedWrong'> =
     sourceCaptureDateIsEstablished(source)
@@ -100,10 +112,10 @@ export function resolveEditedAssetMetadata(source: EditSourceAsset, edited: Edit
           ...(source.captureDateTimeMarkedWrong === true ? { captureDateTimeMarkedWrong: true } : {})
         }
       : {
-          captureDateTime: edited.captureDateTime ?? sourceCaptureDateTime,
+          captureDateTime: editedDate ?? sourceCaptureDateTime,
           // Edited files often have stripped EXIF; when the date is inherited from
           // the source asset, inherit its provenance too.
-          captureDateTimeSource: edited.captureDateTime
+          captureDateTimeSource: editedDate
             ? classifyExtractedCaptureDate(edited)
             : (source.captureDateTimeSource ?? null)
         };
