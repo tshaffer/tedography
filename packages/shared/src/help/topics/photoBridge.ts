@@ -11,6 +11,9 @@ export const photoBridge: HelpTopic = {
     'ai edit',
     'digital photo',
     'heic',
+    'jpeg',
+    'jpg',
+    'tiff',
     'iphone',
     'nikon',
     'nef',
@@ -32,9 +35,10 @@ export const photoBridge: HelpTopic = {
 | Picture | Works? | How to send it | Where the finished edit goes |
 |---|---|---|---|
 | HEIC photo (iPhone) | Yes | Edit Queue | A new photo beside the original |
+| JPEG or TIFF photo | Yes | Edit Queue | A new photo beside the original, always a JPEG |
 | Nikon RAW photo (NEF) | Yes | Edit Queue | Replaces what Tedography shows for the photo; earlier versions stay in **Display History** |
 | Scanned slide from SlideScan | Yes | **Prepare for PhotoBridge** | Replaces the slide's display; earlier versions stay in **Display History** |
-| JPEG, PNG, TIFF and other digital photos | No | — | If you have the Nikon RAW file of a JPEG, attach it first (see below) |
+| PNG, DNG and other digital photos | No | — | — |
 
 **Edit a digital photo:**
 
@@ -54,9 +58,11 @@ export const photoBridge: HelpTopic = {
 - **To go back to an earlier version,** select the photo and choose **Display History…** in the Inspector's Nikon RAW section, then **Restore…**.
 - **To carry on by hand,** choose **Continue Photoshop Edit** in the same section. Save your changes, export a full-size sRGB JPEG to the folder and name it gives you, and click **Import Edited Files**.
 
-**HEIC photos:** the edit is a separate photo, so if you don't want it, delete the edited copy. The original is still there.
+**JPEG photos:** if you have the Nikon RAW file of a JPEG, attach it first (see above). The RAW file holds much more detail in very bright and very dark areas, so it can be improved more. PhotoBridge can't edit CMYK pictures (made for printing), TIFFs with several pages, or pictures with transparent parts, and says so.
+
+**HEIC, JPEG and TIFF photos:** the edit is a separate photo, so if you don't want it, delete the edited copy. The original is still there.
 
 **Edit a scanned slide:** slides don't use the Edit Queue. Select the slide and click **Prepare for PhotoBridge** in the Inspector's Edit Slide (SlideScan) section, then tell ChatGPT to edit it. When you've approved the finished picture, click **Use Finished Edit as Display…**, check it and click **Replace**, and tell ChatGPT "Replaced". See **Editing Scanned Slides**.
 
-**See where each photo stands:** two of the **Photo Badges** in the view settings are for PhotoBridge. **Ready for PhotoBridge** (orange clock) marks a HEIC or NEF photo you have exported from the Edit Queue, or a slide you have prepared, that isn't finished yet. It means only that the files are ready, so it also appears if you plan to edit them yourself. **Edited with PhotoBridge** (dark blue) marks photos that show a picture finished with PhotoBridge; a HEIC photo's original gets it too.`
+**See where each photo stands:** two of the **Photo Badges** in the view settings are for PhotoBridge. **Ready for PhotoBridge** (orange clock) marks a photo you have exported from the Edit Queue, or a slide you have prepared, that isn't finished yet. It means only that the files are ready, so it also appears if you plan to edit them yourself. **Edited with PhotoBridge** (dark blue) marks photos that show a picture finished with PhotoBridge; if the edit is a photo of its own, the original gets it too.`
 };

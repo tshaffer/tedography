@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { MediaAsset, PhotoBridgeBadges } from '@tedography/domain';
+import { isPhotoBridgeFile, type MediaAsset, type PhotoBridgeBadges } from '@tedography/domain';
 import { nameKeyOf, type ExportNameRecord } from '../editQueue/exportNames.js';
 
 // Which photos were edited with PhotoBridge, and which are ready to be. Nothing is
@@ -36,8 +36,6 @@ export interface PhotoBridgeBadgeDeps {
   findSlideIds(archivePaths: string[]): Promise<string[]>;
 }
 
-/** The files Export hands over that PhotoBridge can edit. */
-const EDITABLE = /\.(heic|heif|nef)$/i;
 const LAYERED = /\.(psd|psb)$/i;
 
 /** A folder's entries, or none when it isn't there (its drive may not be connected). */
@@ -88,7 +86,7 @@ export async function loadRecords(mastersPath: string): Promise<PhotoBridgeRecor
 
 /** The picture this photo shows is one PhotoBridge finished. */
 export function showsPhotoBridgeEdit(asset: BadgeAsset, jpegShas: ReadonlySet<string>, jpegNames: ReadonlySet<string>): boolean {
-  // A finished HEIC edit is a photo of its own. The name still tells after a rotation, which rewrites the file.
+  // A finished edit of a HEIC, JPEG or TIFF is a photo of its own. The name still tells after a rotation, which rewrites the file.
   if (asset.sourceAssetId && ((asset.originalContentHash && jpegShas.has(asset.originalContentHash)) || jpegNames.has(asset.filename))) return true;
   // A slide or RAW photo shows the edit in place. Restoring an earlier display takes the badge away.
   if (asset.displaySource !== 'supplied' || !asset.displayContentHash) return false;
@@ -126,7 +124,7 @@ async function exportedAssetIds(deps: PhotoBridgeBadgeDeps, names: ExportNameRec
   const queue = new Set(queued);
   const present = new Set(files.filter((f) => f.isFile()).map((f) => f.name.toLowerCase()));
   return names
-    .filter((n) => n.exported && queue.has(n.assetId) && EDITABLE.test(n.exportedFilename) && present.has(n.exportedFilename.toLowerCase()))
+    .filter((n) => n.exported && queue.has(n.assetId) && isPhotoBridgeFile(n.exportedFilename) && present.has(n.exportedFilename.toLowerCase()))
     .map((n) => n.assetId);
 }
 

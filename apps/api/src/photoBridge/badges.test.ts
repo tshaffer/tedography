@@ -97,10 +97,10 @@ it('an unreadable or unfinished record is skipped', async () => {
 });
 
 it('a digital photo is ready only while queued, exported, in a format PhotoBridge edits, and with its working copy there', async () => {
-  names = [name('a', 'a.HEIC'), name('b', 'b.NEF'), name('jpeg', 'c.jpg'), name('gone', 'd.heic'), name('unqueued', 'e.heic'), name('reserved', 'f.heic', false)];
-  queued = ['a', 'b', 'jpeg', 'gone', 'reserved', 'never-exported'];
-  for (const f of ['a.HEIC', 'b.NEF', 'c.jpg', 'e.heic', 'f.heic', '._d.heic']) await put(at('active', f));
-  assert.deepEqual((await badges()).ready, ['a', 'b']);
+  names = [name('a', 'a.HEIC'), name('b', 'b.NEF'), name('jpeg', 'c.jpg'), name('tiff', 'g.TIF'), name('png', 'h.png'), name('gone', 'd.heic'), name('unqueued', 'e.heic'), name('reserved', 'f.heic', false)];
+  queued = ['a', 'b', 'jpeg', 'tiff', 'png', 'gone', 'reserved', 'never-exported'];
+  for (const f of ['a.HEIC', 'b.NEF', 'c.jpg', 'g.TIF', 'h.png', 'e.heic', 'f.heic', '._d.heic']) await put(at('active', f));
+  assert.deepEqual((await badges()).ready, ['a', 'b', 'jpeg', 'tiff']);
 });
 
 it('a slide is ready when prepared and untouched', async () => {
