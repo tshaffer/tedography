@@ -452,6 +452,12 @@ export function AssetDetailsPanel({
     { label: 'Imported', value: formatDateTime(asset.importedAt) }
   ];
 
+  const showNoPeople =
+    peopleStatus != null &&
+    !peopleStatus.loading &&
+    !peopleStatus.errorMessage &&
+    peopleStatus.people.length === 0;
+
   return (
     <section style={panelStyle}>
       <h3 style={titleStyle}>Asset Details</h3>
@@ -465,9 +471,39 @@ export function AssetDetailsPanel({
       {/* People */}
       {peopleStatus ? (
         <section style={subSectionStyle}>
-          {/* Header row */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-            <h4 style={{ ...subSectionTitleStyle, margin: 0 }}>People</h4>
+          {/* Header row; with no people, "None" goes beside the label instead of on a line of its own */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: showNoPeople && !personPickerOpen ? 0 : '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h4 style={{ ...subSectionTitleStyle, margin: 0 }}>People</h4>
+              {showNoPeople ? (
+                <span
+                  style={{ color: '#aaa', fontSize: '12px' }}
+                  title={
+                    peopleStatus.detectionsCount > 0
+                      ? 'Faces were found, but none are confirmed yet'
+                      : peopleStatus.recognitionRanAt
+                        ? 'No people detected'
+                        : 'People recognition hasn’t been run on this photo'
+                  }
+                >
+                  None
+                </span>
+              ) : null}
+              {showNoPeople &&
+              peopleStatus.detectionsCount === 0 &&
+              !peopleStatus.recognitionRanAt &&
+              peopleStatus.onRunRecognition ? (
+                <button
+                  type="button"
+                  onClick={peopleStatus.onRunRecognition}
+                  disabled={peopleStatus.recognitionBusy}
+                  title={peopleStatus.recognitionBusy ? 'Running people recognition…' : 'Run people recognition for this photo'}
+                  style={{ background: 'none', border: 'none', padding: 0, cursor: peopleStatus.recognitionBusy ? 'default' : 'pointer', display: 'flex', alignItems: 'center', opacity: peopleStatus.recognitionBusy ? 0.4 : 1 }}
+                >
+                  <EmojiEmotionsIcon style={{ fontSize: '16px', color: '#f0a030' }} />
+                </button>
+              ) : null}
+            </div>
             <div style={{ display: 'flex', gap: '4px' }}>
               {onAddManualPerson ? (
                 <button
@@ -532,23 +568,6 @@ export function AssetDetailsPanel({
             <p style={{ margin: 0, color: '#666', fontSize: '12px' }}>Loading people status...</p>
           ) : peopleStatus.errorMessage ? (
             <p style={{ margin: 0, color: '#b00020', fontSize: '12px' }}>{peopleStatus.errorMessage}</p>
-          ) : peopleStatus.people.length === 0 && peopleStatus.detectionsCount === 0 ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ color: '#aaa', fontSize: '12px' }}>
-                {peopleStatus.recognitionRanAt ? 'No people detected.' : 'No people detected yet.'}
-              </span>
-              {!peopleStatus.recognitionRanAt && peopleStatus.onRunRecognition ? (
-                <button
-                  type="button"
-                  onClick={peopleStatus.onRunRecognition}
-                  disabled={peopleStatus.recognitionBusy}
-                  title={peopleStatus.recognitionBusy ? 'Running people recognition…' : 'Run people recognition for this photo'}
-                  style={{ background: 'none', border: 'none', padding: 0, cursor: peopleStatus.recognitionBusy ? 'default' : 'pointer', display: 'flex', alignItems: 'center', opacity: peopleStatus.recognitionBusy ? 0.4 : 1 }}
-                >
-                  <EmojiEmotionsIcon style={{ fontSize: '16px', color: '#f0a030' }} />
-                </button>
-              ) : null}
-            </div>
           ) : peopleStatus.people.length > 0 ? (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
               {peopleStatus.people.map((person) => (
@@ -566,9 +585,7 @@ export function AssetDetailsPanel({
                 />
               ))}
             </div>
-          ) : (
-            <span style={{ color: '#aaa', fontSize: '12px' }}>None confirmed yet.</span>
-          )}
+          ) : null}
 
         </section>
       ) : null}

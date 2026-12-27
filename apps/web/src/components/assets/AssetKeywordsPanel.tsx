@@ -254,10 +254,16 @@ export function AssetKeywordsPanel({
   };
 
   if (embedded) {
+    // With no keywords, "None" goes beside the label instead of on a line of its own.
+    const showNone =
+      selectedAssetCount > 0 && displayedKeywords.length === 0 && !keywordsLoading && !keywordsError;
     return (
       <div style={embeddedStyle}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-          <h4 style={{ ...embeddedTitleStyle, margin: 0 }}>{titleLabel}</h4>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: showNone ? 0 : '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+            <h4 style={{ ...embeddedTitleStyle, margin: 0 }}>{titleLabel}</h4>
+            {showNone ? <span style={emptyLabelStyle}>None</span> : null}
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
             {selectedAssetCount > 0 && onSetKeywordAssignmentStatus ? (
               <button
@@ -304,6 +310,7 @@ export function AssetKeywordsPanel({
             {keywordsError}
           </p>
         ) : null}
+        {showNone ? null : (
         <div style={displayedKeywords.length > 0 || keywordsLoading ? currentKeywordsZoneStyle : { marginBottom: '8px' }}>
           {keywordsLoading ? (
             <div style={loadingRowStyle}>
@@ -328,6 +335,7 @@ export function AssetKeywordsPanel({
             <span style={emptyLabelStyle}>{emptyStateLabel}</span>
           )}
         </div>
+        )}
         {selectedAssetCount > 0 && onAddKeywords && addOpen ? (
           <div style={{ borderTop: '1px solid #efefef', marginTop: '6px', paddingTop: '6px' }}>
             <div style={addRowStyle}>
