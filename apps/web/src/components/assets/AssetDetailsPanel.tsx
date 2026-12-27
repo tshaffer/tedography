@@ -38,6 +38,8 @@ interface AssetDetailsPanelProps {
   } | null;
   onApplyLocationSuggestion?: (() => void) | undefined;
   onDismissLocationSuggestion?: (() => void) | undefined;
+  /** Opens Set Location for this photo; offered when it has no location of its own. */
+  onSetLocation?: (() => void) | undefined;
   onEditCaptureDate?: (() => void) | undefined;
   onReimportAsset?: (() => void) | undefined;
   onRebuildDerivedFiles?: (() => void) | undefined;
@@ -134,6 +136,18 @@ const suggestionBannerStyle: CSSProperties = {
   border: '1px solid #bfdbfe',
   display: 'grid',
   gap: '4px'
+};
+
+const suggestionToggleStyle: CSSProperties = {
+  background: '#eff6ff',
+  border: '1px solid #bfdbfe',
+  borderRadius: '10px',
+  color: '#1d4ed8',
+  cursor: 'pointer',
+  fontSize: '11px',
+  fontWeight: 600,
+  lineHeight: 1.2,
+  padding: '2px 8px'
 };
 
 const suggestionApplyButtonStyle: CSSProperties = {
@@ -358,6 +372,7 @@ export function AssetDetailsPanel({
   locationSuggestion = null,
   onApplyLocationSuggestion,
   onDismissLocationSuggestion,
+  onSetLocation,
   onEditCaptureDate,
   onReimportAsset,
   onRebuildDerivedFiles,
@@ -391,6 +406,14 @@ export function AssetDetailsPanel({
   const [editMethodSaving, setEditMethodSaving] = useState(false);
   const [ratingSaving, setRatingSaving] = useState(false);
   const noteTextareaRef = useRef<HTMLTextAreaElement>(null);
+  // The location suggestion shows only when asked for, and starts closed on every photo.
+  const [suggestionOpen, setSuggestionOpen] = useState(false);
+  const assetId = asset?.id;
+  const [suggestionAssetId, setSuggestionAssetId] = useState(assetId);
+  if (suggestionAssetId !== assetId) {
+    setSuggestionAssetId(assetId);
+    setSuggestionOpen(false);
+  }
 
   if (!asset) {
     return (
@@ -794,9 +817,15 @@ export function AssetDetailsPanel({
 
           return (
             <>
-              <div style={rowStyle}>
+              <div
+                style={
+                  hasOwnLocation || inheritedAlbumLocation
+                    ? rowStyle
+                    : { ...rowStyle, display: 'flex', alignItems: 'center' }
+                }
+              >
                 <span style={{ ...labelStyle, fontSize: '13px' }}>Location</span>
-                <span style={{ ...valueStyle, display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <span style={{ ...valueStyle, flex: 1, display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   {hasOwnLocation ? (
                     <>
                       {ownLocation}
@@ -828,11 +857,45 @@ export function AssetDetailsPanel({
                       </span>
                     </>
                   ) : (
-                    ownLocation
+                    <>
+                      <span style={{ color: '#aaa', fontSize: '12px' }}>None</span>
+                      {showSuggestion ? (
+                        <button
+                          type="button"
+                          style={suggestionToggleStyle}
+                          aria-expanded={suggestionOpen}
+                          title={suggestionOpen ? 'Hide the suggestion' : 'A nearby photo has a location'}
+                          onClick={() => setSuggestionOpen((open) => !open)}
+                        >
+                          ● Suggestion
+                        </button>
+                      ) : null}
+                    </>
                   )}
+                  {!hasOwnLocation && onSetLocation ? (
+                    <button
+                      type="button"
+                      onClick={onSetLocation}
+                      title="Set Location…"
+                      aria-label="Set Location"
+                      style={{
+                        background: 'none',
+                        border: '1px solid #d1d5db',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        color: '#374151',
+                        fontSize: '14px',
+                        lineHeight: 1,
+                        padding: '1px 6px',
+                        marginLeft: 'auto'
+                      }}
+                    >
+                      +
+                    </button>
+                  ) : null}
                 </span>
               </div>
-              {showSuggestion ? (
+              {showSuggestion && suggestionOpen ? (
                 <div style={suggestionBannerStyle}>
                   <span style={{ fontSize: '11px', fontWeight: 700, color: '#1d4ed8' }}>
                     ● Suggested from a nearby photo

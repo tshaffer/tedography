@@ -13919,6 +13919,11 @@ export default function App() {
             }
             onApplyLocationSuggestion={selectedAssetLocationSuggestion ? () => void handleApplyLocationSuggestion() : undefined}
             onDismissLocationSuggestion={selectedAssetLocationSuggestion ? handleDismissLocationSuggestion : undefined}
+            onSetLocation={
+              (isLibraryArea || isSearchArea) && selectedAssetIds.length === 1 && selectedAsset
+                ? handleOpenSetLocationDialog
+                : undefined
+            }
             onEditCaptureDate={
               (isLibraryArea || isSearchArea) && selectedAssetIds.length === 1 && selectedAsset && canInAlbum('set-photo-state', focusedAlbumWriterIds)
                 ? handleOpenSetCaptureDateDialog

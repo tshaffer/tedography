@@ -8,9 +8,9 @@ export const location: HelpTopic = {
   keywords: ['location', 'place', 'GPS', 'map', 'geocode', 'default location', 'fill missing locations'],
   body: `Tedography reads GPS coordinates from a photo's EXIF at import and reverse-geocodes them into a city/state/country. Coordinates are stored, but you'll never see raw numbers in the app — only a place name, or nothing at all if none is known.
 
-**Set Location (Inspector / toolbar ⋯ → Set Location…):** search for a place by name — type-ahead is powered by Google Places, so partial names work. Applies to the current selection (one photo, or many at once — they all get the same place). Choose **Clear location** to remove it instead. A manually-set location shows a green **Manual** badge and won't be overwritten by re-import or the location backfill scripts.
+**Set Location (the + on the Inspector's Location line, shown when a photo has no location of its own / toolbar ⋯ → Set Location…):** search for a place by name — type-ahead is powered by Google Places, so partial names work. Applies to the current selection (one photo, or many at once — they all get the same place). Choose **Clear location** to remove it instead. A manually-set location shows a green **Manual** badge and won't be overwritten by re-import or the location backfill scripts.
 
-**Suggested from a nearby photo:** when a photo has no location, the Inspector shows an inline suggestion if another photo in the same album — nearest in capture time — has one. **Apply** to accept it (marked with an "inherited" badge), or **Dismiss** to ignore it for this photo.
+**Suggested from a nearby photo:** when a photo has no location but another photo in the same album has one, a **Suggestion** button appears on the Inspector's Location line (the nearest photo in capture time is used). Click it to see the suggestion, then **Apply** to accept it (marked with an "inherited" badge), or **Dismiss** to ignore it for this photo.
 
 **Fill Missing Locations (album right-click menu):** the bulk version of the same suggestion — scans every location-less photo in an album at once, shows each one's best match (or "No nearby match found"), and lets you apply them individually or all at once with **Apply All Matches**.
 
