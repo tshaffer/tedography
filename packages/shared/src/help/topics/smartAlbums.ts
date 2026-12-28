@@ -6,9 +6,11 @@ export const smartAlbums: HelpTopic = {
   category: 'Organizing',
   order: 3,
   keywords: ['smart album', 'saved search', 'filter preset'],
-  body: `Smart Albums are saved searches that reopen a filtered result set with one click. They support filtering by keyword, photo state, year group, and rating (at least N stars).
+  body: `Smart Albums are saved searches that reopen a filtered result set with one click. They support filtering by keyword (one), photo state (one), year group (one), people, capture dates, location, and rating (at least N stars).
 
 **Creating one:** open Search, set the filters you want to save, then click **Save as Smart Album**.
+
+**What can't be saved:** the RAW file filter, a filename pattern, albums, the Edit Queue filters, reviewable faces, or more than one photo state. While any of these is set in Search, **Save as Smart Album** is unavailable.
 
 **Managing:** open **Maintenance → Smart Albums** to rename, edit, open, or delete any Smart Album.
 

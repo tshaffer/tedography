@@ -496,14 +496,19 @@ The Inspector also shows a **Recent Keywords** section — up to 8 keywords you 
 Smart Albums are saved searches that reopen a filtered result set with one click.
 
 **Supported filters:**
-- Keyword
-- Photo state
-- Year group
+- Keyword (one)
+- Photo state (one)
+- Year group (one)
+- People
+- Capture dates
+- Location
 - Rating (at least N stars)
 
 **Creating a Smart Album:**
 1. Open **Search** and set the filters you want to save.
 2. Click **Save as Smart Album**.
+
+**What can't be saved:** the RAW File filter, a filename pattern, albums, the Edit Queue filters, reviewable faces, or more than one photo state. While any of these is set in Search, **Save as Smart Album** is unavailable.
 
 **Managing Smart Albums:**
 Open **Maintenance → Smart Albums** to rename, edit, open, or delete any Smart Album.
@@ -543,6 +548,8 @@ Open **Search** from the top navigation. Available filters:
 
   A search that uses this filter can't be saved as a Smart Album.
 - **Filename pattern** — a case-insensitive regular expression matched anywhere in the filename. Use `|` for OR: `429|182` finds filenames containing either number; `-(429|182)\.` matches only those exact numbers before the extension.
+
+  To find a file type, end the pattern with the extension: `\.arw$` (Sony RAW), `\.dng$` (Adobe DNG), `\.tiff?$` (TIFF), `\.heic$` (HEIC). For Nikon RAW files use the **RAW File** menu instead: `\.nef$` finds only imported NEFs, because a photo with an attached NEF keeps its own filename.
 - **Publication status**
 
 **Capture date availability** is especially useful for finding undated photos that may need their date set manually. The three options are:
