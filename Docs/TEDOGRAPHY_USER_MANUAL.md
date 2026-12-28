@@ -535,6 +535,13 @@ Open **Search** from the top navigation. Available filters:
 
   Set Match to **OR** to combine filters (e.g. "Is manually edited import" + "Is AI edited import" with OR finds any edited import regardless of method); leave it on **AND** (the default) to require all the filters you've set.
 - **Rating** — at least N stars (0 = off, no minimum)
+- **RAW File** — finds photos by their Nikon RAW file (NEF):
+  - **Has a NEF** — imported or attached
+  - **Imported NEF** — the photo came in as a NEF
+  - **Attached NEF** — the photo has a NEF attached to it
+  - **No NEF (could take one)** — photos without a NEF that one could be attached to; leaves out slides, videos, and HEIC, ARW and DNG photos
+
+  A search that uses this filter can't be saved as a Smart Album.
 - **Filename pattern** — a case-insensitive regular expression matched anywhere in the filename. Use `|` for OR: `429|182` finds filenames containing either number; `-(429|182)\.` matches only those exact numbers before the extension.
 - **Publication status**
 

@@ -248,6 +248,7 @@ import { AssetPeopleReviewDialog } from './components/people/AssetPeopleReviewDi
 import { ScopedPeopleMaintenanceDialog } from './components/people/ScopedPeopleMaintenanceDialog';
 import { PeopleRecognitionRunSummaryDialog } from './components/people/PeopleRecognitionRunSummaryDialog';
 import { sortVisibleAssetsForTimeline } from './utilities/groupAssetsByDate';
+import { matchesNefFilter, nefFilterOptions, parseNefFilter, type NefFilter } from './utilities/nefFilter';
 import {
   collectKeywordDescendantIds,
   formatKeywordPathLabel,
@@ -321,6 +322,7 @@ const searchHasAiEditedVersionStorageKey = 'tedography.search.hasAiEditedVersion
 const searchInEditQueueStorageKey = 'tedography.search.inEditQueue';
 const searchEditQueueMatchModeStorageKey = 'tedography.search.editQueueMatchMode';
 const searchRatingMinStorageKey = 'tedography.search.ratingMin';
+const searchNefStorageKey = 'tedography.search.nef';
 const searchKeywordIncludeStorageKey = 'tedography.search.keyword.include';
 const searchKeywordIncludeModeStorageKey = 'tedography.search.keyword.includeMode';
 const searchKeywordExcludeStorageKey = 'tedography.search.keyword.exclude';
@@ -497,6 +499,7 @@ type SearchFilters = {
   inEditQueue: TriState;
   editQueueMatchMode: EditQueueMatchMode;
   ratingMin: number;
+  nef: NefFilter;
   locationQuery: string;
 };
 
@@ -3041,6 +3044,7 @@ function getDefaultSearchFilters(): SearchFilters {
     inEditQueue: 'any',
     editQueueMatchMode: 'and',
     ratingMin: 0,
+    nef: 'any',
     locationQuery: '',
   };
 }
@@ -3085,6 +3089,7 @@ function searchFiltersEqual(left: SearchFilters | null, right: SearchFilters | n
     left.inEditQueue === right.inEditQueue &&
     left.editQueueMatchMode === right.editQueueMatchMode &&
     left.ratingMin === right.ratingMin &&
+    left.nef === right.nef &&
     left.locationQuery === right.locationQuery
   );
 }
@@ -3111,7 +3116,8 @@ function hasSearchFilters(filters: SearchFilters): boolean {
     filters.hasManuallyEditedVersion !== 'any' ||
     filters.hasAiEditedVersion !== 'any' ||
     filters.inEditQueue !== 'any' ||
-    filters.ratingMin > 0
+    filters.ratingMin > 0 ||
+    filters.nef !== 'any'
   );
 }
 
@@ -4783,6 +4789,9 @@ export default function App() {
     const stored = Number(window.localStorage.getItem(searchRatingMinStorageKey));
     return Number.isInteger(stored) && stored >= 0 && stored <= 5 ? stored : 0;
   });
+  const [searchNef, setSearchNef] = useState<NefFilter>(() =>
+    typeof window === 'undefined' ? 'any' : parseNefFilter(window.localStorage.getItem(searchNefStorageKey))
+  );
   const [reviewableDetectionAssetIds, setReviewableDetectionAssetIds] = useState<Set<string> | null>(null);
   const [searchKeywordInclude, setSearchKeywordInclude] = useState<KeywordQueryClause[]>(() =>
     typeof window !== 'undefined'
@@ -5842,6 +5851,10 @@ export default function App() {
   }, [searchRatingMin]);
 
   useEffect(() => {
+    window.localStorage.setItem(searchNefStorageKey, searchNef);
+  }, [searchNef]);
+
+  useEffect(() => {
     if (!searchHasReviewableFaces) {
       setReviewableDetectionAssetIds(null);
       return;
@@ -6552,6 +6565,7 @@ export default function App() {
       inEditQueue: searchInEditQueue,
       editQueueMatchMode: searchEditQueueMatchMode,
       ratingMin: searchRatingMin,
+      nef: searchNef,
       locationQuery: searchLocationQuery,
     }),
     [
@@ -6579,6 +6593,7 @@ export default function App() {
       searchInEditQueue,
       searchEditQueueMatchMode,
       searchRatingMin,
+      searchNef,
       searchLocationQuery,
     ]
   );
@@ -6706,6 +6721,7 @@ export default function App() {
         matchesKeyword &&
         matchesEditQueueFilters &&
         matchesRating &&
+        matchesNefFilter(asset, appliedSearchFilters.nef) &&
         matchesLocation
       );
     });
@@ -7202,7 +7218,8 @@ export default function App() {
       filters.isAiEditedImport !== 'any' ||
       filters.hasManuallyEditedVersion !== 'any' ||
       filters.hasAiEditedVersion !== 'any' ||
-      filters.inEditQueue !== 'any';
+      filters.inEditQueue !== 'any' ||
+      filters.nef !== 'any';
 
     if (activeUnsupportedFilters) {
       return null;
@@ -10420,6 +10437,7 @@ export default function App() {
     setSearchInEditQueue(filters.inEditQueue);
     setSearchEditQueueMatchMode(filters.editQueueMatchMode);
     setSearchRatingMin(filters.ratingMin);
+    setSearchNef(filters.nef);
     setSearchLocationQuery(filters.locationQuery);
   }
 
@@ -13771,6 +13789,24 @@ export default function App() {
               ) : null}
             </div>
           ) : null}
+        </div>
+        <div style={filterSubsectionStyle}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 style={{ ...filterSubsectionTitleStyle, margin: 0 }}>RAW File</h3>
+            <select
+              aria-label="RAW File"
+              value={searchNef}
+              onChange={(e) => setSearchNef(parseNefFilter(e.target.value))}
+              title="Find photos by their Nikon RAW (NEF) file, whether imported or attached"
+              style={{ marginLeft: 'auto', fontSize: '12px', padding: '3px 4px', minWidth: 0 }}
+            >
+              {nefFilterOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
         <div style={filterSubsectionStyle}>
           <div style={{ display: 'flex', alignItems: 'center' }}>
