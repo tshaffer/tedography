@@ -508,7 +508,9 @@ Smart Albums are saved searches that reopen a filtered result set with one click
 1. Open **Search** and set the filters you want to save.
 2. Click **Save as Smart Album**.
 
-**What can't be saved:** the RAW File filter, a filename pattern, albums, the Edit Queue filters, reviewable faces, or more than one photo state. While any of these is set in Search, **Save as Smart Album** is unavailable.
+**What can't be saved:** the RAW File filter, a filename pattern, albums, the Edit Queue filters, reviewable faces, **Has keywords**, **Has confirmed people**, excluded keywords, or more than one keyword or photo state. While any of these is set in Search, **Save as Smart Album** is unavailable.
+
+**Sub-keywords:** a Smart Album remembers whether its keyword includes sub-keywords (**+desc** on the keyword in Search). Smart Albums saved before this was added match only the keyword itself; to change one, tick **Include sub-keywords** in **Maintenance → Smart Albums** and save.
 
 **Managing Smart Albums:**
 Open **Maintenance → Smart Albums** to rename, edit, open, or delete any Smart Album.

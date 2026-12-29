@@ -4,6 +4,7 @@ import mongoose, { type Model, Schema } from 'mongoose';
 const smartAlbumFilterSpecSchema = new Schema<SmartAlbumFilterSpec>(
   {
     keywordId: { type: String, default: null, trim: true },
+    keywordIncludeDescendants: { type: Boolean, default: null },
     photoState: { type: String, enum: Object.values(PhotoState), default: null },
     yearGroupId: { type: String, default: null, trim: true },
     peopleIds: { type: [String], default: null },

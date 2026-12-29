@@ -212,7 +212,8 @@ function formatSmartAlbumFilterSummary(input: {
 
   if (input.filterSpec.keywordId) {
     const keyword = input.keywordMap.get(input.filterSpec.keywordId);
-    parts.push(keyword ? formatKeywordPathLabel(keyword, input.keywordMap) : `Keyword ${input.filterSpec.keywordId}`);
+    const name = keyword ? formatKeywordPathLabel(keyword, input.keywordMap) : `Keyword ${input.filterSpec.keywordId}`;
+    parts.push(input.filterSpec.keywordIncludeDescendants ? `${name} + sub-keywords` : name);
   }
 
   if (input.filterSpec.photoState) {
@@ -256,6 +257,10 @@ function formatSmartAlbumFilterSummary(input: {
     parts.push(label);
   }
 
+  if (input.filterSpec.ratingMin) {
+    parts.push(`${input.filterSpec.ratingMin}+ stars`);
+  }
+
   if (input.filterSpec.locationQuery) {
     parts.push(`Location: ${input.filterSpec.locationQuery}`);
   }
@@ -281,6 +286,7 @@ export function SmartAlbumsSection({
   const [selectedSmartAlbumId, setSelectedSmartAlbumId] = useState<string | null>(null);
   const [label, setLabel] = useState('');
   const [keywordId, setKeywordId] = useState('__none__');
+  const [keywordIncludeDescendants, setKeywordIncludeDescendants] = useState(true);
   const [photoState, setPhotoState] = useState('__none__');
   const [yearGroupId, setYearGroupId] = useState('__none__');
   const [peopleIds, setPeopleIds] = useState<string[]>([]);
@@ -348,6 +354,7 @@ export function SmartAlbumsSection({
     if (!selectedSmartAlbum) {
       setLabel('');
       setKeywordId('__none__');
+      setKeywordIncludeDescendants(true);
       setPhotoState('__none__');
       setYearGroupId('__none__');
       setPeopleIds([]);
@@ -364,6 +371,8 @@ export function SmartAlbumsSection({
     const spec = selectedSmartAlbum.filterSpec;
     setLabel(selectedSmartAlbum.label);
     setKeywordId(spec.keywordId ?? '__none__');
+    // Search includes sub-keywords by default, so do the same when a keyword is first chosen here.
+    setKeywordIncludeDescendants(spec.keywordId ? spec.keywordIncludeDescendants === true : true);
     setPhotoState(spec.photoState ?? '__none__');
     setYearGroupId(spec.yearGroupId ?? '__none__');
     setPeopleIds(spec.peopleIds ?? []);
@@ -381,6 +390,7 @@ export function SmartAlbumsSection({
   function buildFilterSpecFromForm(): SmartAlbumFilterSpec {
     return {
       keywordId: keywordId === '__none__' ? null : keywordId,
+      keywordIncludeDescendants: keywordId !== '__none__' && keywordIncludeDescendants ? true : null,
       photoState: photoState === '__none__' ? null : (photoState as PhotoState),
       yearGroupId: yearGroupId === '__none__' ? null : yearGroupId,
       peopleIds: peopleIds.length > 0 ? peopleIds : null,
@@ -390,6 +400,8 @@ export function SmartAlbumsSection({
       captureDateFrom: captureDateFrom.trim() || null,
       captureDateTo: captureDateTo.trim() || null,
       captureDateAvailability: captureDateAvailability || null,
+      // Not editable in this form; keep what was saved.
+      ratingMin: selectedSmartAlbum?.filterSpec.ratingMin ?? null,
       locationQuery: locationQuery.trim() || null
     };
   }
@@ -532,6 +544,16 @@ export function SmartAlbumsSection({
                       ))}
                     </select>
                   </label>
+                  {keywordId !== '__none__' ? (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '13px' }}>
+                      <input
+                        type="checkbox"
+                        checked={keywordIncludeDescendants}
+                        onChange={(event) => setKeywordIncludeDescendants(event.target.checked)}
+                      />
+                      Include sub-keywords
+                    </label>
+                  ) : null}
                   <label style={{ display: 'grid', gap: '4px' }}>
                     Photo State
                     <select

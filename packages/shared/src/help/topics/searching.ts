@@ -14,7 +14,7 @@ export const searching: HelpTopic = {
 
 **Finding a file type:** end the pattern with the extension: \`\\.arw$\` finds Sony RAW files, \`\\.dng$\` Adobe DNG files, \`\\.tiff?$\` TIFFs, and \`\\.heic$\` HEICs. For Nikon RAW files, use the **RAW file** menu instead. A filename search for \`\\.nef$\` finds only imported NEFs; a photo with an attached NEF keeps its own filename, so it is missed.
 
-**Saving a search:** a Smart Album can't include the RAW file filter, a filename pattern, albums, the Edit Queue filters, reviewable faces, or more than one photo state. While any of these is set, **Save as Smart Album** is unavailable.
+**Saving a search:** a Smart Album can't include the RAW file filter, a filename pattern, albums, the Edit Queue filters, reviewable faces, **Has keywords**, **Has confirmed people**, excluded keywords, or more than one keyword or photo state. While any of these is set, **Save as Smart Album** is unavailable.
 
 **People search:** Has person, Has any of these people (Match: Any), Has all of these people (Match: All), Has no confirmed people, Has reviewable faces (unresolved face detections still needing review).
 

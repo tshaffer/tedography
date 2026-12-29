@@ -37,6 +37,8 @@ function normalizeSmartAlbumRecord(item: SmartAlbum): SmartAlbum {
         typeof item.filterSpec.keywordId === 'string' && item.filterSpec.keywordId.trim().length > 0
           ? item.filterSpec.keywordId.trim()
           : null,
+      keywordIncludeDescendants:
+        item.filterSpec.keywordId && item.filterSpec.keywordIncludeDescendants === true ? true : null,
       photoState: item.filterSpec.photoState ?? null,
       yearGroupId:
         typeof item.filterSpec.yearGroupId === 'string' && item.filterSpec.yearGroupId.trim().length > 0
@@ -74,6 +76,7 @@ async function normalizeAndValidateFilterSpec(
     typeof filterSpec.keywordId === 'string' && filterSpec.keywordId.trim().length > 0
       ? filterSpec.keywordId.trim()
       : null;
+  const keywordIncludeDescendants = keywordId && filterSpec.keywordIncludeDescendants === true ? true : null;
   const yearGroupId =
     typeof filterSpec.yearGroupId === 'string' && filterSpec.yearGroupId.trim().length > 0
       ? filterSpec.yearGroupId.trim()
@@ -161,6 +164,7 @@ async function normalizeAndValidateFilterSpec(
 
   return {
     keywordId,
+    keywordIncludeDescendants,
     photoState,
     yearGroupId,
     peopleIds,

@@ -3,6 +3,8 @@ import type { SearchCaptureDateAvailabilityMode } from '../types/SearchSpec.js';
 
 export interface SmartAlbumFilterSpec {
   keywordId?: string | null;
+  /** Also match the keyword's sub-keywords. Unset on Smart Albums saved before this existed: exact keyword only. */
+  keywordIncludeDescendants?: boolean | null;
   photoState?: PhotoState | null;
   yearGroupId?: string | null;
   peopleIds?: string[] | null;

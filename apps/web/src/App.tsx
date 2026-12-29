@@ -371,6 +371,7 @@ function normalizeSmartAlbumFilterSpecForComparison(
       typeof filterSpec.keywordId === 'string' && filterSpec.keywordId.trim().length > 0
         ? filterSpec.keywordId.trim()
         : null,
+    keywordIncludeDescendants: filterSpec.keywordId && filterSpec.keywordIncludeDescendants === true ? true : null,
     photoState: filterSpec.photoState ?? null,
     yearGroupId:
       typeof filterSpec.yearGroupId === 'string' && filterSpec.yearGroupId.trim().length > 0
@@ -406,6 +407,7 @@ function smartAlbumFilterSpecsEqual(
 
   return (
     l.keywordId === r.keywordId &&
+    l.keywordIncludeDescendants === r.keywordIncludeDescendants &&
     l.photoState === r.photoState &&
     l.yearGroupId === r.yearGroupId &&
     l.peopleMatchMode === r.peopleMatchMode &&
@@ -475,6 +477,9 @@ type KeywordQueryState = {
   includeMode: 'all' | 'any';
   exclude: KeywordQueryClause[];
 };
+
+const smartAlbumUnsupportedFiltersMessage =
+  "This search can't be saved as a Smart Album. Smart Albums can hold one keyword, one photo state and one year group, but not excluded keywords, Has keywords, Has confirmed people, reviewable faces, albums, filename, RAW file or Edit Queue filters.";
 
 type SearchFilters = {
   photoStates: PhotoState[];
@@ -7208,6 +7213,7 @@ export default function App() {
     [activeSmartAlbumId, smartAlbumsById]
   );
   function getSmartAlbumFilterSpecForSearchFilters(filters: SearchFilters): SmartAlbumFilterSpec | null {
+    // Anything a Smart Album can't store must block saving; otherwise it would be dropped silently.
     const activeUnsupportedFilters =
       filters.albumIds.length > 0 ||
       filters.filenamePattern.trim().length > 0 ||
@@ -7219,7 +7225,12 @@ export default function App() {
       filters.hasManuallyEditedVersion !== 'any' ||
       filters.hasAiEditedVersion !== 'any' ||
       filters.inEditQueue !== 'any' ||
-      filters.nef !== 'any';
+      filters.nef !== 'any' ||
+      filters.keywordQuery.include.length > 1 ||
+      filters.keywordQuery.exclude.length > 0 ||
+      // Harmless next to a chosen keyword or person, which already implies it.
+      (filters.hasKeywords && filters.keywordQuery.include.length === 0) ||
+      (filters.hasConfirmedPeople && filters.peopleIds.length === 0);
 
     if (activeUnsupportedFilters) {
       return null;
@@ -7239,13 +7250,11 @@ export default function App() {
 
     const firstSearchPhotoState =
       filters.photoStates.length === 1 ? (filters.photoStates[0] ?? null) : null;
-    const singleIncludeKeywordId =
-      filters.keywordQuery.include.length === 1 && filters.keywordQuery.exclude.length === 0
-        ? (filters.keywordQuery.include[0]?.keywordId ?? null)
-        : null;
+    const includedKeyword = filters.keywordQuery.include[0];
 
     const filterSpec = normalizeSmartAlbumFilterSpecForComparison({
-      keywordId: singleIncludeKeywordId,
+      keywordId: includedKeyword?.keywordId ?? null,
+      keywordIncludeDescendants: includedKeyword?.includeDescendants ?? null,
       photoState: firstSearchPhotoState,
       yearGroupId,
       peopleIds: filters.peopleIds.length > 0 ? filters.peopleIds : null,
@@ -10519,7 +10528,13 @@ export default function App() {
       photoStates: filterSpec.photoState ? [filterSpec.photoState] : [],
       groupIds: filterSpec.yearGroupId ? [filterSpec.yearGroupId] : [],
       keywordQuery: filterSpec.keywordId
-        ? { include: [{ keywordId: filterSpec.keywordId, includeDescendants: false }], includeMode: 'all', exclude: [] }
+        ? {
+            include: [
+              { keywordId: filterSpec.keywordId, includeDescendants: filterSpec.keywordIncludeDescendants === true }
+            ],
+            includeMode: 'all',
+            exclude: []
+          }
         : { include: [], includeMode: 'all', exclude: [] },
       peopleIds: filterSpec.peopleIds ?? [],
       peopleMatchMode: filterSpec.peopleMatchMode ?? 'Any',
@@ -10553,7 +10568,7 @@ export default function App() {
 
     if (!appliedSearchSmartAlbumFilterSpec) {
       setSmartAlbumSaveError(
-        'Smart Albums do not support album, filename, or "has reviewable faces" filters. Clear those to save.'
+        smartAlbumUnsupportedFiltersMessage
       );
       setSmartAlbumSaveNotice(null);
       return;
@@ -13097,7 +13112,7 @@ export default function App() {
           </div>
           {hasUnsupportedActiveSearchFiltersForSmartAlbums ? (
             <p style={{ margin: 0, color: '#666', fontSize: '12px' }}>
-              Current Search uses filters that Smart Albums do not support. Clear album, filename, or reviewable-faces filters to save this view.
+              {smartAlbumUnsupportedFiltersMessage}
             </p>
           ) : null}
           {smartAlbumSaveError ? (
