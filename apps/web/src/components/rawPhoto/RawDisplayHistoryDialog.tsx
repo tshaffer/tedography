@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type ReactElement } from 'react';
-import type { MediaAsset, RawPhotoInfo, RawPhotoVersion } from '@tedography/domain';
-import { getRawVersionPreviewUrl, restoreRawPhoto } from '../../api/rawPhotoApi';
+import type { MediaAsset, RawPhotoBridgeRequest, RawPhotoEditStart, RawPhotoInfo, RawPhotoVersion } from '@tedography/domain';
+import { editRawPhotoVersion, getRawVersionPreviewUrl, prepareRawPhotoVersionForPhotoBridge, restoreRawPhoto } from '../../api/rawPhotoApi';
 import {
   bodyStyle,
   buttonStyle,
@@ -21,6 +21,10 @@ interface RawDisplayHistoryDialogProps {
   info: RawPhotoInfo;
   onClose: () => void;
   onRestored: (info: RawPhotoInfo) => Promise<void>;
+  /** A version is open in Photoshop. */
+  onEditStarted: (started: RawPhotoEditStart) => void;
+  /** A version is ready for ChatGPT to edit. */
+  onPrepared: (version: RawPhotoVersion, prepared: RawPhotoBridgeRequest) => void;
 }
 
 const rowStyle = (current: boolean): CSSProperties => ({
@@ -44,8 +48,8 @@ function details(v: RawPhotoVersion): string {
   return [when ? `${v.kind === 'original' ? 'Imported' : 'Added'} ${when}` : null, size].filter(Boolean).join(' · ');
 }
 
-/** Every display the photo has had, newest first, its original last; Restore goes back to one. */
-export function RawDisplayHistoryDialog({ asset, info, onClose, onRestored }: RawDisplayHistoryDialogProps): ReactElement {
+/** Every display the photo has had, newest first, its original last. Any can be edited; Restore goes back to one. */
+export function RawDisplayHistoryDialog({ asset, info, onClose, onRestored, onEditStarted, onPrepared }: RawDisplayHistoryDialogProps): ReactElement {
   const [choosing, setChoosing] = useState<RawPhotoVersion | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,13 +71,39 @@ export function RawDisplayHistoryDialog({ asset, info, onClose, onRestored }: Ra
     }
   }
 
+  async function start(action: () => Promise<void>, problem: string): Promise<void> {
+    setBusy(true);
+    setError(null);
+    setRestored(null);
+    try {
+      await action();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : problem);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const edit = (v: RawPhotoVersion) =>
+    start(async () => onEditStarted(await editRawPhotoVersion(asset.id, v.id)), 'That version could not be opened');
+  const prepare = (v: RawPhotoVersion) =>
+    start(async () => onPrepared(v, await prepareRawPhotoVersionForPhotoBridge(asset.id, v.id)), 'That version could not be prepared');
+
+  const editHint = (v: RawPhotoVersion): string =>
+    info.photoshop.problem ??
+    (v.kind === 'original'
+      ? 'Opens a copy of the untouched RAW file in Camera Raw'
+      : v.masterPath
+        ? 'Opens this version’s Photoshop file, with its layers'
+        : 'Opens a copy of this version in Photoshop');
+
   return (
     <div style={overlayStyle} onClick={busy ? undefined : onClose}>
       <section data-dialog-box style={dialogStyle(760)} onClick={(event) => event.stopPropagation()} role="dialog" aria-label="Display History">
         <div data-dialog-handle style={headerStyle}>
           <h2 style={{ margin: 0, fontSize: '17px' }}>Display History</h2>
           <p style={{ margin: '6px 0 0', ...mutedStyle }}>
-            {asset.filename}: every display this photo has had, newest first. Restoring one deletes nothing, and the photo keeps its date, albums, people and caption.
+            {asset.filename}: every display this photo has had, newest first. You can edit any of them; the finished edit is added as a new version. Restoring one deletes nothing, and the photo keeps its date, albums, people and caption.
           </p>
         </div>
         <div style={bodyStyle}>
@@ -104,11 +134,35 @@ export function RawDisplayHistoryDialog({ asset, info, onClose, onRestored }: Ra
                     </div>
                     <span style={mutedStyle}>{details(v)}</span>
                     {v.masterPath ? <span style={pathStyle}>Photoshop file: {v.masterPath.split('/').pop()}</span> : null}
-                    {!v.current && v.status === 'available' ? (
-                      <div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {/* The original is edited from the RAW file, and a master needs no JPEG. */}
+                      {v.kind === 'original' || v.masterPath || v.status === 'available' ? (
                         <button
                           type="button"
-                          style={buttonStyle}
+                          style={info.photoshop.available && !busy ? buttonStyle : disabledStyle(buttonStyle)}
+                          disabled={!info.photoshop.available || busy}
+                          title={editHint(v)}
+                          onClick={() => void edit(v)}
+                        >
+                          {v.kind === 'original' ? 'Edit RAW File' : 'Edit This Version'}
+                        </button>
+                      ) : null}
+                      {v.kind === 'original' || v.status === 'available' ? (
+                        <button
+                          type="button"
+                          style={busy ? disabledStyle(buttonStyle) : buttonStyle}
+                          disabled={busy}
+                          title={v.kind === 'original' ? 'ChatGPT starts again from the untouched RAW file' : 'ChatGPT starts from this version'}
+                          onClick={() => void prepare(v)}
+                        >
+                          Prepare for PhotoBridge
+                        </button>
+                      ) : null}
+                      {!v.current && v.status === 'available' ? (
+                        <button
+                          type="button"
+                          style={busy ? disabledStyle(buttonStyle) : buttonStyle}
+                          disabled={busy}
                           onClick={() => {
                             setChoosing(v);
                             setRestored(null);
@@ -116,8 +170,8 @@ export function RawDisplayHistoryDialog({ asset, info, onClose, onRestored }: Ra
                         >
                           Restore…
                         </button>
-                      </div>
-                    ) : null}
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               ))}
@@ -135,7 +189,7 @@ export function RawDisplayHistoryDialog({ asset, info, onClose, onRestored }: Ra
               </button>
             </>
           ) : (
-            <button type="button" style={buttonStyle} onClick={onClose}>
+            <button type="button" style={busy ? disabledStyle(buttonStyle) : buttonStyle} onClick={onClose} disabled={busy}>
               Close
             </button>
           )}

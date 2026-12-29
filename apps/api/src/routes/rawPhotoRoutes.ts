@@ -11,8 +11,9 @@ import {
   rawPhotoVersionFile,
   restoreRawPhotoDisplay
 } from '../rawPhoto/displayService.js';
+import { editRawPhotoVersion, prepareRawPhotoVersionForPhotoBridge } from '../rawPhoto/editVersionService.js';
 import { nefPreviewJpeg } from '../rawPhoto/nefFile.js';
-import { nefAttachDeps, rawPhotoDeps } from '../rawPhoto/productionDeps.js';
+import { editVersionDeps, nefAttachDeps, rawPhotoDeps } from '../rawPhoto/productionDeps.js';
 
 /** Photos with a Nikon RAW file: attaching the files, display history, Restore, and Photoshop masters. */
 export const rawPhotoRoutes: Router = Router();
@@ -117,6 +118,22 @@ rawPhotoRoutes.post('/assets/:assetId/open-master', requireFeature('import'), as
     res.json(await openRawPhotoMaster(assetIdOf(req), typeof psd === 'string' ? psd : undefined, rawPhotoDeps));
   } catch (error) {
     fail(res, error, 'Opening the Photoshop file');
+  }
+});
+
+rawPhotoRoutes.post('/assets/:assetId/versions/:versionId/edit', requireFeature('import'), async (req, res) => {
+  try {
+    res.json(await editRawPhotoVersion(assetIdOf(req), String(req.params.versionId), editVersionDeps));
+  } catch (error) {
+    fail(res, error, 'Opening that version for editing');
+  }
+});
+
+rawPhotoRoutes.post('/assets/:assetId/versions/:versionId/photobridge', requireFeature('import'), async (req, res) => {
+  try {
+    res.json(await prepareRawPhotoVersionForPhotoBridge(assetIdOf(req), String(req.params.versionId), editVersionDeps));
+  } catch (error) {
+    fail(res, error, 'Preparing that version for PhotoBridge');
   }
 });
 

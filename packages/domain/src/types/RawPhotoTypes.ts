@@ -35,6 +35,23 @@ export interface RawPhotoRestoreRequest {
   versionId: string;
 }
 
+/** An edit started from one of a photo's versions, now open in Photoshop. */
+export interface RawPhotoEditStart {
+  // The RAW file's working copy, the version's Photoshop master, or a working copy of the version's JPEG.
+  kind: 'raw' | 'master' | 'copy';
+  opened: string;
+  // The RAW working copy already has Camera Raw settings saved beside it.
+  hasSettings: boolean;
+  returnPath: string;
+  returnFilename: string;
+}
+
+/** One of a photo's versions, ready for ChatGPT to edit with PhotoBridge. */
+export interface RawPhotoBridgeRequest {
+  // What to tell ChatGPT. The name in it tells PhotoBridge which version to start from.
+  request: string;
+}
+
 export interface NefCandidatePhoto {
   assetId: string;
   filename: string;

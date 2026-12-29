@@ -56,7 +56,10 @@ export const photoBridge: HelpTopic = {
 
 - **If the library has only the JPEG,** open the **Import** dialog, click **Attach Nikon RAW Files…**, enter the folder that holds the NEF files, check the pairs and click **Attach**. You do this once per photo. It stays one photo, with the same date, albums, people and caption.
 - **To go back to an earlier version,** select the photo and choose **Display History…** in the Inspector's Nikon RAW section, then **Restore…**.
-- **To carry on by hand,** choose **Continue Photoshop Edit** in the same section. Save your changes, export a full-size sRGB JPEG to the folder and name it gives you, and click **Import Edited Files**.
+- **To have ChatGPT edit any version,** open **Display History…** and click **Prepare for PhotoBridge** on that version, then **Copy for ChatGPT**. Paste it into ChatGPT and say what you want changed. A version PhotoBridge made opens with its layers or settings. Any other edit starts from the finished picture, so detail already lost in very bright or dark areas can't come back. The original starts again from the untouched RAW file. When you've approved the result, click **Import Edited Files**. It's added as a new version; the others stay.
+- **To have ChatGPT change its latest version,** you can also just say "revise" and the photo's name, such as "revise _DSC1299".
+- **To edit any version by hand,** open **Display History…** and click **Edit This Version**, or **Edit RAW File** on the original to start again from the untouched RAW file. Photoshop opens the version's layered file if there is one, otherwise a copy of the picture. Export the JPEG to the folder and name shown, and click **Import Edited Files**. It's added as a new version; the others stay.
+- **To carry on with the current version,** choose **Continue Photoshop Edit** in the same section. Save your changes, export a full-size sRGB JPEG to the folder and name it gives you, and click **Import Edited Files**.
 
 **JPEG photos:** if you have the Nikon RAW file of a JPEG, attach it first (see above). The RAW file holds much more detail in very bright and very dark areas, so it can be improved more. PhotoBridge can't edit CMYK pictures (made for printing), TIFFs with several pages, or pictures with transparent parts, and says so.
 

@@ -7,12 +7,14 @@ import {
   findByRawContentHashes,
   updateRawPhotoAsset
 } from '../repositories/assetRepository.js';
+import { mergeIntoManifest, readManifestState } from '../editQueue/manifest.js';
 import { exportNameStore } from '../repositories/editExportNameRepository.js';
 import { convertToDisplayJpeg } from '../import/displayJpegConversion.js';
 import { extractImportMetadata } from '../import/exifMetadata.js';
 import { suppliedDisplayMaintenanceDeps } from '../import/suppliedDisplay/productionDeps.js';
 import type { NefAttachDeps } from './attachService.js';
-import type { RawPhotoDeps } from './displayService.js';
+import { RawPhotoError, type RawPhotoDeps } from './displayService.js';
+import type { EditVersionDeps } from './editVersionService.js';
 import { nefProblem } from './nefFile.js';
 
 const { getStorageRoot, hashFile, generateThumbnail, thumbnailRelativePathFor, resolveDerivedAbsolutePath, rotateJpeg, moveToTrash } =
@@ -39,6 +41,20 @@ export const rawPhotoDeps: RawPhotoDeps = {
     new Promise((resolve, reject) => {
       execFile('open', ['-a', appPath, file], (error, _stdout, stderr) => (error ? reject(new Error(stderr?.trim() || error.message)) : resolve()));
     })
+};
+
+export const editVersionDeps: EditVersionDeps = {
+  raw: rawPhotoDeps,
+  exportPath: config.editExportPath ?? config.editPath,
+  names: exportNameStore,
+  loadManifestEntries: async () => {
+    const manifest = config.editPath ? await readManifestState(config.editPath) : null;
+    if (manifest?.status === 'unreadable') throw new RawPhotoError('CONFLICT', 'manifest.json in the edit folder could not be read. Nothing was opened.');
+    return manifest?.entries ?? [];
+  },
+  saveManifestEntry: async (entry) => {
+    if (config.editPath) await mergeIntoManifest(config.editPath, [entry]);
+  }
 };
 
 export const nefAttachDeps: NefAttachDeps = {

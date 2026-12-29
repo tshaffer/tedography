@@ -84,7 +84,10 @@ function claimedByAnother(ctx: ExportContext, assetId: string, filename: string)
   return ctx.manifestEntries.some((e) => e.sourceAssetId !== assetId && exportedNameOf(e).toLowerCase() === lower);
 }
 
-async function assignCodedName(input: ExportAssetInput, ctx: ExportContext, createdAt: string): Promise<ExportNameRecord> {
+type NameInput = Pick<ExportAssetInput, 'assetId' | 'filename'>;
+type NameContext = Pick<ExportContext, 'manifestEntries' | 'names'>;
+
+async function assignCodedName(input: NameInput, ctx: NameContext, createdAt: string): Promise<ExportNameRecord> {
   for (const code of exportCodes(input.assetId)) {
     const candidate = codedFilename(input.filename, code);
     const key = nameKeyOf(candidate);
@@ -102,6 +105,18 @@ async function assignCodedName(input: ExportAssetInput, ctx: ExportContext, crea
     if (record) return record;
   }
   throw new Error('Could not assign a unique export filename');
+}
+
+/** The photo's permanent working name, reserved now if it has none. */
+export async function ensureWorkingName(input: NameInput, ctx: NameContext): Promise<string> {
+  const known = await ctx.names.find(input.assetId);
+  if (known) return known.exportedFilename;
+  const previous = ctx.manifestEntries.find((e) => e.sourceAssetId === input.assetId);
+  const record = previous
+    ? await ctx.names.claim(recordFromEntry(previous))
+    : await assignCodedName(input, ctx, new Date().toISOString());
+  if (!record) throw new Error('The export filename listed for this photo is recorded for a different photo');
+  return record.exportedFilename;
 }
 
 export async function exportOneAsset(input: ExportAssetInput, ctx: ExportContext): Promise<ExportOutcome> {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
-import type { MediaAsset, RawPhotoInfo } from '@tedography/domain';
+import type { MediaAsset, RawPhotoBridgeRequest, RawPhotoEditStart, RawPhotoInfo, RawPhotoVersion } from '@tedography/domain';
 import { detachRawFile, getRawPhotoInfo, openRawPhotoMaster } from '../../api/rawPhotoApi';
 import { SlideScanNextSteps, type NextStepsContent } from '../slideScan/SlideScanNextSteps';
 import { buttonStyle, disabledStyle, errorBoxStyle, mutedStyle, pathStyle } from '../slideScan/slideScanStyles';
@@ -13,6 +13,65 @@ interface RawPhotoSectionProps {
 
 const sectionStyle: CSSProperties = { borderTop: '1px solid #efefef', marginTop: '10px', paddingTop: '10px', display: 'grid', gap: '6px' };
 const rowStyle: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: '6px' };
+
+const MASTER_NOTE = 'PhotoBridge’s check of its own delivery will report that this Photoshop file has changed. That is expected after an edit by hand.';
+
+/** How a finished edit gets back into Tedography. */
+const finishingSteps = (filename: string | null, folder: string | null) => [
+  <>
+    Export a full-size sRGB JPEG as <code>{filename}</code> into <code>{folder}</code>.
+  </>,
+  'In the Edit Queue, click Import Edited Files. It replaces this photo’s display; the present one stays in Display History.'
+];
+
+function editStartedContent(started: RawPhotoEditStart, app: string): NextStepsContent {
+  const finish = finishingSteps(started.returnFilename, started.returnPath);
+  if (started.kind === 'raw') {
+    return {
+      title: 'Edit RAW File',
+      summary: `A copy of the photo's RAW file is opening in ${app}'s Camera Raw.`,
+      steps: ['Adjust it in Camera Raw, then click Open to continue in Photoshop.', 'To keep your layers, save a Photoshop file (PSD) beside the copy.', ...finish],
+      copyPath: started.opened,
+      note: started.hasSettings
+        ? 'This copy has Camera Raw settings saved from earlier, so it opens with them. To start from the untouched picture, reset the settings in Camera Raw.'
+        : undefined
+    };
+  }
+  if (started.kind === 'master') {
+    return {
+      title: 'Edit This Version',
+      summary: `This version's Photoshop file is opening in ${app}, with its layers.`,
+      steps: ['Make your changes and save the file.', ...finish],
+      copyPath: started.opened,
+      note: MASTER_NOTE
+    };
+  }
+  return {
+    title: 'Edit This Version',
+    summary: `A copy of this version is opening in ${app}. The version itself doesn't change.`,
+    steps: ['Make your changes. To keep your layers, save a Photoshop file (PSD) beside the copy.', ...finish],
+    copyPath: started.opened,
+    note: 'This version is a finished picture, so its earlier adjustments can’t be undone one by one. To start over, use Edit RAW File on the original.'
+  };
+}
+
+const preparedContent = (version: RawPhotoVersion, { request }: RawPhotoBridgeRequest): NextStepsContent => ({
+  title: 'Prepare for PhotoBridge',
+  summary: 'This version is ready. Give ChatGPT the request below.',
+  steps: [
+    'Open the PhotoBridge app, then paste the request into ChatGPT. Add what you want changed.',
+    'Approve the finished picture in ChatGPT.',
+    'In the Edit Queue, click Import Edited Files, then tell ChatGPT “Imported”. The result is added as a new version of this photo.'
+  ],
+  copyPath: request,
+  copyLabel: 'Copy for ChatGPT',
+  note:
+    version.kind === 'original'
+      ? 'ChatGPT starts from the untouched RAW file, without any earlier edit.'
+      : version.masterPath
+        ? 'ChatGPT continues with this version’s layers.'
+        : 'If PhotoBridge made this version, ChatGPT continues from its settings. Otherwise it starts from the finished picture, so detail already lost in very bright or dark areas can’t come back.'
+});
 
 /** A photo with a Nikon RAW file, in the Inspector: its Photoshop file and its display history. */
 export function RawPhotoSection({ asset, onChanged }: RawPhotoSectionProps): ReactElement {
@@ -62,13 +121,10 @@ export function RawPhotoSection({ asset, onChanged }: RawPhotoSectionProps): Rea
         summary: `The photo's Photoshop file is opening in ${info.photoshop.name}.`,
         steps: [
           'Make your changes and save the file.',
-          <>
-            Export a full-size sRGB JPEG as <code>{info.returnFilename}</code> into <code>{info.returnPath}</code>.
-          </>,
-          'In the Edit Queue, click Import Edited Files. It replaces this photo’s display; the present one stays in Display History.'
+          ...finishingSteps(info.returnFilename, info.returnPath)
         ],
         copyPath: opened,
-        note: 'PhotoBridge’s check of its own delivery will report that this Photoshop file has changed. That is expected after an edit by hand.'
+        note: MASTER_NOTE
       });
     });
 
@@ -133,6 +189,16 @@ export function RawPhotoSection({ asset, onChanged }: RawPhotoSectionProps): Rea
           onRestored={async (next) => {
             setInfo(next);
             await onChanged();
+          }}
+          onEditStarted={(started) => {
+            setHistoryOpen(false);
+            setNextSteps(editStartedContent(started, info.photoshop.name));
+            void load();
+          }}
+          onPrepared={(version, prepared) => {
+            setHistoryOpen(false);
+            setNextSteps(preparedContent(version, prepared));
+            void load();
           }}
         />
       ) : null}

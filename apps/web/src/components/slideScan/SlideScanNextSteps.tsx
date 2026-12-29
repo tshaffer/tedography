@@ -8,6 +8,8 @@ export interface NextStepsContent {
   steps: ReactNode[];
   /** A folder or file to offer for copying. */
   copyPath?: string | null;
+  /** The copy button's label, when what it copies isn't a path. */
+  copyLabel?: string;
   note?: ReactNode;
 }
 
@@ -50,7 +52,7 @@ export function SlideScanNextSteps({ content, onClose }: { content: NextStepsCon
         <div style={footerStyle}>
           {copyPath ? (
             <button type="button" style={buttonStyle} onClick={() => void copy()}>
-              {copied ? 'Copied' : 'Copy Path'}
+              {copied ? 'Copied' : (content.copyLabel ?? 'Copy Path')}
             </button>
           ) : null}
           <button type="button" style={primaryButtonStyle} onClick={onClose}>

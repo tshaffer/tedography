@@ -22,6 +22,9 @@ import {
   rotateRawPhotoDisplay,
   type RawPhotoDeps
 } from './displayService.js';
+import { editRawPhotoVersion, prepareRawPhotoVersionForPhotoBridge, type EditVersionDeps } from './editVersionService.js';
+import type { ManifestEntry } from '../editQueue/manifest.js';
+import { matchEditedFilename } from '../editQueue/editedFilenameMatch.js';
 import { hasPictureNumber, nefProblem, pictureNumber } from './nefFile.js';
 
 const AT = '2005-03-26T17:00:51.000Z';
@@ -313,6 +316,129 @@ describe('replace, restore and rotate', () => {
     await openRawPhotoMaster('a', undefined, deps());
     assert.deepEqual(opened, [path.join(dir, 'x.psd')]);
     await assert.rejects(openRawPhotoMaster('a', '/etc/hosts', deps()), /Not one of/);
+  });
+});
+
+describe('editing a version', () => {
+  const activeEdits = () => path.join(work, 'Active Edits');
+  let names: Map<string, ExportNameRecord>;
+  let manifest: ManifestEntry[];
+  const editDeps = (): EditVersionDeps => ({
+    raw: { ...deps(), exportedName: async (id) => names.get(id)?.exportedFilename ?? null },
+    exportPath: activeEdits(),
+    names: {
+      find: async (id) => names.get(id) ?? null,
+      claim: async (record) => {
+        if (!names.has(record.assetId)) names.set(record.assetId, record);
+        return names.get(record.assetId)!;
+      },
+      markExported: async (id) => {
+        names.get(id)!.exported = true;
+      }
+    },
+    loadManifestEntries: async () => manifest,
+    saveManifestEntry: async (entry) => {
+      manifest = [...manifest.filter((e) => e.sourceAssetId !== entry.sourceAssetId), entry];
+    }
+  });
+  async function withEdit(): Promise<string> {
+    await fs.mkdir(path.join(work, 'Adobe Photoshop.app'), { recursive: true });
+    await attached();
+    const edit = path.join(work, 'returned/old.jpg');
+    const sha = await jpeg(edit, 1400, 1100, '#080');
+    await replaceRawPhotoDisplay('a', edit, 'old.jpg', deps());
+    return sha;
+  }
+  beforeEach(() => {
+    names = new Map();
+    manifest = [];
+  });
+
+  it('opens a copy of an edit, and the finished edit finds its photo', async () => {
+    const sha = await withEdit();
+    const before = structuredClone(assets.get('a'));
+    const started = await editRawPhotoVersion('a', sha, editDeps());
+    assert.equal(started.kind, 'copy');
+    assert.deepEqual(opened, [started.opened]);
+    assert.equal(path.dirname(started.opened), activeEdits());
+    assert.match(path.basename(started.opened), new RegExp(`^_DSC1302__tdg[0-9a-f]{8}-version-${sha.slice(0, 8)}\\.jpg$`));
+    assert.equal(await computeSha256ForFile(started.opened), sha);
+    assert.deepEqual(assets.get('a'), before);
+    const match = matchEditedFilename(started.returnFilename, manifest);
+    assert.equal(match.kind === 'matched' && match.entry.sourceAssetId, 'a');
+    // Saving under the copy's own name works too.
+    assert.equal(matchEditedFilename(path.basename(started.opened).replace('.jpg', '_edited.jpg'), manifest).kind, 'matched');
+  });
+  it('reuses an untouched copy, and never overwrites one with work in it', async () => {
+    const sha = await withEdit();
+    const first = await editRawPhotoVersion('a', sha, editDeps());
+    assert.equal((await editRawPhotoVersion('a', sha, editDeps())).opened, first.opened);
+    await fs.appendFile(first.opened, 'work');
+    const changed = await computeSha256ForFile(first.opened);
+    const next = await editRawPhotoVersion('a', sha, editDeps());
+    assert.notEqual(next.opened, first.opened);
+    assert.equal(await computeSha256ForFile(next.opened), sha);
+    assert.equal(await computeSha256ForFile(first.opened), changed);
+  });
+  it('edits the original from a copy of the untouched RAW file, whatever is showing', async () => {
+    await withEdit();
+    const started = await editRawPhotoVersion('a', 'original', editDeps());
+    assert.deepEqual([started.kind, started.hasSettings, path.extname(started.opened)], ['raw', false, '.NEF']);
+    assert.equal(await fs.readFile(started.opened, 'utf-8'), 'NEF data');
+    assert.deepEqual(opened, [started.opened]);
+    await fs.writeFile(started.opened.replace(/NEF$/, 'xmp'), 'settings');
+    const again = await editRawPhotoVersion('a', 'original', editDeps());
+    assert.deepEqual([again.opened, again.hasSettings], [started.opened, true]);
+    assert.equal(manifest.length, 1);
+  });
+  it('still makes the RAW copy after a version was edited first', async () => {
+    const sha = await withEdit();
+    await editRawPhotoVersion('a', sha, editDeps());
+    const started = await editRawPhotoVersion('a', 'original', editDeps());
+    assert.equal(await fs.readFile(started.opened, 'utf-8'), 'NEF data');
+  });
+  it('opens the layered Photoshop file when the version has one', async () => {
+    const sha = await withEdit();
+    names.set('a', { assetId: 'a', exportedFilename: '_DSC1302__tdg0f1023d0.NEF', originalFilename: '_DSC1302.NEF', exported: true, createdAt: 'x' });
+    const dir = path.join(work, 'masters/_DSC1302__tdg0f1023d0/session');
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, 'x.psd'), 'psd');
+    await fs.writeFile(path.join(dir, 'record.json'), JSON.stringify({ files: [{ role: 'finished JPEG', sha }] }));
+    const started = await editRawPhotoVersion('a', sha, editDeps());
+    assert.deepEqual([started.kind, started.opened, started.returnFilename], ['master', path.join(dir, 'x.psd'), '_DSC1302__tdg0f1023d0_edited.jpg']);
+    await assert.rejects(fs.stat(activeEdits()), /ENOENT/);
+  });
+  it('prepares any version for PhotoBridge: the RAW file is exported, and the name says where to start', async () => {
+    const sha = await withEdit();
+    const before = structuredClone(assets.get('a'));
+    const d = editDeps();
+    const noPhotoshop = { ...d, raw: { ...d.raw, photoshopApp: null } };
+    const { request } = await prepareRawPhotoVersionForPhotoBridge('a', sha, noPhotoshop);
+    const working = names.get('a')!.exportedFilename.replace(/\.NEF$/, '');
+    assert.equal(request, `Edit ${working}-version-${sha.slice(0, 8)}`);
+    assert.equal((await prepareRawPhotoVersionForPhotoBridge('a', 'original', noPhotoshop)).request, `Edit ${working}-original`);
+    // Only the RAW copy, listed for this photo; nothing opens and the photo is unchanged.
+    assert.deepEqual(await fs.readdir(activeEdits()), [`${working}.NEF`]);
+    assert.deepEqual(manifest.map((e) => [e.sourceAssetId, e.exportedFilename]), [['a', `${working}.NEF`]]);
+    assert.deepEqual(opened, []);
+    assert.deepEqual(assets.get('a'), before);
+  });
+  it('prepares nothing for a changed or unknown version', async () => {
+    const sha = await withEdit();
+    await assert.rejects(prepareRawPhotoVersionForPhotoBridge('a', 'nope', editDeps()), /Not one of/);
+    await fs.appendFile(inLibrary(assets.get('a')!.displayArchivePath!), 'x');
+    await assert.rejects(prepareRawPhotoVersionForPhotoBridge('a', sha, editDeps()), /missing or has changed/);
+    await assert.rejects(fs.stat(activeEdits()), /ENOENT/);
+  });
+  it('opens and copies nothing for a changed or unknown version, or without Photoshop', async () => {
+    const sha = await withEdit();
+    await assert.rejects(editRawPhotoVersion('a', 'nope', editDeps()), /Not one of/);
+    const d = editDeps();
+    await assert.rejects(editRawPhotoVersion('a', sha, { ...d, raw: { ...d.raw, photoshopApp: null } }), RawPhotoError);
+    await fs.appendFile(inLibrary(assets.get('a')!.displayArchivePath!), 'x');
+    await assert.rejects(editRawPhotoVersion('a', sha, editDeps()), /missing or has changed/);
+    assert.deepEqual(opened, []);
+    await assert.rejects(fs.stat(activeEdits()), /ENOENT/);
   });
 });
 

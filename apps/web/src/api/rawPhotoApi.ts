@@ -1,4 +1,4 @@
-import type { MediaAsset, NefAttachResult, NefScanResponse, RawPhotoInfo, RawPhotoRestoreRequest } from '@tedography/domain';
+import type { MediaAsset, NefAttachResult, NefScanResponse, RawPhotoBridgeRequest, RawPhotoEditStart, RawPhotoInfo, RawPhotoRestoreRequest } from '@tedography/domain';
 
 async function fetchJson<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
   const response = await fetch(input, { cache: 'no-store', ...init });
@@ -26,6 +26,12 @@ export const restoreRawPhoto = (assetId: string, request: RawPhotoRestoreRequest
 
 export const openRawPhotoMaster = (assetId: string, path?: string): Promise<{ opened: string }> =>
   post<{ opened: string }>(`${base(assetId)}/open-master`, path ? { path } : {});
+
+export const editRawPhotoVersion = (assetId: string, versionId: string): Promise<RawPhotoEditStart> =>
+  post<RawPhotoEditStart>(`${base(assetId)}/versions/${encodeURIComponent(versionId)}/edit`);
+
+export const prepareRawPhotoVersionForPhotoBridge = (assetId: string, versionId: string): Promise<RawPhotoBridgeRequest> =>
+  post<RawPhotoBridgeRequest>(`${base(assetId)}/versions/${encodeURIComponent(versionId)}/photobridge`);
 
 export const detachRawFile = (assetId: string): Promise<{ ok: true }> => post<{ ok: true }>(`${base(assetId)}/detach`);
 
