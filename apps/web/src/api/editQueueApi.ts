@@ -90,6 +90,8 @@ export interface ExportItemResult {
   exportedFilename: string | null;
   status: ExportStatus;
   message: string;
+  // Another exported photo has the same library name.
+  nameShared?: boolean;
 }
 
 export interface ExportEditQueueResponse {

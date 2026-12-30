@@ -6,6 +6,13 @@ import { displaysKey } from './displaysKey';
 const CHANGED = 'tedography:photobridge-changed';
 const DELAY_MS = 400;
 
+export interface PhotoBridgeBadgeSets {
+  edited: ReadonlySet<string>;
+  ready: ReadonlySet<string>;
+  // Until 'loaded', an empty set doesn't mean that nothing was edited.
+  status: 'loading' | 'loaded' | 'failed';
+}
+
 /** Slides were prepared, so the badges should be looked up again. */
 export const notifyPhotoBridgeChanged = (): void => {
   window.dispatchEvent(new Event(CHANGED));
@@ -16,8 +23,8 @@ export const notifyPhotoBridgeChanged = (): void => {
  * Edit Queue or a display changes, when slides are prepared, and on returning to the
  * window, since the editing itself happens in other apps.
  */
-export function usePhotoBridgeBadges(enabled: boolean, assets: MediaAsset[], queue: unknown): { edited: ReadonlySet<string>; ready: ReadonlySet<string> } {
-  const [badges, setBadges] = useState<{ edited: ReadonlySet<string>; ready: ReadonlySet<string> }>({ edited: new Set(), ready: new Set() });
+export function usePhotoBridgeBadges(enabled: boolean, assets: MediaAsset[], queue: unknown): PhotoBridgeBadgeSets {
+  const [badges, setBadges] = useState<PhotoBridgeBadgeSets>({ edited: new Set(), ready: new Set(), status: 'loading' });
   const displays = useMemo(() => displaysKey(assets), [assets]);
 
   useEffect(() => {
@@ -31,9 +38,12 @@ export function usePhotoBridgeBadges(enabled: boolean, assets: MediaAsset[], que
         const request = ++latest;
         getPhotoBridgeBadges().then(
           (b) => {
-            if (current && request === latest) setBadges({ edited: new Set(b.edited), ready: new Set(b.ready) });
+            if (current && request === latest) setBadges({ edited: new Set(b.edited), ready: new Set(b.ready), status: 'loaded' });
           },
-          () => undefined // Keep the badges already shown.
+          () => {
+            // Keep the badges already shown.
+            if (current && request === latest) setBadges((b) => (b.status === 'loaded' ? b : { ...b, status: 'failed' }));
+          }
         );
       }, DELAY_MS);
     };

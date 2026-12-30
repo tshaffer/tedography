@@ -191,12 +191,13 @@ The decision to retain or delete the working files can be made after editing is 
 1. Locate the original photo in the tedography library.
 2. Select the photo.
 3. Add it to the Edit Queue.
-4. Select the appropriate edit type.
-5. Optionally provide notes describing the desired editing operation.
+4. Optionally provide notes describing the desired editing operation.
 
-Examples of edit types include cropping and removing people.
+Examples of notes include cropping and removing people.
 
 ### 4.2 Export the working image
+
+Tedography exports the photo when you add it to the Edit Queue. To export it again:
 
 1. Open the Edit Queue.
 2. Select the photo or photos to be edited.

@@ -50,7 +50,7 @@ async function list(dir: string) {
 // A record is written once, when a picture is delivered, so each is read only once.
 const readRecords = new Map<string, PhotoBridgeRecord>();
 
-async function readRecord(file: string, workingName: string): Promise<PhotoBridgeRecord | null> {
+export async function readRecord(file: string, workingName: string): Promise<PhotoBridgeRecord | null> {
   const known = readRecords.get(file);
   if (known) return known;
   try {

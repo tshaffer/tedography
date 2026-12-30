@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { SHOW_EDIT_TYPE } from '../../utilities/editTypeVisibility';
 import {
   EDIT_TYPE_LABELS,
   type EditLookupMatchField,
@@ -260,7 +261,7 @@ export function EditLookupDialog({ open, onClose, onNavigate }: EditLookupDialog
                 <span style={statusLabelStyle}>Edit Queue</span>
                 {result.queue ? (
                   <span style={queueChipStyle}>
-                    In queue · {EDIT_TYPE_LABELS[result.queue.editType]} · added {formatDate(result.queue.createdAt)}
+                    In queue{SHOW_EDIT_TYPE ? ` · ${EDIT_TYPE_LABELS[result.queue.editType]}` : ''} · added {formatDate(result.queue.createdAt)}
                     {result.queue.note ? ` · “${result.queue.note}”` : ''}
                   </span>
                 ) : (

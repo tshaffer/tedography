@@ -31,6 +31,8 @@ You can also open the **Edit Queue** dialog (View Queue) to see all queued photo
 
 ### 2. Export
 
+Adding a photo to the queue also exports it. To export again:
+
 In the Edit Queue dialog:
 
 1. Check the photos you want to export (or use **Select all**)
@@ -57,6 +59,8 @@ Rules:
 - Save the edited file to the same folder (`TEDOGRAPHY_EDIT_PATH`) — do not move it elsewhere
 
 ### 4. Import
+
+Edits approved in PhotoBridge are imported automatically. For all others:
 
 In the Edit Queue dialog, click **Import Edited Files**.
 

@@ -8,3 +8,12 @@ export interface PhotoBridgeBadges {
   // Exported from the Edit Queue, or a prepared slide, and not edited yet.
   ready: string[];
 }
+
+/** What the automatic import of approved PhotoBridge edits has done since Tedography started. */
+export interface PhotoBridgeAutoImportStatus {
+  // The server's time, to tell new imports from those already known.
+  now: string;
+  imported: Array<{ at: string; filename: string; assetId: string | null; message: string | null }>;
+  // Files it left waiting, and why.
+  attention: Array<{ filename: string; message: string }>;
+}

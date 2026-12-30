@@ -61,7 +61,7 @@ const preparedContent = (version: RawPhotoVersion, { request }: RawPhotoBridgeRe
   steps: [
     'Open the PhotoBridge app, then paste the request into ChatGPT. Add what you want changed.',
     'Approve the finished picture in ChatGPT.',
-    'In the Edit Queue, click Import Edited Files, then tell ChatGPT “Imported”. The result is added as a new version of this photo.'
+    'Nothing: Tedography imports it by itself, as a new version of this photo, and ChatGPT checks it.'
   ],
   copyPath: request,
   copyLabel: 'Copy for ChatGPT',

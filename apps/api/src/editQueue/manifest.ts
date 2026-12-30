@@ -106,3 +106,20 @@ export function mergeIntoManifest(editPath: string, newEntries: ManifestEntry[])
   manifestLock = result.catch(() => undefined);
   return result;
 }
+
+/**
+ * Passes a changed note on to a photo that has already been exported: ChatGPT reads
+ * notes from the manifest. Does nothing if the photo isn't in it.
+ */
+export function updateManifestNote(editPath: string, assetId: string, note: string): Promise<void> {
+  const run = async (): Promise<void> => {
+    const manifest = await readManifest(editPath);
+    const entry = manifest?.entries.find((e) => e.sourceAssetId === assetId);
+    if (!manifest || !entry || entry.note === note) return;
+    entry.note = note;
+    await writeManifestAtomic(editPath, manifest);
+  };
+  const result = manifestLock.then(run, run);
+  manifestLock = result.catch(() => undefined);
+  return result;
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, type CSSProperties, type ReactElement } from 'react';
+import { SHOW_EDIT_TYPE } from '../../utilities/editTypeVisibility';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { EditType, EDIT_TYPE_LABELS, EDIT_TYPE_VALUES } from '@tedography/domain';
 import type {
@@ -31,6 +32,8 @@ interface EditQueueDialogProps {
   editFolderFilesLoading: boolean;
   editFolderFilesError: string | null;
   importCandidateCount: number;
+  // Finished PhotoBridge edits that were not imported by themselves, and why.
+  autoImportAttention: Array<{ filename: string; message: string }>;
   // Outcome of the latest export; photos that succeeded are unchecked.
   exportResults: ExportItemResult[] | null;
   classifyCandidates: EditedFileCandidate[];
@@ -39,6 +42,7 @@ interface EditQueueDialogProps {
   onRefresh: () => void;
   onRemove: (assetId: string) => void;
   onExport: (assetIds: string[]) => void;
+  onEditWithChatGpt: (assetIds: string[]) => void;
   onImport: () => void;
   onClearQueue: () => void;
   onClearFolder: (filenames: string[]) => void;
@@ -380,6 +384,7 @@ export function EditQueueDialog({
   editFolderFilesLoading,
   editFolderFilesError,
   importCandidateCount,
+  autoImportAttention,
   exportResults,
   classifyCandidates,
   classifyCommitting,
@@ -387,6 +392,7 @@ export function EditQueueDialog({
   onRefresh,
   onRemove,
   onExport,
+  onEditWithChatGpt,
   onImport,
   onClearQueue,
   onClearFolder,
@@ -714,6 +720,7 @@ export function EditQueueDialog({
             </p>
           ) : (
             <>
+              {SHOW_EDIT_TYPE ? (
               <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#374151' }}>
                 Filter by edit type
                 <select
@@ -727,6 +734,7 @@ export function EditQueueDialog({
                   ))}
                 </select>
               </label>
+              ) : null}
 
               <div style={selectAllRowStyle}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#374151', cursor: 'pointer' }}>
@@ -803,6 +811,7 @@ export function EditQueueDialog({
                           ✓
                         </span>
                       ) : null}
+                      {SHOW_EDIT_TYPE ? (
                       <select
                         style={rowEditTypeSelectStyle}
                         value={entry.editType}
@@ -813,6 +822,7 @@ export function EditQueueDialog({
                           <option key={value} value={value}>{EDIT_TYPE_LABELS[value]}</option>
                         ))}
                       </select>
+                      ) : null}
                       <button
                         type="button"
                         style={{ ...iconButtonStyle, color: isEditing ? '#1a56db' : '#9ca3af' }}
@@ -899,6 +909,15 @@ export function EditQueueDialog({
             <button
               type="button"
               style={selectedCount === 0 || exporting ? disabledButtonStyle : primaryButtonStyle}
+              onClick={() => onEditWithChatGpt(selectedAssetIds)}
+              disabled={selectedCount === 0 || exporting}
+              title="Export the selected photos if needed, and copy the request for ChatGPT, for just these photos"
+            >
+              {selectedCount > 0 ? `Edit with ChatGPT (${selectedCount})` : 'Edit with ChatGPT'}
+            </button>
+            <button
+              type="button"
+              style={selectedCount === 0 || exporting ? disabledButtonStyle : actionButtonStyle}
               onClick={() => onExport(selectedAssetIds)}
               disabled={selectedCount === 0 || exporting}
               title="Copy the selected originals into the export folder (never overwriting) and update manifest.json"
@@ -1017,6 +1036,9 @@ export function EditQueueDialog({
                 ))}
               </div>
             )}
+            {autoImportAttention.map((a) => (
+              <div key={a.filename} style={{ fontSize: '11px', color: '#b45309' }}>{a.filename}: {a.message}</div>
+            ))}
             {editFolderInfo && editFolderInfo.ambiguous.length > 0 ? (
               <div style={{ fontSize: '11px', color: '#b45309' }}>
                 {editFolderInfo.ambiguous.map((item) => (

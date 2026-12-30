@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactElement } from 'react';
+import { SHOW_EDIT_TYPE } from '../../utilities/editTypeVisibility';
 import { EDIT_TYPE_LABELS } from '@tedography/domain';
 import type { EditHistoryEntryWithNavigation } from '../../api/editHistoryApi.js';
 
@@ -37,7 +38,7 @@ export function EditHistoryEntryInfo({ entry }: { entry: EditHistoryEntryWithNav
       {!entry.sourceAssetExists ? <span style={lineStyle}>Source photo no longer in library</span> : null}
       {entry.queue ? (
         <span style={queueChipStyle}>
-          In Edit Queue · {EDIT_TYPE_LABELS[entry.queue.editType]} · added {formatDay(entry.queue.createdAt)}
+          In Edit Queue{SHOW_EDIT_TYPE ? ` · ${EDIT_TYPE_LABELS[entry.queue.editType]}` : ''} · added {formatDay(entry.queue.createdAt)}
           {entry.queue.note ? ` · “${entry.queue.note}”` : ''}
         </span>
       ) : null}

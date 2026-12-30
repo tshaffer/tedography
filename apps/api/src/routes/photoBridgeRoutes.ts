@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { log } from '../logger.js';
 import { getPhotoBridgeBadges } from '../photoBridge/badges.js';
-import { photoBridgeBadgeDeps } from '../photoBridge/productionDeps.js';
+import { photoBridgeAutoImporter, photoBridgeBadgeDeps } from '../photoBridge/productionDeps.js';
 
 export const photoBridgeRoutes: Router = Router();
 
@@ -13,4 +13,9 @@ photoBridgeRoutes.get('/badges', async (_req, res) => {
     log.error('Failed to work out the PhotoBridge badges', error);
     res.status(500).json({ error: 'Failed to work out the PhotoBridge badges' });
   }
+});
+
+/** What the automatic import has done, for the page to show and refresh itself. Read-only. */
+photoBridgeRoutes.get('/auto-import', (_req, res) => {
+  res.json(photoBridgeAutoImporter.status());
 });

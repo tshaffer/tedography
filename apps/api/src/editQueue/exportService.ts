@@ -35,6 +35,8 @@ export interface ExportItemResult {
   exportedFilename: string | null;
   status: ExportStatus;
   message: string;
+  // Another exported photo has the same library name, so this one must be asked for by its working name.
+  nameShared?: boolean;
 }
 
 export interface ExportAssetInput {

@@ -4,17 +4,9 @@ import { Router, type Request, type Router as RouterType, type Response } from '
 import { requireFeature } from '../middleware/requireFeature.js';
 import { config } from '../config.js';
 import { log } from '../logger.js';
-import { PhotoState, MediaType, EditType, EDIT_TYPE_VALUES, type MediaAssetAlbumMembership, type MediaAssetPerson } from '@tedography/domain';
+import { EditType, EDIT_TYPE_VALUES } from '@tedography/domain';
 import { resolveOriginalAbsolutePathForAsset } from '../media/resolveAssetMediaPath.js';
-import {
-  findById,
-  findByIds,
-  createMediaAsset,
-  deleteAssetsByIds,
-  updateMediaAssetPeople,
-  addEditedAssetId,
-  setMediaAssetEditMethod,
-} from '../repositories/assetRepository.js';
+import { findById, findByIds, setMediaAssetEditMethod } from '../repositories/assetRepository.js';
 import { listAlbumTreeNodes } from '../repositories/albumTreeRepository.js';
 import {
   bulkUpsertQueueEntries,
@@ -24,83 +16,34 @@ import {
   updateQueueEntryEditType,
   upsertQueueEntry,
 } from '../repositories/editQueueRepository.js';
-import { createEditHistoryEntry, getAllHistoryEntries } from '../repositories/editHistoryRepository.js';
+import { getAllHistoryEntries } from '../repositories/editHistoryRepository.js';
 import { buildEditLookupResponse, type EditLookupAssetInfo } from '../editLookup/editLookup.js';
 import { runEditDiagnostics, type DiagnosticAsset } from '../editQueue/diagnostics.js';
 import { originalFolderOf } from '../editLookup/historyDetails.js';
-import { buildDisplayFilePlan } from '../import/displayFilePlanning.js';
-import { convertToDisplayJpeg } from '../import/displayJpegConversion.js';
-import { extractImportMetadata } from '../import/exifMetadata.js';
 import { computeSha256ForFile } from '../import/fileHash.js';
-import {
-  buildThumbnailDerivedRelativePath,
-  resolveDerivedAbsolutePath,
-} from '../import/derivedStorage.js';
 import { getStorageRootById } from '../import/storageRoots.js';
-import { getMediaSupport } from '../import/supportedMedia.js';
-import { generateJpegThumbnail } from '../import/thumbnailGeneration.js';
-import { resolveEditFolders, type EditFolders } from '../editQueue/editFolders.js';
+import type { EditFolders } from '../editQueue/editFolders.js';
 import {
   MANIFEST_FILENAME,
   NOTES_FILENAME,
   basenameWithoutExt,
   exportedNameOf,
   mergeIntoManifest,
-  readManifestState,
+  updateManifestNote,
   type ManifestEntry,
-  type ManifestState,
 } from '../editQueue/manifest.js';
-import { entriesMissingFromManifest } from '../editQueue/exportNames.js';
 import { exportNameStore, listExportNames, recordManifestNames } from '../repositories/editExportNameRepository.js';
 import { addDismissals, listDismissedKeys, removeDismissals } from '../repositories/editCheckDismissalRepository.js';
 import { exportOneAsset, type ExportItemResult } from '../editQueue/exportService.js';
-import {
-  UnsafeDeleteError,
-  clearReturnedFiles,
-  deleteReturnFile,
-  listClearableReturnFiles,
-  listReturnFiles,
-  scanReturnFolder,
-  type ReturnScanResult,
-} from '../editQueue/returnFiles.js';
-import { placeEditedFile } from '../editQueue/importPlacement.js';
-import { resolveEditedAssetMetadata } from '../editQueue/inheritedMetadata.js';
-import { rawSourceOf, replaceRawPhotoDisplay } from '../rawPhoto/displayService.js';
-import { rawPhotoDeps } from '../rawPhoto/productionDeps.js';
+import { UnsafeDeleteError, clearReturnedFiles, deleteReturnFile, listClearableReturnFiles, listReturnFiles, scanReturnFolder } from '../editQueue/returnFiles.js';
+import { rawSourceOf } from '../rawPhoto/displayService.js';
 import { resolveSafeAbsolutePath } from '../import/storagePathUtils.js';
+import { importBlocker, loadEditFolders, loadSourceEntries } from '../editQueue/editSources.js';
+import { importEditedFiles } from '../editQueue/importService.js';
 
 export const editQueueRoutes: RouterType = Router();
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-
-/**
- * Resolves and validates the Edit folders from config. Refuses (rather than
- * guessing) when they overlap each other or the library's own storage, so a bad
- * configuration can never lead to a destructive operation.
- */
-async function loadEditFolders(): Promise<{ ok: true; folders: EditFolders } | { ok: false; status: number; error: string }> {
-  if (!config.editPath) {
-    return {
-      ok: false,
-      status: 400,
-      error: 'TEDOGRAPHY_EDIT_PATH (or TEDOGRAPHY_AI_QUEUE_EXPORT_PATH) is not configured in .env',
-    };
-  }
-  const result = await resolveEditFolders({
-    editPath: config.editPath,
-    exportPath: config.editExportPath,
-    returnPath: config.editReturnPath,
-    protectedPaths: [
-      ...config.storageRoots.map((r) => r.absolutePath),
-      config.derivedRoot,
-      ...(config.unrotatedRoot ? [config.unrotatedRoot] : []),
-    ],
-  });
-  if (!result.ok) {
-    return { ok: false, status: 500, error: `Edit folder configuration error: ${result.error}` };
-  }
-  return { ok: true, folders: result.folders };
-}
 
 async function requireEditFolders(res: Response): Promise<EditFolders | null> {
   const result = await loadEditFolders();
@@ -109,40 +52,6 @@ async function requireEditFolders(res: Response): Promise<EditFolders | null> {
     return null;
   }
   return result.folders;
-}
-
-interface SourceEntries {
-  manifestStatus: ManifestState['status'];
-  // Every known source-to-working-copy link: the manifest's, plus any recorded in
-  // the database that it lacks.
-  entries: ManifestEntry[];
-  // The latter alone, to be written back to the manifest when it is next saved.
-  restored: ManifestEntry[];
-}
-
-/**
- * Reads the links between working filenames and their source photos. A damaged
- * manifest yields nothing, so that it gets looked at rather than worked around.
- */
-async function loadSourceEntries(editPath: string): Promise<SourceEntries> {
-  const manifest = await readManifestState(editPath);
-  if (manifest.status === 'unreadable') {
-    return { manifestStatus: manifest.status, entries: [], restored: [] };
-  }
-  const [records, queue] = await Promise.all([listExportNames(), getQueueEntries()]);
-  const notes = new Map(queue.map((e) => [e.assetId, e.note]));
-  const restored = entriesMissingFromManifest(records, manifest.entries, (assetId) => notes.get(assetId) ?? '');
-  return { manifestStatus: manifest.status, entries: [...manifest.entries, ...restored], restored };
-}
-
-function importBlocker(source: SourceEntries): string | null {
-  if (source.manifestStatus === 'unreadable') {
-    return `${MANIFEST_FILENAME} in the edit folder could not be read. It has been left as it is.`;
-  }
-  if (source.manifestStatus === 'missing' && source.entries.length === 0) {
-    return `${MANIFEST_FILENAME} not found in the edit folder. Run Export first.`;
-  }
-  return null;
 }
 
 type AlbumNodeMap = Map<string, { label: string; parentId: string | null }>;
@@ -345,6 +254,10 @@ editQueueRoutes.post('/', requireFeature('maintenance'), async (req, res) => {
   }
   try {
     const entry = await upsertQueueEntry(assetId, note ?? '');
+    if (config.editPath) {
+      // The note is saved either way; a drive that isn't connected mustn't turn that into a failure.
+      await updateManifestNote(config.editPath, assetId, entry.note).catch((error) => log.error('Failed to pass the note on to the exported photo', error));
+    }
     res.json(entry);
   } catch (error) {
     log.error('Failed to add to edit queue', error);
@@ -632,6 +545,15 @@ editQueueRoutes.post('/export', requireFeature('maintenance'), async (req, res) 
       }
     }
 
+    // Photos are often exported one at a time, as they are queued, so the notes of the
+    // other queued photos already exported are listed too.
+    const inThisExport = new Set(assetIds);
+    for (const known of source.entries) {
+      const queued = entryMap.get(known.sourceAssetId);
+      if (!queued || inThisExport.has(known.sourceAssetId)) continue;
+      const name = exportedNameOf(known);
+      noteLines.push(`${name === known.originalFilename ? name : `${name} (${known.originalFilename})`}: ${queued.note || '(no note)'}`);
+    }
     await fs.writeFile(path.join(folders.editPath, NOTES_FILENAME), noteLines.join('\n') + '\n', 'utf-8');
 
     // Merge into the existing manifest — never replace it — so edits already
@@ -640,6 +562,13 @@ editQueueRoutes.post('/export', requireFeature('maintenance'), async (req, res) 
     if (toSave.length > 0) {
       await mergeIntoManifest(folders.editPath, toSave);
     }
+
+    const ownersByName = new Map<string, Set<string>>();
+    for (const e of [...source.entries, ...newManifestEntries]) {
+      const key = basenameWithoutExt(e.originalFilename).toLowerCase();
+      ownersByName.set(key, (ownersByName.get(key) ?? new Set()).add(e.sourceAssetId));
+    }
+    for (const r of results) r.nameShared = (ownersByName.get(basenameWithoutExt(r.filename).toLowerCase())?.size ?? 0) > 1;
 
     const countOf = (status: ExportItemResult['status']): number => results.filter((r) => r.status === status).length;
     res.json({
@@ -714,291 +643,20 @@ editQueueRoutes.post('/import', requireFeature('maintenance'), async (req, res) 
   }
   const requestedFiles = files as { filename: string; editMethod: 'ai' | 'manual' }[];
 
-  let scanResult: ReturnScanResult;
   try {
-    const source = await loadSourceEntries(folders.editPath);
-    const blocker = importBlocker(source);
-    if (blocker) {
-      res.status(400).json({ error: blocker });
+    const outcome = await importEditedFiles(folders, requestedFiles);
+    if (!outcome.results) {
+      res.status(400).json({ error: outcome.blocker });
       return;
     }
-    if (source.restored.length > 0) {
-      await mergeIntoManifest(folders.editPath, source.restored);
-    }
-    scanResult = await scanReturnFolder(folders.returnPath, source.entries);
+    const { results } = outcome;
+    const importedCount = results.filter((r) => r.status === 'imported').length;
+    const errorCount = results.filter((r) => r.status === 'error').length;
+    res.json({ results, importedCount, errorCount });
   } catch (error) {
     log.error('Failed to prepare import', error);
     res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to prepare import' });
-    return;
   }
-  const candidateByFilename = new Map(scanResult.matched.map((c) => [c.filename, c.entry]));
-  const ambiguousFilenames = new Set(scanResult.ambiguous.map((a) => a.filename));
-
-  const results: Array<{
-    filename: string;
-    status: 'imported' | 'skipped' | 'error';
-    assetId?: string;
-    destPath?: string;
-    message?: string;
-  }> = [];
-
-  for (const { filename: editedFilename, editMethod } of requestedFiles) {
-    // Only a filename the scan classified as unambiguously matched is ever turned
-    // into a path, so the request can't name an arbitrary file.
-    const manifestEntry = candidateByFilename.get(editedFilename);
-    if (!manifestEntry) {
-      results.push({
-        filename: editedFilename,
-        status: 'skipped',
-        message: ambiguousFilenames.has(editedFilename)
-          ? `Ambiguous: more than one exported photo could be the source. Left in the ${path.basename(folders.returnPath)} folder untouched.`
-          : 'No matching manifest entry for source basename',
-      });
-      continue;
-    }
-    const absolutePath = path.join(folders.returnPath, editedFilename);
-
-    const sourceAsset = await findById(manifestEntry.sourceAssetId);
-    if (!sourceAsset) {
-      results.push({ filename: editedFilename, status: 'error', message: `Source asset ${manifestEntry.sourceAssetId} not found` });
-      continue;
-    }
-
-    const mediaSupport = getMediaSupport(editedFilename);
-    if (!mediaSupport.isSupportedMedia) {
-      results.push({ filename: editedFilename, status: 'skipped', message: 'Unsupported media type' });
-      continue;
-    }
-
-    // A photo with a RAW file: the finished edit replaces its display, and the
-    // earlier displays stay available in its Display History. No second photo.
-    if (rawSourceOf(sourceAsset)) {
-      if (!['.jpg', '.jpeg'].includes(mediaSupport.extension ?? '')) {
-        results.push({
-          filename: editedFilename,
-          status: 'skipped',
-          message: 'Only a JPEG can replace the display of a photo with a Nikon RAW file. Left where it is.',
-        });
-        continue;
-      }
-      try {
-        await replaceRawPhotoDisplay(sourceAsset.id, absolutePath, editedFilename, rawPhotoDeps);
-        const removed = await fs.unlink(absolutePath).then(() => true, () => false);
-        await removeQueueEntry(sourceAsset.id);
-        await createEditHistoryEntry({
-          sourceAssetId: sourceAsset.id,
-          sourceFilename: sourceAsset.filename,
-          note: manifestEntry.note,
-          editedFilename,
-          status: 'succeeded',
-          errorMessage: null,
-          editedAssetId: null,
-          editMethod,
-        });
-        results.push({
-          filename: editedFilename,
-          status: 'imported',
-          assetId: sourceAsset.id,
-          message: `Replaced the display of ${sourceAsset.filename}. The earlier one is in Display History.${removed ? '' : ` The file could not be deleted from the ${path.basename(folders.returnPath)} folder; remove it manually.`}`,
-        });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        log.error(`Failed to replace the display of ${sourceAsset.id} with ${editedFilename}`, err);
-        await createEditHistoryEntry({
-          sourceAssetId: sourceAsset.id,
-          sourceFilename: sourceAsset.filename,
-          note: manifestEntry.note,
-          editedFilename,
-          status: 'failed',
-          errorMessage: message,
-          editMethod,
-        });
-        results.push({ filename: editedFilename, status: 'error', message });
-      }
-      continue;
-    }
-
-    try {
-      // Resolve the storage root that owns the source asset — the edited file moves there
-      const sourceStorageRoot = getStorageRootById(sourceAsset.originalStorageRootId);
-      if (!sourceStorageRoot) {
-        results.push({ filename: editedFilename, status: 'error', message: `Storage root "${sourceAsset.originalStorageRootId}" for source asset not found` });
-        continue;
-      }
-
-      // Destination: same folder as the source file, keeping the edited filename
-      const sourceFileDir = path.dirname(path.join(sourceStorageRoot.absolutePath, sourceAsset.originalArchivePath));
-      const destAbsolutePath = path.join(sourceFileDir, editedFilename);
-      const relativeToRoot = path.relative(sourceStorageRoot.absolutePath, destAbsolutePath);
-
-      // Hash + stat from the edit folder (before moving)
-      const originalContentHash = await computeSha256ForFile(absolutePath);
-      const fileStat = await fs.stat(absolutePath);
-      const originalFileFormat = (mediaSupport.extension ?? 'jpg').replace('.', '').toLowerCase();
-
-      // EXIF metadata — fall back to source asset where edited file likely stripped it
-      const exif = await extractImportMetadata(absolutePath);
-
-      // Display file plan — uses the destination root/path so display references are correct
-      const displayPlan = buildDisplayFilePlan({
-        originalStorageRootId: sourceStorageRoot.id,
-        originalArchivePath: relativeToRoot,
-        originalContentHash,
-        originalFileFormat,
-      });
-
-      // Convert to a display JPEG if this format needs one
-      if (displayPlan.requiresDerivedDisplayFile && displayPlan.displayDerivedPath) {
-        const targetAbsPath = resolveDerivedAbsolutePath(displayPlan.displayDerivedPath);
-        await convertToDisplayJpeg({ sourceAbsolutePath: absolutePath, targetAbsolutePath: targetAbsPath });
-      }
-
-      // Thumbnail
-      let thumbnailDerivedPath: string | null = null;
-      let thumbnailFileFormat: string | null = null;
-
-      if (mediaSupport.mediaType === MediaType.Photo) {
-        // Determine source for thumbnail generation
-        let thumbSrcPath: string;
-        if (displayPlan.requiresDerivedDisplayFile && displayPlan.displayDerivedPath) {
-          thumbSrcPath = resolveDerivedAbsolutePath(displayPlan.displayDerivedPath);
-        } else {
-          thumbSrcPath = absolutePath;
-        }
-
-        thumbnailDerivedPath = buildThumbnailDerivedRelativePath(originalContentHash);
-        thumbnailFileFormat = 'jpg';
-        const thumbnailAbsPath = resolveDerivedAbsolutePath(thumbnailDerivedPath);
-        await generateJpegThumbnail({ sourceAbsolutePath: thumbSrcPath, targetAbsolutePath: thumbnailAbsPath });
-      }
-
-      // Capture date and location: the edited file's EXIF by default, but never
-      // over a date or location established in Tedography (see inheritedMetadata.ts).
-      const inherited = resolveEditedAssetMetadata(sourceAsset, exif);
-
-      // Inherit album memberships from source.
-      // Use albumIds directly since albumMemberships may not be populated for older assets.
-      const sourceAlbumIds = Array.isArray(sourceAsset.albumIds) ? sourceAsset.albumIds : [];
-      const albumMemberships: MediaAssetAlbumMembership[] = sourceAlbumIds.map((albumId) => ({
-        albumId,
-        manualSortOrdinal: null,
-        forceManualOrder: null,
-        manualSortTime: null,
-      }));
-      const albumIds = sourceAlbumIds;
-
-      // Inherit keywords
-      const keywordIds = Array.isArray(sourceAsset.keywordIds) ? [...sourceAsset.keywordIds] : [];
-
-      // Copy into the source asset's folder (never overwriting), create the records,
-      // and only then delete the file from the return folder. Any failure rolls the
-      // copy back and leaves the return file in place for a retry.
-      const placement = await placeEditedFile(absolutePath, destAbsolutePath, async () => {
-      let createdAssetId: string | null = null;
-      try {
-      // Create asset — photoState starts as New
-      const newAsset = await createMediaAsset({
-        filename: editedFilename,
-        mediaType: mediaSupport.mediaType as MediaType,
-        photoState: PhotoState.New,
-        ...inherited,
-        exifCaptureDateTime: exif.captureDateTime,
-        cameraMake: exif.cameraMake,
-        cameraModel: exif.cameraModel,
-        width: exif.width ?? null,
-        height: exif.height ?? null,
-        importedAt: new Date(),
-        originalStorageRootId: sourceStorageRoot.id,
-        originalArchivePath: relativeToRoot,
-        originalFileSizeBytes: fileStat.size,
-        originalContentHash,
-        originalFileFormat,
-        displayStorageType: displayPlan.displayStorageType,
-        displayStorageRootId: displayPlan.displayStorageRootId,
-        displayArchivePath: displayPlan.displayArchivePath,
-        displayDerivedPath: displayPlan.displayDerivedPath,
-        displayFileFormat: displayPlan.displayFileFormat,
-        thumbnailStorageType: thumbnailDerivedPath ? 'derived-root' : null,
-        thumbnailDerivedPath,
-        thumbnailFileFormat,
-        thumbnailUrl: null,
-        albumIds,
-        albumMemberships,
-        keywordIds,
-        sourceAssetId: sourceAsset.id,
-        editMethod,
-      });
-      createdAssetId = newAsset.id;
-
-      // Inherit people from source
-      const sourcePeople: MediaAssetPerson[] = (sourceAsset.people ?? []).map((p) => ({
-        personId: p.personId,
-        displayName: p.displayName,
-        source: 'manual-asset-tag' as const,
-        confirmedAt: null,
-      }));
-      if (sourcePeople.length > 0) {
-        await updateMediaAssetPeople(newAsset.id, sourcePeople);
-      }
-
-      // Link the edited asset back to the source, and remove the now-completed queue entry.
-      await Promise.all([
-        addEditedAssetId(sourceAsset.id, newAsset.id),
-        removeQueueEntry(sourceAsset.id),
-      ]);
-      return newAsset;
-      } catch (err) {
-        if (createdAssetId) {
-          await deleteAssetsByIds([createdAssetId]).catch((cleanupErr) =>
-            log.error(`Failed to roll back asset ${createdAssetId} after import error`, cleanupErr)
-          );
-        }
-        throw err;
-      }
-      });
-      const newAsset = placement.value;
-
-      // Record in history
-      await createEditHistoryEntry({
-        sourceAssetId: sourceAsset.id,
-        sourceFilename: sourceAsset.filename,
-        note: manifestEntry.note,
-        editedFilename,
-        status: 'succeeded',
-        errorMessage: null,
-        editedAssetId: newAsset.id,
-        editMethod,
-      });
-
-      log.info(`Imported edited file ${editedFilename} as asset ${newAsset.id}`);
-      results.push({
-        filename: editedFilename,
-        status: 'imported',
-        assetId: newAsset.id,
-        destPath: sourceFileDir,
-        ...(placement.returnFileRemoved
-          ? {}
-          : { message: `Imported, but the file could not be deleted from the ${path.basename(folders.returnPath)} folder; remove it manually.` }),
-      });
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      log.error(`Failed to import ${editedFilename}`, err);
-      await createEditHistoryEntry({
-        sourceAssetId: manifestEntry.sourceAssetId,
-        sourceFilename: manifestEntry.originalFilename,
-        note: manifestEntry.note,
-        editedFilename,
-        status: 'failed',
-        errorMessage: message,
-        editMethod,
-      });
-      results.push({ filename: editedFilename, status: 'error', message });
-    }
-  }
-
-  const importedCount = results.filter((r) => r.status === 'imported').length;
-  const errorCount = results.filter((r) => r.status === 'error').length;
-  res.json({ results, importedCount, errorCount });
 });
 
 // ─── PATCH /assets/:assetId/edit-method — reclassify an edited copy's method ──

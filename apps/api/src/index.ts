@@ -14,6 +14,7 @@ import { syncUserIndexes } from './repositories/userRepository.js';
 import { syncRoleIndexes } from './repositories/roleRepository.js';
 import { recoverInterruptedMoves } from './moveFiles/moveService.js';
 import { moveFilesDeps } from './moveFiles/productionDeps.js';
+import { startPhotoBridgeAutoImport } from './photoBridge/productionDeps.js';
 
 await connectToMongo();
 
@@ -42,5 +43,7 @@ const app = createServer();
 const server = app.listen(config.port, () => {
   log.info(`Tedography API running on http://localhost:${config.port}`);
 });
+
+startPhotoBridgeAutoImport();
 
 void server;

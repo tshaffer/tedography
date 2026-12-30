@@ -56,6 +56,7 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import PrintIcon from '@mui/icons-material/Print';
 import LockIcon from '@mui/icons-material/Lock';
 import FaceIcon from '@mui/icons-material/Face';
+import SmartToyOutlinedIcon from '@mui/icons-material/SmartToyOutlined';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
@@ -186,6 +187,9 @@ import { EditHistoryArchivesDialog } from './components/editQueue/EditHistoryArc
 import { EditHistoryArchiveViewDialog } from './components/editQueue/EditHistoryArchiveViewDialog';
 import { EditQueueDialog } from './components/editQueue/EditQueueDialog';
 import { ExportQueueResultDialog } from './components/editQueue/ExportQueueResultDialog';
+import { exportNotice, mergeResults } from './components/editQueue/chatGptRequest';
+import { AutoImportNotice } from './components/photoBridge/AutoImportNotice';
+import { usePhotoBridgeAutoImport } from './components/photoBridge/usePhotoBridgeAutoImport';
 import { PublishToGooglePhotosDialog } from './components/publish/PublishToGooglePhotosDialog';
 import { PrintDialog } from './components/print/PrintDialog';
 import { ExportPhotosDialog } from './components/export/ExportPhotosDialog';
@@ -204,7 +208,8 @@ import {
 } from './api/editHistoryApi';
 import { translateNaturalLanguageSearch } from './api/searchApi';
 import type { EditHistoryArchive } from '@tedography/domain';
-import { EditType, EDIT_TYPE_LABELS } from '@tedography/domain';
+import { EditType, EDIT_TYPE_LABELS, isPhotoBridgeFile } from '@tedography/domain';
+import { SHOW_EDIT_TYPE } from './utilities/editTypeVisibility';
 import { ManageAlbumWritersDialog } from './components/albums/ManageAlbumWritersDialog';
 import { AlbumDefaultLocationDialog } from './components/albums/AlbumDefaultLocationDialog';
 import { FillMissingLocationsDialog } from './components/albums/FillMissingLocationsDialog';
@@ -248,6 +253,7 @@ import { AssetPeopleReviewDialog } from './components/people/AssetPeopleReviewDi
 import { ScopedPeopleMaintenanceDialog } from './components/people/ScopedPeopleMaintenanceDialog';
 import { PeopleRecognitionRunSummaryDialog } from './components/people/PeopleRecognitionRunSummaryDialog';
 import { sortVisibleAssetsForTimeline } from './utilities/groupAssetsByDate';
+import { matchesPhotoBridgeFilter, parsePhotoBridgeFilter, photoBridgeFilterOptions, type PhotoBridgeFilter } from './utilities/photoBridgeFilter';
 import { matchesNefFilter, nefFilterOptions, parseNefFilter, type NefFilter } from './utilities/nefFilter';
 import {
   collectKeywordDescendantIds,
@@ -323,6 +329,7 @@ const searchInEditQueueStorageKey = 'tedography.search.inEditQueue';
 const searchEditQueueMatchModeStorageKey = 'tedography.search.editQueueMatchMode';
 const searchRatingMinStorageKey = 'tedography.search.ratingMin';
 const searchNefStorageKey = 'tedography.search.nef';
+const searchPhotoBridgeStorageKey = 'tedography.search.photoBridge';
 const searchKeywordIncludeStorageKey = 'tedography.search.keyword.include';
 const searchKeywordIncludeModeStorageKey = 'tedography.search.keyword.includeMode';
 const searchKeywordExcludeStorageKey = 'tedography.search.keyword.exclude';
@@ -479,7 +486,7 @@ type KeywordQueryState = {
 };
 
 const smartAlbumUnsupportedFiltersMessage =
-  "This search can't be saved as a Smart Album. Smart Albums can hold one keyword, one photo state and one year group, but not excluded keywords, Has keywords, Has confirmed people, reviewable faces, albums, filename, RAW file or Edit Queue filters.";
+  "This search can't be saved as a Smart Album. Smart Albums can hold one keyword, one photo state and one year group, but not excluded keywords, Has keywords, Has confirmed people, reviewable faces, albums, filename, RAW file, PhotoBridge or Edit Queue filters.";
 
 type SearchFilters = {
   photoStates: PhotoState[];
@@ -505,6 +512,7 @@ type SearchFilters = {
   editQueueMatchMode: EditQueueMatchMode;
   ratingMin: number;
   nef: NefFilter;
+  photoBridge: PhotoBridgeFilter;
   locationQuery: string;
 };
 
@@ -3050,6 +3058,7 @@ function getDefaultSearchFilters(): SearchFilters {
     editQueueMatchMode: 'and',
     ratingMin: 0,
     nef: 'any',
+    photoBridge: 'any',
     locationQuery: '',
   };
 }
@@ -3095,6 +3104,7 @@ function searchFiltersEqual(left: SearchFilters | null, right: SearchFilters | n
     left.editQueueMatchMode === right.editQueueMatchMode &&
     left.ratingMin === right.ratingMin &&
     left.nef === right.nef &&
+    left.photoBridge === right.photoBridge &&
     left.locationQuery === right.locationQuery
   );
 }
@@ -3122,7 +3132,8 @@ function hasSearchFilters(filters: SearchFilters): boolean {
     filters.hasAiEditedVersion !== 'any' ||
     filters.inEditQueue !== 'any' ||
     filters.ratingMin > 0 ||
-    filters.nef !== 'any'
+    filters.nef !== 'any' ||
+    filters.photoBridge !== 'any'
   );
 }
 
@@ -3610,7 +3621,7 @@ function AssetCard({
           {showAiQueueBadge && aiQueueEntry ? (
             <span
               style={{ ...cardBadgeChipStyle, backgroundColor: '#9333ea' }}
-              title={`In AI queue: ${EDIT_TYPE_LABELS[aiQueueEntry.editType]}${aiQueueEntry.note ? ` — ${aiQueueEntry.note}` : ''}`}
+              title={`In Edit Queue${SHOW_EDIT_TYPE ? `: ${EDIT_TYPE_LABELS[aiQueueEntry.editType]}` : ''}${aiQueueEntry.note ? ` — ${aiQueueEntry.note}` : ''}`}
             >
               <PsychologyIcon style={cardBadgeIconStyle} />
             </span>
@@ -4559,6 +4570,8 @@ export default function App() {
   const [editQueueExportError, setEditQueueExportError] = useState<string | null>(null);
   const [editQueueExporting, setEditQueueExporting] = useState(false);
   const [editQueueExportDialogOpen, setEditQueueExportDialogOpen] = useState(false);
+  const [editQueueExportForChatGpt, setEditQueueExportForChatGpt] = useState(false);
+  const [autoImportNotice, setAutoImportNotice] = useState<string | null>(null);
   const [editQueueImportResults, setEditQueueImportResults] = useState<ImportEditedResult[] | null>(null);
   const [editQueueImportError, setEditQueueImportError] = useState<string | null>(null);
   const [editQueueImporting, setEditQueueImporting] = useState(false);
@@ -4796,6 +4809,9 @@ export default function App() {
   });
   const [searchNef, setSearchNef] = useState<NefFilter>(() =>
     typeof window === 'undefined' ? 'any' : parseNefFilter(window.localStorage.getItem(searchNefStorageKey))
+  );
+  const [searchPhotoBridge, setSearchPhotoBridge] = useState<PhotoBridgeFilter>(() =>
+    typeof window === 'undefined' ? 'any' : parsePhotoBridgeFilter(window.localStorage.getItem(searchPhotoBridgeStorageKey))
   );
   const [reviewableDetectionAssetIds, setReviewableDetectionAssetIds] = useState<Set<string> | null>(null);
   const [searchKeywordInclude, setSearchKeywordInclude] = useState<KeywordQueryClause[]>(() =>
@@ -5060,7 +5076,11 @@ export default function App() {
     }
     return window.localStorage.getItem(showThumbnailPhotoBridgeEditedBadgesStorageKey) !== 'false';
   });
-  const photoBridgeBadges = usePhotoBridgeBadges(showThumbnailPhotoBridgeReadyBadges || showThumbnailPhotoBridgeEditedBadges, assets, editQueueEntries);
+  const photoBridgeBadges = usePhotoBridgeBadges(
+    showThumbnailPhotoBridgeReadyBadges || showThumbnailPhotoBridgeEditedBadges || searchPhotoBridge !== 'any' || (appliedSearchFilters?.photoBridge ?? 'any') !== 'any',
+    assets,
+    editQueueEntries
+  );
   const [showThumbnailPeopleBadges, setShowThumbnailPeopleBadges] = useState<boolean>(() => {
     if (typeof window === 'undefined') {
       return false;
@@ -5860,6 +5880,10 @@ export default function App() {
   }, [searchNef]);
 
   useEffect(() => {
+    window.localStorage.setItem(searchPhotoBridgeStorageKey, searchPhotoBridge);
+  }, [searchPhotoBridge]);
+
+  useEffect(() => {
     if (!searchHasReviewableFaces) {
       setReviewableDetectionAssetIds(null);
       return;
@@ -6216,6 +6240,13 @@ export default function App() {
     setEditQueueRefreshing(false);
   }
 
+  const autoImportAttention = usePhotoBridgeAutoImport(can('maintenance'), (imported) => {
+    const names = imported.map((i) => i.filename.replace(/(?:__tdg[0-9a-f]+)?_edited_photobridge.*$/i, ''));
+    setAutoImportNotice(`Imported from PhotoBridge: ${names.join(', ')}`);
+    void loadAssets({ showLoading: false, preserveCachedFirstPage: true });
+    void refreshEditQueueDialog();
+  });
+
   function rememberRecentKeywordIds(keywordIds: string[]): void {
     if (keywordIds.length === 0) {
       return;
@@ -6571,6 +6602,7 @@ export default function App() {
       editQueueMatchMode: searchEditQueueMatchMode,
       ratingMin: searchRatingMin,
       nef: searchNef,
+      photoBridge: searchPhotoBridge,
       locationQuery: searchLocationQuery,
     }),
     [
@@ -6599,6 +6631,7 @@ export default function App() {
       searchEditQueueMatchMode,
       searchRatingMin,
       searchNef,
+      searchPhotoBridge,
       searchLocationQuery,
     ]
   );
@@ -6727,6 +6760,7 @@ export default function App() {
         matchesEditQueueFilters &&
         matchesRating &&
         matchesNefFilter(asset, appliedSearchFilters.nef) &&
+        matchesPhotoBridgeFilter(asset, appliedSearchFilters.photoBridge, photoBridgeBadges) &&
         matchesLocation
       );
     });
@@ -6739,6 +6773,7 @@ export default function App() {
     assetsById,
     editQueueAssetIdSet,
     keywords,
+    photoBridgeBadges,
     primaryArea,
     reviewableDetectionAssetIds,
   ]);
@@ -6874,6 +6909,18 @@ export default function App() {
         .sort((a, b) => a.filename.localeCompare(b.filename, undefined, { numeric: true })),
     [assetsById, selectedAssetIds]
   );
+
+  // The selected photos ChatGPT can edit through the Edit Queue, in the order shown.
+  const selectedForChatGpt = useMemo<string[]>(() => {
+    const editable = new Set(
+      selectedAssetIds.filter((id) => {
+        const asset = assetsById.get(id);
+        return asset && !isSlideScanSlide(asset) && (asset.rawOriginal != null || isPhotoBridgeFile(asset.filename));
+      })
+    );
+    const shown = sortedAssetsAfterAdditionalFilters.map((a) => a.id).filter((id) => editable.has(id));
+    return [...new Set([...shown, ...editable])];
+  }, [assetsById, selectedAssetIds, sortedAssetsAfterAdditionalFilters]);
 
   const visibleAssets = useMemo(() => {
     if (primaryArea === 'Search') {
@@ -7226,6 +7273,7 @@ export default function App() {
       filters.hasAiEditedVersion !== 'any' ||
       filters.inEditQueue !== 'any' ||
       filters.nef !== 'any' ||
+      filters.photoBridge !== 'any' ||
       filters.keywordQuery.include.length > 1 ||
       filters.keywordQuery.exclude.length > 0 ||
       // Harmless next to a chosen keyword or person, which already implies it.
@@ -8826,6 +8874,7 @@ export default function App() {
           `Added ${result.addedCount} to the edit queue; skipped ${result.skippedCount} already queued.`
         );
       }
+      if (result.added.length > 0) await handleExportEditQueue(result.added, 'queued');
     } catch (err) {
       console.error('Failed to add to edit queue', err);
       setUpdateError(err instanceof Error ? err.message : 'Failed to add to edit queue');
@@ -8850,41 +8899,47 @@ export default function App() {
     }
   }
 
-  async function handleExportEditQueue(assetIds: string[], forceAssetIds: string[] = []): Promise<void> {
+  /**
+   * Copies photos to the export folder. `purpose`: 'chatgpt' copies the request for ChatGPT too;
+   * 'queued' (exporting what was just queued) stays silent unless something needs attention.
+   */
+  async function handleExportEditQueue(assetIds: string[], purpose: 'export' | 'chatgpt' | 'queued', forceAssetIds: string[] = []): Promise<void> {
+    const again = forceAssetIds.length > 0;
+    const earlier = again ? editQueueExportResults : null;
+    if (!again) setEditQueueExportForChatGpt(purpose === 'chatgpt');
     setEditQueueExportNotice(null);
     setEditQueueExportError(null);
-    setEditQueueExportResults(null);
+    if (!again) setEditQueueExportResults(null);
     setEditQueueExporting(true);
-    setEditQueueExportDialogOpen(true);
+    if (purpose !== 'queued') setEditQueueExportDialogOpen(true);
     try {
       const result = await exportEditQueue(assetIds, forceAssetIds);
-      const { exported, alreadyExported, previouslyExported, conflict, failed } = result.counts;
-      const sentences: string[] = [];
-      if (exported > 0) {
-        sentences.push(`${exported} photo${exported !== 1 ? 's' : ''} copied to ${result.exportPath} and linked.`);
-      }
-      if (alreadyExported > 0) {
-        sentences.push(
-          alreadyExported === 1
-            ? '1 photo linked. Its existing working copy was left untouched.'
-            : `${alreadyExported} photos linked. Their existing working copies were left untouched.`
-        );
-      }
-      const problems: string[] = [];
-      if (previouslyExported > 0) problems.push(`${previouslyExported} exported before but not found`);
-      if (conflict > 0) problems.push(`${conflict} filename conflict${conflict !== 1 ? 's' : ''}`);
-      if (failed > 0) problems.push(`${failed} failed`);
-      if (problems.length > 0) sentences.push(`Needs attention: ${problems.join(', ')}.`);
-      setEditQueueExportNotice(sentences.join(' '));
-      setEditQueueExportResults(result.results);
+      const results = mergeResults(earlier, result.results);
+      setEditQueueExportNotice(exportNotice(results, result.exportPath));
+      setEditQueueExportResults(results);
+      if (results.some((r) => r.status !== 'exported' && r.status !== 'alreadyExported')) setEditQueueExportDialogOpen(true);
       await loadEditFolderFiles();
       await refreshImportCandidateCount();
       await loadEditQueue();
     } catch (err) {
       setEditQueueExportError(err instanceof Error ? err.message : 'Export failed');
+      setEditQueueExportDialogOpen(true);
     } finally {
       setEditQueueExporting(false);
     }
+  }
+
+  /** Queues the photos if they aren't yet, exports them and copies the request for ChatGPT, for just these photos. */
+  async function handleEditWithChatGpt(assetIds: string[]): Promise<void> {
+    if (assetIds.length === 0 || editQueueExporting) return;
+    const toQueue = assetIds.filter((id) => !editQueueAssetIdSet.has(id));
+    try {
+      if (toQueue.length > 0) await bulkAddToEditQueue(toQueue, '', EditType.Unspecified);
+    } catch (err) {
+      setUpdateError(err instanceof Error ? err.message : 'Failed to add to edit queue');
+      return;
+    }
+    await handleExportEditQueue(assetIds, 'chatgpt');
   }
 
   async function handleImportEditedFiles(): Promise<void> {
@@ -10447,6 +10502,7 @@ export default function App() {
     setSearchEditQueueMatchMode(filters.editQueueMatchMode);
     setSearchRatingMin(filters.ratingMin);
     setSearchNef(filters.nef);
+    setSearchPhotoBridge(filters.photoBridge);
     setSearchLocationQuery(filters.locationQuery);
   }
 
@@ -12346,6 +12402,15 @@ export default function App() {
               'Move the files to another storage folder. Albums stay as they are.'
             )
           : null}
+        {can('maintenance') && selectedForChatGpt.length > 0
+          ? renderItem(
+              selectedForChatGpt.length === 1 ? 'Edit with ChatGPT' : `Edit ${selectedForChatGpt.length} Photos with ChatGPT`,
+              selectedSlides.length === 0 && !editQueueExporting,
+              <SmartToyOutlinedIcon fontSize="inherit" style={toolbarIconContentStyle} />,
+              () => void handleEditWithChatGpt(selectedForChatGpt),
+              selectedSlides.length === 0 ? 'Export if needed, and copy the request for ChatGPT' : 'Select either photos or slides, not both'
+            )
+          : null}
         {can('maintenance')
           ? renderItem(
               'Add to Edit Queue…',
@@ -13824,6 +13889,31 @@ export default function App() {
           </div>
         </div>
         <div style={filterSubsectionStyle}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 style={{ ...filterSubsectionTitleStyle, margin: 0 }}>PhotoBridge</h3>
+            <select
+              aria-label="PhotoBridge"
+              value={searchPhotoBridge}
+              onChange={(e) => setSearchPhotoBridge(parsePhotoBridgeFilter(e.target.value))}
+              title="Find photos by whether they were edited with PhotoBridge (ChatGPT)"
+              style={{ marginLeft: 'auto', fontSize: '12px', padding: '3px 4px', minWidth: 0 }}
+            >
+              {photoBridgeFilterOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          {searchPhotoBridge !== 'any' && photoBridgeBadges.status !== 'loaded' ? (
+            <div role="status" style={{ marginTop: '6px', fontSize: '12px', color: photoBridgeBadges.status === 'failed' ? '#b00020' : '#6b7280' }}>
+              {photoBridgeBadges.status === 'failed'
+                ? 'Couldn’t find out which photos were edited, so this search finds none. Switch to another window and back to try again.'
+                : 'Finding out which photos were edited…'}
+            </div>
+          ) : null}
+        </div>
+        <div style={filterSubsectionStyle}>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <h3 style={{ ...filterSubsectionTitleStyle, margin: 0 }}>Location</h3>
           </div>
@@ -14374,6 +14464,39 @@ export default function App() {
               {(isLibraryArea || isSearchArea) ? (
                 <>
                   {(() => {
+                    const photos = selectedForChatGpt.length;
+                    const slides = selectedSlides.length;
+                    const leftOut = selectedAssetIds.length - photos - slides;
+                    const mixed = photos > 0 && slides > 0;
+                    const usable = !mixed && !editQueueExporting && (photos > 0 || (slides > 0 && can('import')));
+                    const count = photos + slides;
+                    const tooltipTitle = mixed
+                      ? 'Edit with ChatGPT: select either photos or slides, not both'
+                      : count === 0
+                        ? selectedAssetIds.length === 0
+                          ? 'Edit with ChatGPT'
+                          : 'ChatGPT can’t edit this kind of file'
+                        : `Edit ${count === 1 ? '' : `${count} `}${slides > 0 ? 'slide' : 'photo'}${count === 1 ? '' : 's'} with ChatGPT${leftOut > 0 ? ` (${leftOut} left out)` : ''}`;
+                    return (
+                      <Tooltip title={tooltipTitle}>
+                        <span>
+                          <button
+                            type="button"
+                            style={{ ...toolbarIconButtonStyle, opacity: usable ? 1 : 0.35 }}
+                            disabled={!usable}
+                            onClick={() => {
+                              if (slides > 0) setSlidesToPrepare({ slides: selectedSlides, otherCount: leftOut });
+                              else void handleEditWithChatGpt(selectedForChatGpt);
+                            }}
+                            aria-label="Edit with ChatGPT"
+                          >
+                            <SmartToyOutlinedIcon fontSize="inherit" style={toolbarIconContentStyle} />
+                          </button>
+                        </span>
+                      </Tooltip>
+                    );
+                  })()}
+                  {(() => {
                     const addableIds = selectedAssetIds.filter((id) => !editQueueAssetIdSet.has(id));
                     const canAddToQueue = addableIds.length > 0;
                     const tooltipTitle =
@@ -14474,7 +14597,7 @@ export default function App() {
                             className="tdg-overflow-item"
                             onClick={() => { setAddToEditQueueDialogMode('edit'); setAddToEditQueueDialogOpen(true); setAiMenuOpen(false); }}
                           >
-                            Edit Note & Type
+                            {SHOW_EDIT_TYPE ? 'Edit Note & Type' : 'Edit Note'}
                           </button>
                           <button
                             type="button"
@@ -14492,7 +14615,7 @@ export default function App() {
                         <button
                           type="button"
                           className="tdg-overflow-item"
-                          onClick={() => { void handleExportEditQueue(editQueueEntries.map((e) => e.assetId)); setAiMenuOpen(false); }}
+                          onClick={() => { void handleExportEditQueue(editQueueEntries.map((e) => e.assetId), 'export'); setAiMenuOpen(false); }}
                         >
                           Export Queue
                         </button>
@@ -16093,7 +16216,9 @@ export default function App() {
         }}
         onRefresh={() => void refreshEditQueueDialog()}
         onRemove={(assetId) => void handleRemoveFromEditQueue(assetId)}
-        onExport={(assetIds) => void handleExportEditQueue(assetIds)}
+        onExport={(assetIds) => void handleExportEditQueue(assetIds, 'export')}
+        onEditWithChatGpt={(assetIds) => void handleEditWithChatGpt(assetIds)}
+        autoImportAttention={autoImportAttention}
         onImport={() => void handleImportEditedFiles()}
         onClearQueue={() => void handleClearEditQueue()}
         onClearFolder={(filenames) => void handleClearEditFolder(filenames)}
@@ -16111,7 +16236,8 @@ export default function App() {
         error={editQueueExportError}
         results={editQueueExportResults}
         exportPath={editFolderInfo?.folders.exportPath ?? null}
-        onExportAnyway={(assetIds) => void handleExportEditQueue(assetIds, assetIds)}
+        forChatGpt={editQueueExportForChatGpt}
+        onExportAnyway={(assetIds) => void handleExportEditQueue(assetIds, 'export', assetIds)}
         onClose={() => {
           setEditQueueExportDialogOpen(false);
           setEditQueueExportNotice(null);
@@ -16119,6 +16245,7 @@ export default function App() {
           setEditQueueExportResults(null);
         }}
       />
+      <AutoImportNotice text={autoImportNotice} onClose={() => setAutoImportNotice(null)} />
       <EditDiagnosticsDialog
         open={editDiagnosticsDialogOpen}
         onClose={() => setEditDiagnosticsDialogOpen(false)}

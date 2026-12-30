@@ -40,11 +40,15 @@ export function PrepareSlidesDialog({ slides, otherCount, onClose }: PrepareSlid
     try {
       await navigator.clipboard.writeText(request);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
     } catch {
       setCopied(false);
     }
   }
+
+  // Copied at once when the slides are ready; the button is there in case the browser refuses.
+  useEffect(() => {
+    if (request) void copy();
+  }, [request]);
 
   return (
     <div style={overlayStyle} onClick={finished ? onClose : undefined}>
@@ -57,7 +61,7 @@ export function PrepareSlidesDialog({ slides, otherCount, onClose }: PrepareSlid
           {request ? (
             <div>
               <div style={{ marginBottom: '6px' }}>
-                Open the PhotoBridge app, then tell ChatGPT:
+                {copied ? <><strong>Copied.</strong> Open the PhotoBridge app and paste this into ChatGPT:</> : 'Open the PhotoBridge app, then tell ChatGPT:'}
               </div>
               <div style={okBoxStyle}>{request}</div>
               {ready.length > 20 ? <div style={{ ...mutedStyle, marginTop: '6px' }}>A PhotoBridge batch holds up to 20 pictures, so ask for these in parts.</div> : null}
@@ -98,7 +102,7 @@ export function PrepareSlidesDialog({ slides, otherCount, onClose }: PrepareSlid
         <div style={footerStyle}>
           {request ? (
             <button type="button" style={buttonStyle} onClick={() => void copy()}>
-              {copied ? 'Copied' : 'Copy for ChatGPT'}
+              {copied ? 'Copy Again' : 'Copy for ChatGPT'}
             </button>
           ) : null}
           {finished ? (

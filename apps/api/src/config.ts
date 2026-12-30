@@ -261,6 +261,8 @@ export const config = {
   // each falls back to editPath — the legacy single-folder layout.
   editExportPath: parseOptionalAbsolutePathEnv('TEDOGRAPHY_EDIT_EXPORT_PATH'),
   editReturnPath: parseOptionalAbsolutePathEnv('TEDOGRAPHY_EDIT_RETURN_PATH'),
+  // Import finished PhotoBridge edits by themselves once approved (see photoBridge/autoImport.ts).
+  photoBridgeAutoImport: parseBooleanEnv(process.env.TEDOGRAPHY_PHOTOBRIDGE_AUTO_IMPORT, true),
   googleApiKey: process.env.GOOGLE_API_KEY?.trim() || null,
   googlePlaces: {
     apiKey: process.env.GOOGLE_PLACES_API_KEY?.trim() || null,

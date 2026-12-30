@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import { SHOW_EDIT_TYPE } from '../../utilities/editTypeVisibility';
 import { EditType, EDIT_TYPE_LABELS, EDIT_TYPE_VALUES } from '@tedography/domain';
 
 interface AddToEditQueueDialogProps {
@@ -149,14 +150,14 @@ export function AddToEditQueueDialog({
 
   const isEdit = mode === 'edit';
   const title = isEdit
-    ? 'Edit Queue Note & Type'
+    ? SHOW_EDIT_TYPE ? 'Edit Queue Note & Type' : 'Edit Queue Note'
     : assetCount === 1
       ? 'Add to Edit Queue'
       : `Add ${assetCount} Photos to Edit Queue`;
   const subtitle =
     assetCount === 1
       ? assetFilename
-      : `${assetCount} photos — each gets the same edit type and note`;
+      : `${assetCount} photos — each gets the same ${SHOW_EDIT_TYPE ? 'edit type and note' : 'note'}`;
 
   function handleConfirm(): void {
     onConfirm(note.trim(), editType);
@@ -176,6 +177,8 @@ export function AddToEditQueueDialog({
           ) : null}
         </div>
         <div style={bodyStyle}>
+          {SHOW_EDIT_TYPE ? (
+          <>
           <label style={labelStyle}>
             Edit Type
           </label>
@@ -188,6 +191,8 @@ export function AddToEditQueueDialog({
               <option key={value} value={value}>{EDIT_TYPE_LABELS[value]}</option>
             ))}
           </select>
+          </>
+          ) : null}
           <label style={labelStyle}>
             Note (optional)
           </label>
