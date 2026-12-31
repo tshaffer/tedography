@@ -9,6 +9,7 @@ import { resolveSafeAbsolutePath } from '../import/storagePathUtils.js';
 import {
   buildSuppliedDisplayRelativePath,
   checkDisplayJpeg,
+  MIN_SUPPLIED_DISPLAY_LONG_EDGE,
   promoteTemporaryFile,
   removeFileQuietly,
   storeSuppliedDisplayCopy
@@ -152,6 +153,17 @@ const versionFields = (version: PhotoDisplayVersion): RawPhotoAssetUpdate => ({
   height: version.height
 });
 
+/**
+ * The smallest long edge a finished edit may have. Normally the usual limit, which catches
+ * thumbnails imported by mistake; but a tight crop of a photo that is already small (an
+ * 803 x 698 crop of a distant cyclist, say) is fine as long as it is no smaller than what
+ * the photo shows now.
+ */
+export function smallestEditLongEdge(asset: Pick<MediaAsset, 'width' | 'height'>): number {
+  const shown = Math.max(asset.width ?? 0, asset.height ?? 0);
+  return shown > 0 ? Math.min(MIN_SUPPLIED_DISPLAY_LONG_EDGE, shown) : MIN_SUPPLIED_DISPLAY_LONG_EDGE;
+}
+
 /** Stores a JPEG as the photo's display. The JPEG given is copied, never moved or changed. */
 async function addVersion(
   asset: MediaAsset,
@@ -160,7 +172,7 @@ async function addVersion(
   origin: Pick<PhotoDisplayVersion, 'source' | 'sourceFilename'>,
   deps: RawPhotoDeps
 ): Promise<MediaAsset> {
-  const check = await checkDisplayJpeg(jpegPath, origin.source === 'rotation' ? 1 : undefined);
+  const check = await checkDisplayJpeg(jpegPath, origin.source === 'rotation' ? 1 : smallestEditLongEdge(asset));
   if (!check.ok) throw new RawPhotoError('INVALID_INPUT', check.reason);
   const contentHash = await deps.hashFile(jpegPath);
   const versions = asset.displayVersions ?? [];

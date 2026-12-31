@@ -277,6 +277,28 @@ describe('replace, restore and rotate', () => {
     await assert.rejects(replaceRawPhotoDisplay('a', path.join(work, 'returned/bad.jpg'), 'bad.jpg', deps()), RawPhotoError);
     assert.equal(assets.get('a')!.displayArchivePath, 'Trip/_DSC1302.jpg');
   });
+  it('accepts a small edit only of a photo that is no larger now, at its own size', async () => {
+    await attached();
+    const small = path.join(work, 'returned/small.jpg');
+    const sha = await jpeg(small, 812, 720, '#484');
+    const before = assets.get('a')!;
+    await assert.rejects(replaceRawPhotoDisplay('a', small, 'small.jpg', deps()), /too small \(812×720; at least 1000 px/);
+    assert.deepEqual(assets.get('a'), before);
+    // No known size: the usual limit.
+    assets.set('a', { ...before, width: null, height: null } as unknown as MediaAsset);
+    await assert.rejects(replaceRawPhotoDisplay('a', small, 'small.jpg', deps()), /at least 1000 px/);
+    // Smaller than what it shows now, on the long edge.
+    assets.set('a', { ...before, width: 700, height: 830 });
+    await assert.rejects(replaceRawPhotoDisplay('a', small, 'small.jpg', deps()), /at least 830 px/);
+    assets.set('a', { ...before, width: 803, height: 698 });
+    const after = await replaceRawPhotoDisplay('a', small, 'small.jpg', deps());
+    assert.deepEqual([after.width, after.height, after.displayContentHash], [812, 720, sha]);
+    assert.equal(await computeSha256ForFile(inLibrary(after.displayArchivePath!)), sha);
+    assert.deepEqual(kept(after), kept(before));
+    // The earlier picture can still be restored.
+    assert.equal((await restoreRawPhotoDisplay('a', 'original', deps())).displayContentHash ?? null, null);
+  });
+
   it('leaves nothing behind when the record cannot be saved', async () => {
     await attached();
     const edit = path.join(work, 'returned/e.jpg');
