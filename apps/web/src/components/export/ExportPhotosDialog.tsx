@@ -32,6 +32,7 @@ interface ExportResult {
 }
 
 type Phase = 'idle' | 'exporting' | 'done';
+type Destination = 'downloads' | 'folder';
 
 // ─── Styles (mirrors PublishToGooglePhotosDialog.tsx) ────────────────────────
 
@@ -130,12 +131,6 @@ const primaryButtonStyle: CSSProperties = {
   fontWeight: 500,
 };
 
-const disabledButtonStyle: CSSProperties = {
-  ...primaryButtonStyle,
-  opacity: 0.5,
-  cursor: 'default',
-};
-
 const infoBoxStyle: CSSProperties = {
   backgroundColor: '#f0f9ff',
   border: '1px solid #bae6fd',
@@ -199,12 +194,27 @@ function dedupeFilename(originalFilename: string, extension: string, usedCounts:
   return count === 0 ? key : `${base} (${count + 1}).${extension}`;
 }
 
+// Chrome won't let a page open Downloads (or Desktop or Documents) as a folder, so saving there
+// goes through an ordinary browser download. Chrome never replaces a file that is already there.
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export function ExportPhotosDialog({ open, assetIds, assetsById, onClose }: ExportPhotosDialogProps): ReactElement | null {
   const [format, setFormat] = useState<ExportFormat>('jpeg');
   const [phase, setPhase] = useState<Phase>('idle');
   const [results, setResults] = useState<ExportResult[]>([]);
+  const [destination, setDestination] = useState<Destination>('folder');
   const [error, setError] = useState<string | null>(null);
 
   if (!open) return null;
@@ -230,7 +240,24 @@ export function ExportPhotosDialog({ open, assetIds, assetsById, onClose }: Expo
       return;
     }
 
+    await exportPhotos('folder', async (blob, filename) => {
+      const fileHandle = await dirHandle.getFileHandle(filename, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+    });
+  }
+
+  async function handleSaveToDownloads(): Promise<void> {
+    await exportPhotos('downloads', async (blob, filename) => downloadBlob(blob, filename));
+  }
+
+  async function exportPhotos(
+    to: Destination,
+    save: (blob: Blob, filename: string) => Promise<void>
+  ): Promise<void> {
     setError(null);
+    setDestination(to);
     setPhase('exporting');
     const usedNames = new Map<string, number>();
     const nextResults: ExportResult[] = [];
@@ -246,10 +273,7 @@ export function ExportPhotosDialog({ open, assetIds, assetsById, onClose }: Expo
       try {
         const blob = await fetchExportedAssetBlob(assetId, format);
         const filename = dedupeFilename(asset.filename, extensionForExport(format, asset), usedNames);
-        const fileHandle = await dirHandle.getFileHandle(filename, { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(blob);
-        await writable.close();
+        await save(blob, filename);
         nextResults.push({ assetId, filename, status: 'exported' });
       } catch (err) {
         nextResults.push({
@@ -300,7 +324,13 @@ export function ExportPhotosDialog({ open, assetIds, assetsById, onClose }: Expo
               Exporting {assetIds.length} photo{assetIds.length !== 1 ? 's' : ''}…
             </p>
           ) : (
-            <div style={infoBoxStyle}>Done.</div>
+            <div style={infoBoxStyle}>
+              {destination === 'downloads' && exportedCount > 0
+                ? `Done. Chrome saves ${exportedCount === 1 ? 'the photo' : 'the photos'} in its Downloads folder.${
+                    exportedCount > 1 ? ' If it asks whether to allow multiple downloads, click Allow.' : ''
+                  }`
+                : 'Done.'}
+            </div>
           )}
           {renderResultsList()}
         </>
@@ -311,7 +341,7 @@ export function ExportPhotosDialog({ open, assetIds, assetsById, onClose }: Expo
     return (
       <>
         {!supportsDirectoryPicker ? (
-          <div style={errorBoxStyle}>Choosing a folder requires Chrome or Edge.</div>
+          <div style={errorBoxStyle}>Choosing a folder requires Chrome or Edge. You can still save to Downloads.</div>
         ) : null}
         {error ? <div style={errorBoxStyle}>{error}</div> : null}
         <div>
@@ -350,8 +380,9 @@ export function ExportPhotosDialog({ open, assetIds, assetsById, onClose }: Expo
           </div>
         </div>
         <p style={{ margin: 0, fontSize: '12px', color: '#9ca3af' }}>
-          {assetIds.length} photo{assetIds.length !== 1 ? 's' : ''} selected. You'll be asked to choose a
-          destination folder — files are converted and saved there directly.
+          {assetIds.length} photo{assetIds.length !== 1 ? 's' : ''} selected. Save to your Downloads folder, or
+          choose another folder. Chrome doesn't allow choosing Downloads, Desktop or Documents itself, but a
+          folder inside one of them is fine.
         </p>
       </>
     );
@@ -380,11 +411,14 @@ export function ExportPhotosDialog({ open, assetIds, assetsById, onClose }: Expo
         <button type="button" style={cancelButtonStyle} onClick={handleClose}>Cancel</button>
         <button
           type="button"
-          style={supportsDirectoryPicker ? primaryButtonStyle : disabledButtonStyle}
+          style={supportsDirectoryPicker ? cancelButtonStyle : { ...cancelButtonStyle, opacity: 0.5, cursor: 'default' }}
           disabled={!supportsDirectoryPicker}
           onClick={() => void handleChooseFolderAndExport()}
         >
           Choose Folder &amp; Export
+        </button>
+        <button type="button" style={primaryButtonStyle} onClick={() => void handleSaveToDownloads()}>
+          Save to Downloads
         </button>
       </div>
     );
