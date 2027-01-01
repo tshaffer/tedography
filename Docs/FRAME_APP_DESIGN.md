@@ -1,6 +1,6 @@
 # Tedography Frame: Design
 
-Status: December 19, 2026. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Step 2, Send to Frame, is built in Tedography. Step 3, captions and the remembered display, is built too. Showing several photos at once is proposed, not built: see [Layouts](#layouts-several-photos-at-once-proposed).
+Status: January 1, 2027. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Step 2, Send to Frame, is built in Tedography. Step 3, captions and the remembered display, is built too. Step 4, showing several photos at once, is built in the Frame app but not yet tried on the Thunderbolt Display; steps 5 and 6 are proposed: see [Layouts](#layouts-several-photos-at-once).
 
 A small Mac app that plays photos on an external monitor like a digital picture frame, while the main display stays free for other work. The frame will be the Thunderbolt Display (2560 × 1440); the 4K Samsung stays the main display. Tedography sends it a show; after that it runs on its own, with Tedography stopped and the photo drive unplugged.
 
@@ -79,8 +79,8 @@ A native Swift app (SwiftUI, with AppKit for windows and displays).
 
 - **Library:** shows live in `~/Library/Application Support/Tedography Frame/`. A simple list lets you play, rename or delete them.
 - **Replacing a show that's playing:** the new version takes over at the next photo change.
-- **Playback:** crossfade, shuffle, loop, and 1, 3, 5, 10, 15 or 30 seconds per photo. The crossfade is shorter when photos change quickly. Shuffle shows every photo once before repeating any. Only the current and next photos are held in memory.
-- **Fit on Screen:** every photo is scaled up or down to be as large as the screen allows, keeping its aspect ratio. The whole photo always shows, centered, never cropped or stretched. Any space left over is black, such as at the sides of a portrait photo.
+- **Playback:** crossfade, shuffle, loop, and 1, 3, 5, 10, 15 or 30 seconds per photo. The crossfade is shorter when photos change quickly. Shuffle shows every photo once before repeating any. Only the current and next screens' photos are held in memory.
+- **Fit on Screen:** a photo shown alone is scaled up or down to be as large as the screen allows, keeping its aspect ratio. The whole photo always shows, centered, never cropped or stretched. Any space left over is black, such as at the sides of a portrait photo.
 - **Controls:** pause, next, previous and time per photo. They appear when the mouse moves and hide after 3 seconds. Space, ← →, F and Esc work as in Tedography's slideshow.
 - **Display:** remembers the last display a show was full screen on, by the ID macOS gives it, and opens shows there full screen. If that display is disconnected during a full-screen show, the show pauses and waits instead of taking over the main one, then continues when the display is back. A show started while it's disconnected opens in an ordinary window. Working on the main display doesn't interrupt the show.
 - **Staying awake:** prevents display sleep only while a show is playing.
@@ -88,9 +88,9 @@ A native Swift app (SwiftUI, with AppKit for windows and displays).
 
 **Captions** are optional small text over the photo, off by default: the date it was taken and the place, such as "June 4, 2019 · Florence". When on, a caption fades in at the bottom left with each photo and fades out after about 8 seconds; at 5 seconds per photo or less, it stays as long as the photo. The C key and a button turn captions on or off while a show plays, if the show was sent with them. A photo with no date or place shows only what it has, or nothing. People's names aren't included.
 
-## Layouts: several photos at once (proposed)
+## Layouts: several photos at once
 
-Status: January 1, 2027. Being worked out; nothing here is built. **Asked for** and **Decided** mark what Ted has asked for or settled. The rest is suggested.
+Status: January 1, 2027. Step 4 is built in the Frame app: the layouts, the Layouts panel, click to enlarge, and layout settings that survive sending again. Steps 5 and 6 are not built. The Step column under [Controls](#controls) shows which is which. **Asked for** and **Decided** mark what Ted has asked for or settled. The rest is suggested.
 
 **Why:** the screen is large enough that a photo doesn't need all of it. The aim is to see several photos at once, each at a comfortable size, and not to fill the screen. Black space is fine.
 
@@ -217,7 +217,7 @@ Possible later: favorites that appear more often or get the large position, and 
 2. **Send to Frame.** The dialog, API route and export. Done when an album goes from Tedography to the monitor in one step.
 3. **Frame behavior.** Remembered display, disconnect and reconnect, captions.
 
-Proposed, for [layouts](#layouts-several-photos-at-once-proposed):
+For [layouts](#layouts-several-photos-at-once), with step 4 built and steps 5 and 6 proposed:
 
 4. **Automatic layouts.** Groups of up to four neighboring photos, chosen by shape; the layout checklist, more time for shared screens, click to enlarge, and layout settings that survive sending again. Frame app only.
 5. **Better matches.** Keywords, capture times and always full screen, in both apps.
@@ -231,6 +231,6 @@ Proposed, for [layouts](#layouts-several-photos-at-once-proposed):
 
 ## Not in the first version
 
-TV-specific features, people's names in captions, videos, music, automatic album updates, several photos at once (now proposed above), on/off schedules, starting at login, remote control, and iPad or Apple TV versions. The package format leaves room for them.
+TV-specific features, people's names in captions, videos, music, automatic album updates, several photos at once (since built, in step 4), on/off schedules, starting at login, remote control, and iPad or Apple TV versions. The package format leaves room for them.
 
 A TV connected by HDMI should work as an ordinary external display, but the first version isn't tested on one and does nothing special for it (such as working around a TV that turns itself off).
