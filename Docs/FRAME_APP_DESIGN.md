@@ -1,6 +1,6 @@
 # Tedography Frame: Design
 
-Status: December 19, 2026. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Step 2, Send to Frame, is built in Tedography. Step 3, captions and the remembered display, is built too.
+Status: December 19, 2026. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Step 2, Send to Frame, is built in Tedography. Step 3, captions and the remembered display, is built too. Showing several photos at once is proposed, not built: see [Layouts](#layouts-several-photos-at-once-proposed).
 
 A small Mac app that plays photos on an external monitor like a digital picture frame, while the main display stays free for other work. The frame will be the Thunderbolt Display (2560 × 1440); the 4K Samsung stays the main display. Tedography sends it a show; after that it runs on its own, with Tedography stopped and the photo drive unplugged.
 
@@ -88,11 +88,140 @@ A native Swift app (SwiftUI, with AppKit for windows and displays).
 
 **Captions** are optional small text over the photo, off by default: the date it was taken and the place, such as "June 4, 2019 · Florence". When on, a caption fades in at the bottom left with each photo and fades out after about 8 seconds; at 5 seconds per photo or less, it stays as long as the photo. The C key and a button turn captions on or off while a show plays, if the show was sent with them. A photo with no date or place shows only what it has, or nothing. People's names aren't included.
 
+## Layouts: several photos at once (proposed)
+
+Status: January 1, 2027. Being worked out; nothing here is built. **Asked for** and **Decided** mark what Ted has asked for or settled. The rest is suggested.
+
+**Why:** the screen is large enough that a photo doesn't need all of it. The aim is to see several photos at once, each at a comfortable size, and not to fill the screen. Black space is fine.
+
+**Decided:**
+
+- Usually 2 to 4 photos at once, sometimes 1.
+- Sized for someone at a desk, 2 to 3 feet away.
+- Whether the photos are equal in size depends on the mix of portraits and landscapes.
+- The app chooses the layouts automatically, within the controls below.
+- Layout settings survive sending the show again.
+- "Always full screen" is set on a photo once and applies in every show.
+- With shuffle off, photos may move a few places to make better groups.
+- Clicking to enlarge a photo pauses the show until it's clicked again.
+- The whole screen changes at once, not one photo at a time.
+- All the layouts below are approved as they appear in the mockup.
+- The Frame app's controls for step 4 are approved as they appear in the mockup: see [The Layouts panel](#the-layouts-panel).
+
+### The layouts
+
+Every photo is still shown whole, never cropped. Sizes are for the 27-inch Thunderbolt Display with uncropped 4:3 and 3:4 photos, before a small gap between them.
+
+| Photos | Layout | Size of each photo, in inches |
+|---|---|---|
+| 1 landscape | Alone | 17.6 × 13.2 |
+| 1 portrait | Alone | 9.9 × 13.2 |
+| 2 portraits | Side by side | 9.9 × 13.2 |
+| 2 landscapes | Side by side | 11.8 × 8.8 |
+| 1 landscape, 1 portrait | Side by side, same height | 15.1 × 11.3 and 8.5 × 11.3 |
+| 3 portraits | In a row | 7.8 × 10.5 |
+| 3 landscapes | One large, two stacked beside it | 15.7 × 11.8 and 7.8 × 5.9 |
+| 1 landscape, 2 portraits | Landscape large, portraits stacked beside it | 17.6 × 13.2 and 5.0 × 6.6 |
+| 1 portrait, 2 landscapes | Portrait large, landscapes stacked beside it | 9.9 × 13.2 and 8.8 × 6.6 |
+| 4 portraits | In a row | 5.9 × 7.8 |
+| 4 landscapes, or any mix of 4 | Two rows of two, all the same height | Landscapes 8.8 × 6.6, portraits 5.0 × 6.6 |
+
+- **Equal or not:** two or four photos are the same height. Three are equal when all are portraits; otherwise one is large, with two smaller ones beside it.
+- **Smallest size:** the smallest photos here are about a 5 × 7 print, comfortable from a desk. The app uses a layout only if every photo's short side is at least about 4.5 inches, which also rules out layouts that don't suit a cropped photo. This is a fixed rule, not a control.
+- **Actual shape decides**, because crops vary. The table's "portrait" and "landscape" are only the common cases.
+- **Panoramas** are shown alone or stacked in twos: two at 2.27:1 are each 15.0 × 6.6.
+
+### Choosing what to show
+
+- **Planned one cycle at a time.** Each cycle through the show gets new groupings, settled before it starts, so ← returns to the same screen and the next one loads early.
+- **Every photo appears once per cycle**, as now.
+- **Singles** are occasional: about one screen in six when "1 photo" is allowed, plus photos marked always full screen and any that suit no group.
+- **Shuffle on:** photos can be matched from anywhere in the show. **Shuffle off:** a photo may move a few places, about five at most, to join a better group, so the order stays nearly the same. In step 4, before the app has keywords or capture times, it groups only photos that are next to each other in the show, and shuffles the groups.
+- **Photos that belong together** (asked for: by keyword). Most screens show a group, so how well its photos go together matters more than which layout it uses. Shared keywords come first, then date, then place in the show:
+  - A specific keyword counts more than a broad one, such as `Flowers` over `Nature`.
+  - A keyword that is rare in the show counts more. One that every photo has can't help choose.
+  - Related keywords, such as `Nature / Flowers` and `Nature / Birds`, are a weaker match.
+- **The whole screen changes at once**, with the crossfade used now. Changing one photo at a time was mocked up too, and not chosen.
+
+### Controls
+
+Tedography controls what's in a show and anything about particular photos. The Frame app controls how the show plays, because that's best adjusted while looking at the screen. These are the new controls; the existing ones stay where they are.
+
+| Control | Does | Where | Step |
+|---|---|---|---|
+| Allowed layouts (asked for) | A checklist of the layouts above, grouped by number of photos, so a whole number can be turned off at once | Frame app, per show | 4 |
+| More time for shared screens | About 1.5× for two photos, 2× for three and 2.5× for four; can be turned off | Frame app, per show | 4 |
+| Click to enlarge | Shows one photo of a shared screen at full size and pauses the show; clicking again goes back and carries on, unless the show was already paused | Frame app | 4 |
+| Always full screen (asked for) | The photo is always shown alone, as large as the screen allows, in every show. Saved with the photo in Tedography; a change reaches the frame when the show is sent again | Tedography | 5 |
+| Group photos by | Automatic, Same keyword, Same day or Anything that fits | Frame app, per show | 5 |
+| Show together (asked for) | These photos share a screen, or follow one another if they don't fit one | Tedography | 6 |
+| Never together (asked for) | These photos never share a screen | Tedography | 6 |
+
+When they conflict: always full screen, then never together, then show together, then the automatic choice.
+
+Matching by keyword may cover much of the last two. A keyword given only to certain photos, such as `Frame / Beach trio`, would draw them together, though it wouldn't guarantee it.
+
+Choices about particular photos belong in Tedography because sending a show again replaces the app's copy, and the package knows its photos only by numbered files.
+
+Double-click already turns full screen on or off. Click to enlarge has to wait a moment to be sure a click isn't the first of two, so a double-click never enlarges a photo.
+
+Fixed, with no control: a thin black gap between photos, and the large photo alternating between left and right. Each photo has its own caption.
+
+### The Layouts panel
+
+The control bar gains one button, Layouts, to the right of the time per photo. It opens a panel above the bar, and closes it again. The controls don't fade while the panel is open.
+
+- **Layouts are small pictures**, clicked to turn on or off, in groups by number of photos:
+  - **1 photo:** Alone
+  - **2 photos:** Portraits, Landscapes, One of each, Panoramas
+  - **3 photos:** Portraits, Landscapes, Large landscape, Large portrait
+  - **4 photos:** Portraits, Two rows. Two rows covers four landscapes and any mix of four.
+- **Each group has a checkbox** that turns all of its layouts on or off. A dash means only some are on.
+- **All layouts are on** to start with.
+- **More time for shared screens** is a switch, on to start with. Under it are the actual times for the chosen time per photo, such as "15 seconds for 2 photos, 20 for 3, 25 for 4" at 10 seconds.
+- **Changes start with the next screen**, so the one on view doesn't rearrange itself.
+- **A photo that fits no allowed layout is shown alone**, even with "1 photo" off. Otherwise it would never appear.
+
+**Click to enlarge:** the enlarged photo shows "Paused. Click the photo to go back." just above the control bar. It fades with the controls after 3 seconds.
+
+"Group photos by" joins this panel in step 5. It isn't mocked up yet.
+
+### Keeping layout settings
+
+The Frame app's layout settings (allowed layouts, more time for shared screens and, from step 5, group photos by) are kept in the show's `show.json`. When a show replaces one with the same name, the app copies the old show's layout settings into the new one. Tedography doesn't send them, so the two can't disagree. The time per photo, shuffle and captions still come from the Send to Frame dialog each time.
+
+### Changes to the package
+
+Step 4 needs none from Tedography: the app reads each photo's shape from its file.
+
+Step 5 adds optional fields to each photo, written by `apps/api/src/frame/`:
+
+- **Capture time**, because the caption's date is finished text and is often missing.
+- **Keyword IDs, with their parents' IDs, not names.** The app only needs to know that photos match, and this keeps people's names out of the package.
+- **Always full screen.**
+
+Optional fields can stay in `formatVersion` 1: older copies of the app ignore them, and older shows play without them. Changes to keywords reach the frame when the show is sent again.
+
+### Open questions
+
+1. How many photos have keywords? Not yet checked. If few do, date will do most of the work.
+2. Are "show together" and "never together" still needed after using steps 4 and 5?
+
+Mockup, with real photos at full size: "Tedography Frame layouts", in Ted's Figma drafts. Its layouts and controls were approved on January 1, 2027, including full captions on small photos, which wrap onto two lines. It uses a 20-pixel gap between photos. Its icons and font are stand-ins for Apple's. It has no link here because it contains family photos.
+
+Possible later: favorites that appear more often or get the large position, and a key that flags a bad grouping while watching. The second would need a way to send choices back to Tedography, which the design avoids now.
+
 ## Build order
 
 1. **Package and player.** Agree on the format, then build the app against a hand-made package: crossfade, shuffle, loop, controls, staying awake. Done when it runs overnight on the external monitor while the main display is in use.
 2. **Send to Frame.** The dialog, API route and export. Done when an album goes from Tedography to the monitor in one step.
 3. **Frame behavior.** Remembered display, disconnect and reconnect, captions.
+
+Proposed, for [layouts](#layouts-several-photos-at-once-proposed):
+
+4. **Automatic layouts.** Groups of up to four neighboring photos, chosen by shape; the layout checklist, more time for shared screens, click to enlarge, and layout settings that survive sending again. Frame app only.
+5. **Better matches.** Keywords, capture times and always full screen, in both apps.
+6. **Show together and never together**, if they're still needed.
 
 ## Testing
 
@@ -102,6 +231,6 @@ A native Swift app (SwiftUI, with AppKit for windows and displays).
 
 ## Not in the first version
 
-TV-specific features, people's names in captions, videos, music, automatic album updates, pairs of portrait photos, on/off schedules, starting at login, remote control, and iPad or Apple TV versions. The package format leaves room for them.
+TV-specific features, people's names in captions, videos, music, automatic album updates, several photos at once (now proposed above), on/off schedules, starting at login, remote control, and iPad or Apple TV versions. The package format leaves room for them.
 
 A TV connected by HDMI should work as an ordinary external display, but the first version isn't tested on one and does nothing special for it (such as working around a TV that turns itself off).
