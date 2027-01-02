@@ -2,7 +2,7 @@
 
 Status: January 2, 2027. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Step 2, Send to Frame, is built in Tedography. Step 3, captions and the remembered display, is built too. Step 4, showing several photos at once, is built in the Frame app but not yet tried on the Thunderbolt Display; steps 5 and 6 are proposed: see [Layouts](#layouts-several-photos-at-once). A show can be sent as links instead of copies: see [Copies or links](#copies-or-links).
 
-Designed but not built: [Managing shows in Tedography](#managing-shows-in-tedography), and [The control window](#the-control-window), which moves the controls to the main display. Until they are, the other sections describe the apps as they work now.
+[The control window](#the-control-window), step 7, is built: it moves the controls to the main display. Designed but not built: [Managing shows in Tedography](#managing-shows-in-tedography). Until it is, the other sections describe the apps as they work now.
 
 A small Mac app that plays photos on an external monitor like a digital picture frame, while the main display stays free for other work. The frame will be the Thunderbolt Display (2560 × 1440); the 4K Samsung stays the main display. Tedography sends it a show; after that it runs on its own, with Tedography stopped and, unless the show uses links, the photo drive unplugged.
 
@@ -11,7 +11,7 @@ A small Mac app that plays photos on an external monitor like a digital picture 
 1. In Tedography, select photos or open an album and choose **⋯ → Send to Frame…**.
 2. Choose the show's name, time per photo, shuffle, captions on or off, and copies or links. Click **Send**.
 3. Tedography Frame opens and starts the show.
-4. The first time, drag its window to the external monitor and make it full screen. It remembers that display.
+4. The show plays full screen on the external monitor, and its controls appear on the main display. To use a different monitor, choose it there; the app remembers it.
 
 Sending a show with the same name replaces it.
 
@@ -109,8 +109,8 @@ A native Swift app (SwiftUI, with AppKit for windows and displays).
 - **Replacing a show that's playing:** the new version takes over at the next photo change.
 - **Playback:** crossfade, shuffle, loop, and 1, 3, 5, 10, 15 or 30 seconds per photo. The crossfade is shorter when photos change quickly. Shuffle shows every photo once before repeating any. Only the current and next screens' photos are held in memory.
 - **Fit on Screen:** a photo shown alone is scaled up or down to be as large as the screen allows, keeping its aspect ratio. The whole photo always shows, centered, never cropped or stretched. Any space left over is black, such as at the sides of a portrait photo.
-- **Controls:** pause, next, previous and time per photo. They appear when the mouse moves and hide after 3 seconds. Space, ← →, F and Esc work as in Tedography's slideshow. To change: [The control window](#the-control-window).
-- **Display:** remembers the last display a show was full screen on, by the ID macOS gives it, and opens shows there full screen. If that display is disconnected during a full-screen show, the show pauses and waits instead of taking over the main one, then continues when the display is back. A show started while it's disconnected opens in an ordinary window. Working on the main display doesn't interrupt the show.
+- **Controls:** pause, next, previous and time per photo. They appear when the mouse moves and hide after 3 seconds. Space, ← →, F and Esc work as in Tedography's slideshow. This is how it works with only one display; with two, see [The control window](#the-control-window).
+- **Display:** remembers the display chosen in the control window, by the ID macOS gives it, and opens shows there full screen. Until one is chosen, it uses the first that isn't the main display. If that display is disconnected during a full-screen show, the show pauses and waits instead of taking over the main one, then continues when the display is back. A show started while it's disconnected opens in an ordinary window. Working on the main display doesn't interrupt the show.
 - **Staying awake:** prevents display sleep only while a show is playing.
 - **Bad files:** an unreadable photo is skipped and logged; the show keeps going. For linked photos, see [Copies or links](#copies-or-links).
 
@@ -292,7 +292,7 @@ Tedography sets each show's initial settings (asked for):
 
 A new show starts with the settings used last. They can be changed later in the show editor.
 
-**Changes made while watching** are remembered by the Frame app for that show, in a file of its own. Editing the show's photos leaves them alone. Changing its settings in Tedography replaces them. This is assumed, not yet confirmed: see [Open questions](#open-questions-1).
+**Changes made while watching** are remembered by the Frame app for that show, in a file of its own. Editing the show's photos leaves them alone. Changing its settings in Tedography replaces them. This is assumed, not yet confirmed: see [Open question](#open-question).
 
 ### Changes to the package for managing shows
 
@@ -307,22 +307,22 @@ These are optional additions, so `formatVersion` stays the same. Both apps have 
 
 ## The control window
 
-Status: January 2, 2027. Designed, not built. Frame app only.
+Status: January 2, 2027. Built, in the Frame app only.
 
-**Why (asked for):** the pointer should never have to leave the main display. Now the controls appear over the photos, on the Thunderbolt Display.
+**Why (asked for):** the pointer should never have to leave the main display. Before this, the controls appeared over the photos, on the Thunderbolt Display.
 
 **The big display shows only photos and captions. Everything to click is in one window on the main display.** It's the Shows window with these added:
 
 - **Preview:** a small live copy of what's on the big display.
 - **Playback:** previous, pause, next, time per photo, and captions.
-- **Layouts:** the [Layouts panel](#the-layouts-panel).
+- **Layouts:** the same choices as [the Layouts panel](#the-layouts-panel), in a tab beside the list of shows.
 - **Messages:** missing photos, or a drive or display that isn't connected.
 - **Shows:** the list.
 - **Display** and **Stop:** choose where to play, and end the show.
 
 Everything that needs the pointer on the big display has a replacement:
 
-| Now | Instead |
+| Before | Instead |
 |---|---|
 | Move the mouse there to see the controls | They're in the control window |
 | Click a photo there to enlarge it | Click it in the preview; it enlarges on the big display |
@@ -338,10 +338,9 @@ The controls aren't in Tedography because they would stop working whenever it is
 
 Possible later: a menu bar icon with pause and next, to use while another app is active.
 
-### Open questions
+### Open question
 
-1. Are changes made while watching remembered for the show, as assumed above, kept for that viewing only, or saved to the show in Tedography?
-2. The control window isn't mocked up. Does it need to be before it's built?
+Are changes made while watching remembered for the show, as assumed above, kept for that viewing only, or saved to the show in Tedography?
 
 ## Build order
 
@@ -355,7 +354,7 @@ For [layouts](#layouts-several-photos-at-once), with step 4 built and steps 5 an
 5. **Better matches.** Keywords, capture times and always full screen, in both apps.
 6. **Show together and never together**, if they're still needed.
 
-For [managing shows](#managing-shows-in-tedography) and [the control window](#the-control-window), all designed but not built. Step 7 can come before or after the others; 9 and 10 need 8. None of them needs steps 5 or 6.
+For [managing shows](#managing-shows-in-tedography) and [the control window](#the-control-window), with step 7 built and the others designed; 9 and 10 need 8. None of them needs steps 5 or 6.
 
 7. **Control window.** The preview, controls, display menu and Stop on the main display. Frame app only. Done when a show can be started, adjusted and stopped without the pointer leaving the main display.
 8. **Shared library.** Photo IDs and captions in every new show; the Frame Shows page with Play, Rename and Delete; Play an earlier show in Send to Frame. Rename, Delete and adding shows leave the Frame app at the same time, and it starts keeping changes made while watching in its own file, because only Tedography writes to shows from then on.
