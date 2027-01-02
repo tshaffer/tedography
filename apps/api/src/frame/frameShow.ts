@@ -17,6 +17,8 @@ import {
  */
 
 const FORMAT_VERSION = 1;
+// Version 2 is the same, but each `file` is the full path of a photo outside the package.
+const LINKED_FORMAT_VERSION = 2;
 const MAX_PIXELS = 3840;
 const JPEG_QUALITY = 90;
 const COPIES_AT_ONCE = 4;
@@ -68,7 +70,7 @@ export function parseFrameSendRequest(body: unknown): FrameSendRequest {
     const place = captions ? text(photo?.place) : undefined;
     return { assetId, ...(date ? { date } : {}), ...(place ? { place } : {}) };
   });
-  return { name, secondsPerPhoto: seconds, shuffle: input.shuffle === true, captions, photos };
+  return { name, secondsPerPhoto: seconds, shuffle: input.shuffle === true, captions, links: input.links === true, photos };
 }
 
 /** Starts a send and returns its job; the work carries on after the request ends. */
@@ -105,19 +107,12 @@ async function send(deps: FrameDeps, outbox: string, request: FrameSendRequest, 
   await fs.mkdir(outbox, { recursive: true });
   const partial = path.join(outbox, `.${job.id}.partial`);
   try {
-    await fs.mkdir(path.join(partial, 'photos'), { recursive: true });
-    const files = photos.map((_, index) => `photos/${String(index + 1).padStart(4, '0')}.jpg`);
-    await eachAtOnce(photos, COPIES_AT_ONCE, async (photo, index) => {
-      try {
-        await copyPhoto(photo.source, path.join(partial, files[index]!));
-      } catch {
-        throw new Error(`${photo.filename} couldn't be read as an image. Nothing was sent.`);
-      }
-      job.done += 1;
-    });
+    await fs.mkdir(partial);
+    const files = request.links ? photos.map((photo) => photo.source) : await copyPhotos(photos, partial, job);
+    job.done = photos.length;
 
     const manifest = {
-      formatVersion: FORMAT_VERSION,
+      formatVersion: request.links ? LINKED_FORMAT_VERSION : FORMAT_VERSION,
       showId: job.id,
       name: request.name,
       createdAt: new Date().toISOString(),
@@ -184,6 +179,21 @@ async function findPhotos(deps: FrameDeps, request: FrameSendRequest, job: Frame
   }
   if (found.length === 0) throw new Error('There are only videos here, and the frame shows photos. Nothing was sent.');
   return found;
+}
+
+/** Copies the photos into the package; returns their files there, in order. */
+async function copyPhotos(photos: FoundPhoto[], packageFolder: string, job: FrameSendJob): Promise<string[]> {
+  await fs.mkdir(path.join(packageFolder, 'photos'));
+  const files = photos.map((_, index) => `photos/${String(index + 1).padStart(4, '0')}.jpg`);
+  await eachAtOnce(photos, COPIES_AT_ONCE, async (photo, index) => {
+    try {
+      await copyPhoto(photo.source, path.join(packageFolder, files[index]!));
+    } catch {
+      throw new Error(`${photo.filename} couldn't be read as an image. Nothing was sent.`);
+    }
+    job.done += 1;
+  });
+  return files;
 }
 
 /** Upright, at most 3840 on a side, colors kept. Sharp leaves out all other metadata, GPS included. */

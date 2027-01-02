@@ -20,6 +20,8 @@ export interface FrameSendRequest {
   secondsPerPhoto: number;
   shuffle: boolean;
   captions: boolean;
+  // Point to the photos on their drive instead of copying them.
+  links: boolean;
   // In playing order.
   photos: FrameShowPhotoInput[];
 }
@@ -28,7 +30,7 @@ export interface FrameSendJob {
   id: string;
   name: string;
   status: 'working' | 'sent' | 'failed';
-  // Photos copied so far, out of those being sent.
+  // Photos copied or linked so far, out of those being sent.
   done: number;
   total: number;
   skippedVideos: number;

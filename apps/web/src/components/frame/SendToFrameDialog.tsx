@@ -22,13 +22,14 @@ interface FrameSettings {
   secondsPerPhoto: number;
   shuffle: boolean;
   captions: boolean;
+  links: boolean;
 }
 
 /** How long “Sent” stays up before the dialog closes itself. */
 const SENT_MESSAGE_MS = 3000;
 
 const settingsStorageKey = 'tedography.frame.settings';
-const defaultSettings: FrameSettings = { secondsPerPhoto: 30, shuffle: true, captions: false };
+const defaultSettings: FrameSettings = { secondsPerPhoto: 30, shuffle: true, captions: false, links: false };
 
 function loadSettings(): FrameSettings {
   try {
@@ -37,7 +38,8 @@ function loadSettings(): FrameSettings {
       secondsPerPhoto:
         FRAME_SECONDS_PER_PHOTO.find((choice) => choice === stored.secondsPerPhoto) ?? defaultSettings.secondsPerPhoto,
       shuffle: stored.shuffle ?? defaultSettings.shuffle,
-      captions: stored.captions ?? defaultSettings.captions
+      captions: stored.captions ?? defaultSettings.captions,
+      links: stored.links ?? defaultSettings.links
     };
   } catch {
     return defaultSettings;
@@ -100,6 +102,14 @@ const controlStyle: CSSProperties = {
   color: '#1f2937'
 };
 const checkboxStyle: CSSProperties = { display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' };
+const radioGroupStyle: CSSProperties = {
+  margin: 0,
+  padding: 0,
+  border: 'none',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '6px'
+};
 const hintStyle: CSSProperties = { fontSize: '12px', fontWeight: 400, color: '#6b7280' };
 const footerStyle: CSSProperties = {
   padding: '12px 18px',
@@ -282,15 +292,41 @@ export function SendToFrameDialog({
           </label>
           <span style={hintStyle}>You can turn them on or off in Tedography Frame while the show plays.</span>
         </div>
+        <fieldset style={radioGroupStyle} disabled={working}>
+          <legend style={{ padding: 0, marginBottom: '6px', fontWeight: 500 }}>Photos</legend>
+          <label style={checkboxStyle}>
+            <input
+              type="radio"
+              name="frame-photos"
+              checked={!settings.links}
+              onChange={() => setSettings({ ...settings, links: false })}
+            />
+            Send copies
+          </label>
+          <label style={checkboxStyle}>
+            <input
+              type="radio"
+              name="frame-photos"
+              checked={settings.links}
+              onChange={() => setSettings({ ...settings, links: true })}
+            />
+            Send links
+          </label>
+          <span style={hintStyle}>
+            {settings.links
+              ? 'Uses almost no space, but the photo drive has to stay connected. If you edit, move or trash a photo, send the show again: until then it may look out of date or be missing.'
+              : 'The show plays without the photo drive, and later changes to your photos don’t affect it. Uses about 2 MB per photo.'}
+          </span>
+        </fieldset>
         {working ? (
           <div role="status">
             <progress
               style={{ width: '100%' }}
-              aria-label="Photos copied"
+              aria-label={settings.links ? 'Photos linked' : 'Photos copied'}
               value={job?.done ?? 0}
               max={Math.max(1, job?.total ?? photos.length)}
             />
-            Copying photos: {job?.done ?? 0} of {job?.total ?? photos.length}. You can close this window; the show
+            {settings.links ? 'Linking' : 'Copying'} photos: {job?.done ?? 0} of {job?.total ?? photos.length}. You can close this window; the show
             is still sent.
           </div>
         ) : null}

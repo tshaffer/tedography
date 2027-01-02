@@ -132,7 +132,7 @@ A RAW original can be imported with a processed display JPEG supplied by the sta
 
 ### Send to Frame
 
-**⋯ → Send to Frame…** sends the selection or current view to Tedography Frame, a separate Mac app (`~/src/tedography-frame`) that plays shows on an external monitor. The API (`/api/frame`, `apps/api/src/frame/`) copies the display JPEGs into a `.tedframe` package in `TEDOGRAPHY_FRAME_OUTBOX` and opens it with macOS `open`. The package format is the only thing the two sides share: see `Docs/FRAME_APP_DESIGN.md`, and change both sides together.
+**⋯ → Send to Frame…** sends the selection or current view to Tedography Frame, a separate Mac app (`~/src/tedography-frame`) that plays shows on an external monitor. The API (`/api/frame`, `apps/api/src/frame/`) writes a `.tedframe` package in `TEDOGRAPHY_FRAME_OUTBOX`, with copies of the display images or links to them, and opens it with macOS `open`. The package format is the only thing the two sides share: see `Docs/FRAME_APP_DESIGN.md`, and change both sides together.
 
 ### People Pipeline
 

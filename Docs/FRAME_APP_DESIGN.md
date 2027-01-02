@@ -1,13 +1,13 @@
 # Tedography Frame: Design
 
-Status: January 1, 2027. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Step 2, Send to Frame, is built in Tedography. Step 3, captions and the remembered display, is built too. Step 4, showing several photos at once, is built in the Frame app but not yet tried on the Thunderbolt Display; steps 5 and 6 are proposed: see [Layouts](#layouts-several-photos-at-once).
+Status: January 1, 2027. Step 1, the player, is built in `~/src/tedography-frame` and awaits its overnight test. Step 2, Send to Frame, is built in Tedography. Step 3, captions and the remembered display, is built too. Step 4, showing several photos at once, is built in the Frame app but not yet tried on the Thunderbolt Display; steps 5 and 6 are proposed: see [Layouts](#layouts-several-photos-at-once). A show can be sent as links instead of copies: see [Copies or links](#copies-or-links).
 
-A small Mac app that plays photos on an external monitor like a digital picture frame, while the main display stays free for other work. The frame will be the Thunderbolt Display (2560 × 1440); the 4K Samsung stays the main display. Tedography sends it a show; after that it runs on its own, with Tedography stopped and the photo drive unplugged.
+A small Mac app that plays photos on an external monitor like a digital picture frame, while the main display stays free for other work. The frame will be the Thunderbolt Display (2560 × 1440); the 4K Samsung stays the main display. Tedography sends it a show; after that it runs on its own, with Tedography stopped and, unless the show uses links, the photo drive unplugged.
 
 ## How it's used
 
 1. In Tedography, select photos or open an album and choose **⋯ → Send to Frame…**.
-2. Choose the show's name, time per photo, shuffle, and captions on or off. Click **Send**.
+2. Choose the show's name, time per photo, shuffle, captions on or off, and copies or links. Click **Send**.
 3. Tedography Frame opens and starts the show.
 4. The first time, drag its window to the external monitor and make it full screen. It remembers that display.
 
@@ -48,30 +48,56 @@ Italy 2019.tedframe/
 }
 ```
 
-- **Copies, not links.** Each photo comes from its display JPEG, so edited and SlideScan versions are used. Photos larger than 3840 × 3840 are scaled down to fit that; smaller ones keep their size, and the app enlarges them on screen. Copies are JPEGs with their color profile kept. Originals are only read.
+- **Copies by default.** Each photo comes from its display JPEG, so edited and SlideScan versions are used. Photos larger than 3840 × 3840 are scaled down to fit that; smaller ones keep their size, and the app enlarges them on screen. Copies are JPEGs with their color profile kept. Originals are only read.
 - **No private extras.** GPS and other metadata are stripped from the copies. Captions hold only the text shown on screen.
 - **Captions are finished text.** The web app already works out which place name to show for each photo, so it sends that text.
 - **Later edits:** a photo edited, rotated or trashed in Tedography stays as it was in the show until the show is sent again.
 - **Size:** roughly 1–2 MB per photo (an estimate, to be measured).
 
-### Why copies, and changing to links later
+### Copies or links
 
-Copies keep a show playing when the photo drive is unplugged and when photos are edited, moved or trashed. They cost disk space, and a show has to be sent again to pick up edits.
+Asked for and built on January 1, 2027. The Send to Frame dialog offers **Send copies**, the default, and **Send links**.
 
-Links would save the space, but they wouldn't reliably follow edits: replacing a slide's display gives the new JPEG a new filename and moves the old one to `Library/Trash`, so a link to it would break.
+- **Copies** keep a show playing when the photo drive is unplugged and when photos are edited, moved or trashed. They cost disk space and take longer to send.
+- **Links** use almost no space and send much faster, but the show needs the photo drive.
 
-If shows grow large enough to make links worthwhile, a later `formatVersion` can let `file` point outside the package. The app should load every photo through one function, so that only that function and the export would need to change.
+A linked show has `formatVersion` 2, no `photos` folder, and the full path of each photo's display image as its `file`:
+
+```json
+{ "file": "/Volumes/ShMedia/Tedography/Media/2019/IMG_0412.jpg", "date": "June 4, 2019", "place": "Florence" }
+```
+
+An app that knows only version 1 says the show needs a newer one. Shows with copies stay at version 1, where a path outside the package is still refused.
+
+**Links are fixed when the show is sent** (decided). Nothing updates them afterwards, because the two sides share nothing but the package. Sending the show again does. Until then:
+
+| Change in Tedography | A linked show |
+|---|---|
+| JPEG or PNG rotated | Shows it rotated |
+| HEIC, TIFF or similar rotated | Shows the old version |
+| Photo with a RAW file edited or rotated | Shows the old version |
+| Slide's display replaced or rotated | Photo is missing: the old display is in `Trash` |
+| Photo moved to another folder | Usually missing |
+| Photo trashed | Usually missing |
+| Captions | Stay as they were sent |
+
+- **Missing photos** are skipped, and the app's controls say how many there are and to send the show again. If all of them are missing, it says so and stops.
+- **Drive not connected:** the show pauses, keeps what's on screen, and names the drive it needs. It continues when the drive is connected. Renaming the drive breaks the links.
+- **A photo whose shape has changed** is shown whole, and grouped by its new shape from the next screen on.
+- **Only read.** The app never changes or deletes a photo it links to, including when a show is deleted or replaced.
+- **Metadata** stays in linked photos, GPS included, though the app shows none of it. The package contains the names of folders.
+- **Same Mac only**, or one with the same drive and paths.
 
 ## Sending
 
-1. The API checks that every photo exists and is readable. Videos are skipped and counted.
+1. The API checks that every photo exists and is readable, for links too. Videos are skipped and counted.
 2. It builds the package in a temporary folder next to the destination, then renames it into place, so the app never sees a half-written show.
 3. It runs `open -b com.tedography.frame <package>`, the way slide files open in Photoshop now.
 4. The dialog shows progress, then what was sent and what was skipped.
 
 Packages go in `TEDOGRAPHY_FRAME_OUTBOX`, a new optional setting; unset means the feature is off. The app copies a show into its own library, and Tedography's copy is replaced on the next send. Keep the outbox on the Mac's internal disk: macOS can then share the storage between the two copies instead of using the space twice.
 
-The API and the app must be on the same Mac. To use another Mac, copy the package there and double-click it.
+The API and the app must be on the same Mac. To use another Mac, send copies, move the package there and double-click it.
 
 ## The frame app
 
@@ -84,7 +110,7 @@ A native Swift app (SwiftUI, with AppKit for windows and displays).
 - **Controls:** pause, next, previous and time per photo. They appear when the mouse moves and hide after 3 seconds. Space, ← →, F and Esc work as in Tedography's slideshow.
 - **Display:** remembers the last display a show was full screen on, by the ID macOS gives it, and opens shows there full screen. If that display is disconnected during a full-screen show, the show pauses and waits instead of taking over the main one, then continues when the display is back. A show started while it's disconnected opens in an ordinary window. Working on the main display doesn't interrupt the show.
 - **Staying awake:** prevents display sleep only while a show is playing.
-- **Bad files:** an unreadable photo is skipped and logged; the show keeps going.
+- **Bad files:** an unreadable photo is skipped and logged; the show keeps going. For linked photos, see [Copies or links](#copies-or-links).
 
 **Captions** are optional small text over the photo, off by default: the date it was taken and the place, such as "June 4, 2019 · Florence". When on, a caption fades in at the bottom left with each photo and fades out after about 8 seconds; at 5 seconds per photo or less, it stays as long as the photo. The C key and a button turn captions on or off while a show plays, if the show was sent with them. A photo with no date or place shows only what it has, or nothing. People's names aren't included.
 
@@ -200,7 +226,7 @@ Step 5 adds optional fields to each photo, written by `apps/api/src/frame/`:
 - **Keyword IDs, with their parents' IDs, not names.** The app only needs to know that photos match, and this keeps people's names out of the package.
 - **Always full screen.**
 
-Optional fields can stay in `formatVersion` 1: older copies of the app ignore them, and older shows play without them. Changes to keywords reach the frame when the show is sent again.
+Optional fields don't need a new `formatVersion`: older copies of the app ignore them, and older shows play without them. Changes to keywords reach the frame when the show is sent again.
 
 ### Open questions
 

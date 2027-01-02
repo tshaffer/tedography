@@ -131,6 +131,29 @@ describe('sending a show to the frame', () => {
     assert.deepEqual(await fs.readdir(path.join(dir, 'outbox')), ['Italy 2019.tedframe']);
   });
 
+  it('links to the photos instead of copying them, and leaves them alone', async () => {
+    await photo('a', 40, 30);
+    await photo('b', 30, 40);
+    const before = await fs.readFile(path.join(dir, 'a.jpg'));
+    const job = await send(['b', 'a'], { links: true });
+    assert.deepEqual([job.status, job.problem, job.done, job.total], ['sent', null, 2, 2]);
+    const { formatVersion, photos } = await manifest();
+    assert.equal(formatVersion, 2);
+    assert.deepEqual(photos, [
+      { file: path.join(dir, 'b.jpg'), date: 'June 4, 2019', place: 'Florence' },
+      { file: path.join(dir, 'a.jpg'), date: 'June 4, 2019', place: 'Florence' }
+    ]);
+    assert.deepEqual(await fs.readdir(show()), ['show.json']);
+
+    // Sending copies with the same name replaces the links, not the photos they point to.
+    await send(['a']);
+    assert.equal((await manifest()).formatVersion, 1);
+    assert.deepEqual(await fs.readFile(path.join(dir, 'a.jpg')), before);
+
+    await fs.rm(path.join(dir, 'b.jpg'));
+    assert.match((await send(['b'], { links: true })).problem!, /Couldn't read b\.jpg/);
+  });
+
   it('says where the show is if the app does not open', async () => {
     await photo('a', 40, 30);
     deps.openShow = async () => {
