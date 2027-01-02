@@ -4,10 +4,12 @@ import {
   MediaType,
   type FrameSendJob,
   type FrameShowPhotoInput,
+  type FrameShowSummary,
   type MediaAsset
 } from '@tedography/domain';
-import { getFrameSendJob, sendToFrame } from '../../api/frameApi';
+import { getFrameSendJob, listFrameShows, playFrameShow, sendToFrame } from '../../api/frameApi';
 import { frameCaptionDate } from '../../utilities/frameCaption';
+import { describeFrameShow } from './frameShowSummary';
 
 export interface SendToFrameDialogProps {
   // The photos to send, in playing order.
@@ -25,7 +27,7 @@ interface FrameSettings {
   links: boolean;
 }
 
-/** How long “Sent” stays up before the dialog closes itself. */
+/** How long “Sent” or “Playing” stays up before the dialog closes itself. */
 const SENT_MESSAGE_MS = 3000;
 
 const settingsStorageKey = 'tedography.frame.settings';
@@ -110,6 +112,13 @@ const radioGroupStyle: CSSProperties = {
   flexDirection: 'column',
   gap: '6px'
 };
+const showListStyle: CSSProperties = {
+  maxHeight: '320px',
+  overflowY: 'auto',
+  border: '1px solid #e5e7eb',
+  borderRadius: '8px'
+};
+const showRowStyle: CSSProperties = { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', cursor: 'pointer' };
 const hintStyle: CSSProperties = { fontSize: '12px', fontWeight: 400, color: '#6b7280' };
 const footerStyle: CSSProperties = {
   padding: '12px 18px',
@@ -145,7 +154,7 @@ const errorStyle: CSSProperties = {
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-/** Sends a show to the Tedography Frame app. Mounted only while open. */
+/** Sends a show to the Tedography Frame app, or plays one sent earlier. Mounted only while open. */
 export function SendToFrameDialog({
   assets,
   isSelection,
@@ -158,11 +167,32 @@ export function SendToFrameDialog({
   const [starting, setStarting] = useState(false);
   const [job, setJob] = useState<FrameSendJob | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [earlier, setEarlier] = useState(() => assets.every((asset) => asset.mediaType === MediaType.Video));
+  // The shows already in the app; null until they're read.
+  const [shows, setShows] = useState<FrameShowSummary[] | null>(null);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [playing, setPlaying] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    listFrameShows()
+      .then((found) => {
+        if (current) setShows(found);
+      })
+      .catch((caught: unknown) => {
+        if (current) setError(caught instanceof Error ? caught.message : String(caught));
+      });
+    return () => {
+      current = false;
+    };
+  }, []);
 
   const photos = assets.filter((asset) => asset.mediaType !== MediaType.Video);
   const videos = assets.length - photos.length;
   const working = starting || job?.status === 'working';
-  const canSend = !working && name.trim().length > 0 && photos.length > 0;
+  const nameIsTaken = shows?.some((show) => show.name.toLowerCase() === name.trim().toLowerCase()) ?? false;
+  const chosen = shows?.find((show) => show.id === chosenId) ?? null;
+  const canSend = !working && (earlier ? chosen !== null : name.trim().length > 0 && !nameIsTaken && photos.length > 0);
 
   // Follow the send until it ends. Each answer is a new object, which asks again.
   useEffect(() => {
@@ -188,12 +218,25 @@ export function SendToFrameDialog({
   // Once sent, close by itself. A message about a problem stays until it's closed.
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
-  const sentCleanly = job?.status === 'sent' && !job.problem;
+  const sentCleanly = playing !== null || (job?.status === 'sent' && !job.problem);
   useEffect(() => {
     if (!sentCleanly) return;
     const timer = window.setTimeout(() => onCloseRef.current(), SENT_MESSAGE_MS);
     return () => window.clearTimeout(timer);
   }, [sentCleanly]);
+
+  async function handlePlay(show: FrameShowSummary): Promise<void> {
+    setStarting(true);
+    setError(null);
+    try {
+      await playFrameShow(show.id);
+      setPlaying(show.name);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setStarting(false);
+    }
+  }
 
   async function handleSend(): Promise<void> {
     setStarting(true);
@@ -206,8 +249,8 @@ export function SendToFrameDialog({
           name: name.trim(),
           ...settings,
           photos: assets.map((asset): FrameShowPhotoInput => {
-            const date = settings.captions ? frameCaptionDate(asset) : undefined;
-            const place = settings.captions ? placeFor(asset) : null;
+            const date = frameCaptionDate(asset);
+            const place = placeFor(asset);
             return { assetId: asset.id, ...(date ? { date } : {}), ...(place ? { place } : {}) };
           })
         })
@@ -234,15 +277,58 @@ export function SendToFrameDialog({
     );
   }
 
-  function renderForm(): ReactElement {
-    const problem = error ?? (job?.status === 'failed' ? job.problem : null);
+  function renderChoice(): ReactElement {
+    return (
+      <fieldset style={radioGroupStyle} disabled={working}>
+        <label style={checkboxStyle}>
+          <input type="radio" name="frame-show" checked={!earlier} onChange={() => setEarlier(false)} />
+          New show
+        </label>
+        <label style={checkboxStyle}>
+          <input type="radio" name="frame-show" checked={earlier} onChange={() => setEarlier(true)} />
+          Play an earlier show
+        </label>
+      </fieldset>
+    );
+  }
+
+  function renderEarlier(): ReactElement {
+    if (shows === null) return <div>{error ? null : 'Loading…'}</div>;
+    if (shows.length === 0) return <div>There are no earlier shows.</div>;
+    return (
+      <div role="radiogroup" aria-label="Earlier shows" style={showListStyle}>
+        {shows.map((show) => (
+          <label
+            key={show.id}
+            style={{ ...showRowStyle, backgroundColor: show.id === chosenId ? '#eff6ff' : undefined }}
+            onDoubleClick={() => {
+              if (!working) void handlePlay(show);
+            }}
+          >
+            <input
+              type="radio"
+              name="frame-earlier"
+              checked={show.id === chosenId}
+              disabled={working}
+              onChange={() => setChosenId(show.id)}
+            />
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: 'block', fontWeight: 500, overflowWrap: 'anywhere' }}>{show.name}</span>
+              <span style={hintStyle}>{describeFrameShow(show)}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    );
+  }
+
+  function renderNew(): ReactElement {
     return (
       <>
         <div>
           {photoCount(photos.length)} from {isSelection ? 'your selection' : 'the current view'}
           {videos > 0 ? `. Skipping ${videoCount(videos)}; the frame shows only photos.` : '.'}
         </div>
-        {problem ? <div style={errorStyle} role="alert">{problem}</div> : null}
         <label style={fieldStyle}>
           Show name
           <input
@@ -254,7 +340,7 @@ export function SendToFrameDialog({
             disabled={working}
             onChange={(event) => setName(event.target.value)}
           />
-          <span style={hintStyle}>A show with the same name is replaced.</span>
+          {nameIsTaken && !working ? <span style={{ ...hintStyle, color: '#b91c1c' }}>There’s already a show with this name.</span> : null}
         </label>
         <label style={fieldStyle}>
           Time per photo
@@ -288,7 +374,7 @@ export function SendToFrameDialog({
               disabled={working}
               onChange={(event) => setSettings({ ...settings, captions: event.target.checked })}
             />
-            Include captions (date and place)
+            Show captions (date and place)
           </label>
           <span style={hintStyle}>You can turn them on or off in Tedography Frame while the show plays.</span>
         </div>
@@ -314,7 +400,7 @@ export function SendToFrameDialog({
           </label>
           <span style={hintStyle}>
             {settings.links
-              ? 'Uses almost no space, but the photo drive has to stay connected. If you edit, move or trash a photo, send the show again: until then it may look out of date or be missing.'
+              ? 'Uses almost no space, but the photo drive has to stay connected. If you edit, move or trash a photo, delete the show and send it again: until then it may look out of date or be missing.'
               : 'The show plays without the photo drive, and later changes to your photos don’t affect it. Uses about 2 MB per photo.'}
           </span>
         </fieldset>
@@ -334,7 +420,19 @@ export function SendToFrameDialog({
     );
   }
 
+  function renderForm(): ReactElement {
+    const problem = error ?? (job?.status === 'failed' ? job.problem : null);
+    return (
+      <>
+        {renderChoice()}
+        {problem ? <div style={errorStyle} role="alert">{problem}</div> : null}
+        {earlier ? renderEarlier() : renderNew()}
+      </>
+    );
+  }
+
   const sent = job?.status === 'sent' ? job : null;
+  const finished = sent !== null || playing !== null;
 
   return (
     <div style={overlayStyle}>
@@ -345,24 +443,28 @@ export function SendToFrameDialog({
         style={dialogStyle}
         onSubmit={(event) => {
           event.preventDefault();
-          if (canSend) void handleSend();
+          if (!canSend) return;
+          if (!earlier) void handleSend();
+          else if (chosen) void handlePlay(chosen);
         }}
       >
         <div data-dialog-handle style={headerStyle}>
           <h2 style={titleStyle}>Send to Frame</h2>
         </div>
-        <div style={bodyStyle}>{sent ? renderSent(sent) : renderForm()}</div>
+        <div style={bodyStyle}>
+          {sent ? renderSent(sent) : playing ? <div role="status">Playing “{playing}” in Tedography Frame.</div> : renderForm()}
+        </div>
         <div style={footerStyle}>
           <button type="button" style={buttonStyle} onClick={onClose}>
-            {sent || working ? 'Close' : 'Cancel'}
+            {finished || working ? 'Close' : 'Cancel'}
           </button>
-          {sent ? null : (
+          {finished ? null : (
             <button
               type="submit"
               style={canSend ? primaryButtonStyle : { ...primaryButtonStyle, opacity: 0.5, cursor: 'default' }}
               disabled={!canSend}
             >
-              Send
+              {earlier ? 'Play' : 'Send'}
             </button>
           )}
         </div>

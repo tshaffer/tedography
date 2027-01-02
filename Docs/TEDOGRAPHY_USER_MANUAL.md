@@ -682,17 +682,22 @@ The Print feature is subject to role-based permissions. Limited users can print 
 2. Choose **⋯ → Send to Frame…**.
 3. Set the show's name, the time per photo, whether to shuffle, and whether to **send copies** or **send links**. The last settings you used are remembered.
 4. Click **Send**. When the show is ready, Tedography Frame opens and starts the show, and the dialog closes after 3 seconds. If something went wrong, it stays open and says what.
-5. The first time, drag its window to the external monitor and press `F` for full screen. After that, shows open full screen there by themselves.
+5. Shows play full screen on the other monitor, and their controls are in Tedography Frame's window on the main one. If you have more than one other monitor, choose which with **Play on** there.
 
-- **Same name:** the new show replaces the old one, even while it's playing. Nothing is replaced if a send fails.
-- **Monitor disconnected:** a full-screen show pauses, and continues when the monitor is back. To use a different monitor, press `Esc`, drag the window there and press `F`.
+To play a show you sent before, choose **Play an earlier show** in the same dialog. Nothing is sent again.
+
+**⋯ → Frame Shows** lists every show, to **Play**, **Rename** or **Delete**. Deleted shows go to the Mac's Trash.
+
+- **Same name:** a new show can't have the name of an existing one. To replace a show, delete it first.
+- **Monitor disconnected:** a full-screen show pauses, and continues when the monitor is back. To use a different monitor, choose it with **Play on**.
 - **Copies or links:** copies use about 2 MB per photo. Links use almost no space and send much faster, but the show plays only while the photo drive is connected. If the drive is disconnected, the show pauses, says which drive it needs, and continues when it's back.
-- **Later edits:** send the show again after changing its photos. Until then, a copy stays as it was. A linked photo may show the change, show the old version, or be missing, depending on the photo and the change. Missing photos are skipped, and the app's controls say how many there are.
+- **Changes while watching**, such as the time per photo, captions or layouts, are remembered for that show.
+- **Later edits:** after changing a show's photos, delete the show and send it again. Until then, a copy stays as it was. A linked photo may show the change, show the old version, or be missing, depending on the photo and the change. Missing photos are skipped, and the app's controls say how many there are.
 - **Videos** are skipped, and the dialog says how many.
-- **Captions** (date and place) appear at the bottom left of each photo. They fade after about 8 seconds, or stay for the photo's whole time if that's 5 seconds or less. To turn them on or off during a show, press `C` or use the captions button. They're available only if **Include captions** was checked when the show was sent.
+- **Captions** (date and place) appear at the bottom left of each photo. They fade after about 8 seconds, or stay for the photo's whole time if that's 5 seconds or less. To turn them on or off during a show, press `C` or use the captions button. **Show captions** in the dialog sets how the show starts. Shows sent before January 2027 have captions only if they were sent with them.
 - **Your originals** are only read, and deleting a show never deletes them. Copies are JPEGs of the versions you see in Tedography, without GPS or other hidden details.
 
-The menu item appears when `TEDOGRAPHY_FRAME_OUTBOX` is set in `apps/api/.env` to a folder for the shows, best on the Mac's internal disk, and your role can import photos. Tedography Frame must be on the Mac that runs the Tedography API.
+The menu items appear when `TEDOGRAPHY_FRAME_LIBRARY` is set in `apps/api/.env` to Tedography Frame's folder of shows, `/Users/<you>/Library/Application Support/Tedography Frame/Shows`, and your role can import photos. Tedography Frame must be on the Mac that runs the Tedography API.
 
 ---
 

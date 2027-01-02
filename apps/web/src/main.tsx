@@ -12,6 +12,7 @@ import { AdminPage } from './components/admin/AdminPage';
 import { UsersPage } from './components/admin/UsersPage';
 import { RolesPage } from './components/admin/RolesPage';
 import { PresentationPage } from './components/presentation/PresentationPage';
+import { FrameShowsPage } from './components/frame/FrameShowsPage';
 import { installDialogDragging } from './utilities/dialogDrag';
 
 function AuthGate({ children }: { children: React.ReactNode }): React.ReactElement {
@@ -41,6 +42,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/users" element={<UsersPage />} />
           <Route path="/admin/roles" element={<RolesPage />} />
+          <Route path="/frame-shows" element={<FrameShowsPage />} />
           <Route path="/present" element={<PresentationPage />} />
         </Routes>
       </BrowserRouter>

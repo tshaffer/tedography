@@ -132,7 +132,7 @@ A RAW original can be imported with a processed display JPEG supplied by the sta
 
 ### Send to Frame
 
-**⋯ → Send to Frame…** sends the selection or current view to Tedography Frame, a separate Mac app (`~/src/tedography-frame`) that plays shows on an external monitor. The API (`/api/frame`, `apps/api/src/frame/`) writes a `.tedframe` package in `TEDOGRAPHY_FRAME_OUTBOX`, with copies of the display images or links to them, and opens it with macOS `open`. The package format is the only thing the two sides share: see `Docs/FRAME_APP_DESIGN.md`, and change both sides together.
+**⋯ → Send to Frame…** sends the selection or current view to Tedography Frame, a separate Mac app (`~/src/tedography-frame`) that plays shows on an external monitor. The API (`/api/frame`, `apps/api/src/frame/`) writes a `.tedframe` package, with copies of the display images or links to them, into the app's library (`TEDOGRAPHY_FRAME_LIBRARY`), and plays it with macOS `open`. **⋯ → Frame Shows** (`/frame-shows`) plays, renames and deletes shows. Only Tedography changes the library; the app just plays from it. The package format is the only thing the two sides share: see `Docs/FRAME_APP_DESIGN.md`, and change both sides together.
 
 ### People Pipeline
 
@@ -233,7 +233,7 @@ The API reads from `apps/api/.env`. Key variables:
 | `TEDOGRAPHY_PEOPLE_PIPELINE_ENGINE` | `rekognition` / `mock` / `none` |
 | `GOOGLE_PLACES_API_KEY` | Places API (New) key, restricted to `places.googleapis.com` — powers Set Location's forward-geocode search |
 | `TEDOGRAPHY_SLIDESCAN_DIR` | Optional: SlideScan checkout for editing slides (see Supplied Display Images) |
-| `TEDOGRAPHY_FRAME_OUTBOX` | Optional: folder for shows sent to the Tedography Frame app |
+| `TEDOGRAPHY_FRAME_LIBRARY` | Optional: the Tedography Frame app's folder of shows |
 | `TEDOGRAPHY_PHOTOSHOP_APP` | Optional: full `.app` path of the Photoshop to open slide files in |
 
 ---

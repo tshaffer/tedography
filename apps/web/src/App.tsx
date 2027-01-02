@@ -15320,10 +15320,19 @@ export default function App() {
                         type="button"
                         className="tdg-overflow-item"
                         onClick={() => { setSendToFrameOpen(true); setToolbarOverflowOpen(false); }}
-                        disabled={slideshowAssets.length === 0}
-                        title="Send these photos to the Tedography Frame app as a show"
+                        title="Send these photos to the Tedography Frame app as a show, or play an earlier show"
                       >
                         Send to Frame…
+                      </button>
+                    ) : null}
+                    {frameEnabled && can('import') ? (
+                      <button
+                        type="button"
+                        className="tdg-overflow-item"
+                        onClick={() => { setToolbarOverflowOpen(false); void navigate('/frame-shows'); }}
+                        title="Play, rename or delete the shows in the Tedography Frame app"
+                      >
+                        Frame Shows
                       </button>
                     ) : null}
                     <button

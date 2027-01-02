@@ -274,7 +274,7 @@ export const config = {
   slideScanDir: parseOptionalAbsolutePathEnv('TEDOGRAPHY_SLIDESCAN_DIR'),
   photoshopApp: parseOptionalAbsolutePathEnv('TEDOGRAPHY_PHOTOSHOP_APP'),
   // Optional: where shows for the Tedography Frame app are written (see frame/).
-  frameOutbox: parseOptionalAbsolutePathEnv('TEDOGRAPHY_FRAME_OUTBOX'),
+  frameLibrary: parseOptionalAbsolutePathEnv('TEDOGRAPHY_FRAME_LIBRARY'),
   googlePhotos: {
     clientId: process.env.GOOGLE_PHOTOS_CLIENT_ID?.trim() || null,
     clientSecret: process.env.GOOGLE_PHOTOS_CLIENT_SECRET?.trim() || null,

@@ -4,13 +4,13 @@
 export const FRAME_SECONDS_PER_PHOTO = [1, 3, 5, 10, 15, 30] as const;
 
 export interface FrameStatusResponse {
-  // TEDOGRAPHY_FRAME_OUTBOX is set.
+  // TEDOGRAPHY_FRAME_LIBRARY is set.
   enabled: boolean;
 }
 
 export interface FrameShowPhotoInput {
   assetId: string;
-  // Finished caption text. Sent only when captions are on.
+  // Finished caption text, sent even when captions are off so they can be turned on later.
   date?: string;
   place?: string;
 }
@@ -19,6 +19,7 @@ export interface FrameSendRequest {
   name: string;
   secondsPerPhoto: number;
   shuffle: boolean;
+  // Whether captions are showing when the show starts.
   captions: boolean;
   // Point to the photos on their drive instead of copying them.
   links: boolean;
@@ -36,4 +37,17 @@ export interface FrameSendJob {
   skippedVideos: number;
   // Why it failed; or, when sent, why the app didn't open.
   problem: string | null;
+}
+
+/** A show in the Tedography Frame app's library. */
+export interface FrameShowSummary {
+  id: string;
+  name: string;
+  photoCount: number;
+  createdAt: string | null;
+  secondsPerPhoto: number;
+  shuffle: boolean;
+  captions: boolean;
+  // Links to the photos instead of copies.
+  links: boolean;
 }

@@ -16,6 +16,7 @@ export type ActiveArea =
   | 'Search'
   | 'People'
   | 'People Review'
+  | 'Frame Shows'
   | 'Admin'
   | 'Admin/Users'
   | 'Admin/Roles';
@@ -131,6 +132,7 @@ export function TedographyPageShell({ activeArea, children, onLibraryClick }: Te
             <Link to="/?area=Search"  style={activeArea === 'Search'  ? navActive : navBase}>Search</Link>
             <Link to="/people"        style={activeArea === 'People'  ? navActive : navBase}>People</Link>
             <Link to="/people/review" style={activeArea === 'People Review' ? navActive : navBase}>People Review</Link>
+            {activeArea === 'Frame Shows' && <span style={navActive}>Frame Shows</span>}
           </>
         )}
 

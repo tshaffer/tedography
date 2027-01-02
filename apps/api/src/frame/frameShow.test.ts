@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import sharp from 'sharp';
 import { MediaType, type FrameSendJob, type MediaAsset } from '@tedography/domain';
+import { deleteFrameShow, listFrameShows, playFrameShow, renameFrameShow } from './frameLibrary.js';
 import { FrameError, parseFrameSendRequest, startFrameSend, type FrameDeps } from './frameShow.js';
 
 describe('sending a show to the frame', () => {
@@ -34,18 +35,24 @@ describe('sending a show to the frame', () => {
     return job;
   };
 
-  const show = (name = 'Italy 2019') => path.join(dir, 'outbox', `${name}.tedframe`);
-  const manifest = async (name?: string) => JSON.parse(await fs.readFile(path.join(show(name), 'show.json'), 'utf8'));
+  /** The package most recently sent and opened. */
+  const show = () => opened.at(-1)!;
+  const manifest = async (folder = show()) => JSON.parse(await fs.readFile(path.join(folder, 'show.json'), 'utf8'));
+  const names = async () => (await listFrameShows(deps)).map((item) => item.name);
 
   beforeEach(async () => {
     dir = await fs.mkdtemp(path.join(os.tmpdir(), 'frame-'));
     opened = [];
     assets = [];
     deps = {
-      outbox: path.join(dir, 'outbox'),
+      library: path.join(dir, 'library'),
       findAssets: async (ids) => assets.filter((asset) => ids.includes(asset.id)),
       displayPath: (asset) => path.join(dir, `${asset.id}.jpg`),
-      openShow: async (file) => void opened.push(file)
+      openShow: async (file) => void opened.push(file),
+      moveToTrash: async (file) => {
+        await fs.mkdir(path.join(dir, 'trash'), { recursive: true });
+        await fs.rename(file, path.join(dir, 'trash', path.basename(file)));
+      }
     };
   });
   afterEach(() => fs.rm(dir, { recursive: true, force: true }));
@@ -56,7 +63,7 @@ describe('sending a show to the frame', () => {
     const job = await send(['b', 'a']);
     assert.equal(job.problem, null);
     assert.deepEqual([job.status, job.done, job.total], ['sent', 2, 2]);
-    assert.deepEqual(opened, [show()]);
+    assert.equal(path.dirname(show()), deps.library);
 
     const { createdAt, showId, ...rest } = await manifest();
     assert.ok(createdAt && showId);
@@ -65,13 +72,13 @@ describe('sending a show to the frame', () => {
       name: 'Italy 2019',
       settings: { secondsPerPhoto: 10, shuffle: true, loop: true, captions: true },
       photos: [
-        { file: 'photos/0001.jpg', date: 'June 4, 2019', place: 'Florence' },
-        { file: 'photos/0002.jpg', date: 'June 4, 2019', place: 'Florence' }
+        { file: 'photos/0001.jpg', assetId: 'b', date: 'June 4, 2019', place: 'Florence' },
+        { file: 'photos/0002.jpg', assetId: 'a', date: 'June 4, 2019', place: 'Florence' }
       ]
     });
     const first = await sharp(path.join(show(), 'photos/0001.jpg')).metadata();
     assert.deepEqual([first.width, first.height], [30, 40]);
-    assert.deepEqual(await fs.readdir(path.join(dir, 'outbox')), ['Italy 2019.tedframe']);
+    assert.deepEqual(await fs.readdir(deps.library!), [path.basename(show())]);
   });
 
   it('shrinks large photos, leaves small ones, and turns them upright', async () => {
@@ -112,23 +119,20 @@ describe('sending a show to the frame', () => {
     assert.equal(onlyVideo.status, 'failed');
   });
 
-  it('replaces a show with the same name, and only when the new one is complete', async () => {
+  it('never replaces a show, and leaves nothing behind when a send fails', async () => {
     await photo('a', 40, 30);
     await photo('b', 40, 30);
     await send(['a']);
-    await send(['a', 'b']);
-    assert.equal((await manifest()).photos.length, 2);
+    const again = await send(['a', 'b'], { name: 'ITALY 2019' });
+    assert.equal(again.status, 'failed');
+    assert.match(again.problem!, /already a show called/);
 
     await fs.writeFile(path.join(dir, 'b.jpg'), 'not an image');
-    const broken = await send(['a', 'b']);
-    assert.equal(broken.status, 'failed');
-    assert.match(broken.problem!, /b\.jpg/);
+    assert.match((await send(['a', 'b'], { name: 'Broken' })).problem!, /b\.jpg/);
     await fs.rm(path.join(dir, 'b.jpg'));
-    const missing = await send(['b']);
-    assert.match(missing.problem!, /Couldn't read b\.jpg.*drive/);
-    assert.equal((await manifest()).photos.length, 2);
-    assert.equal(opened.length, 2);
-    assert.deepEqual(await fs.readdir(path.join(dir, 'outbox')), ['Italy 2019.tedframe']);
+    assert.match((await send(['b'], { name: 'Missing' })).problem!, /Couldn't read b\.jpg.*drive/);
+    assert.equal((await manifest()).photos.length, 1);
+    assert.deepEqual(await fs.readdir(deps.library!), [path.basename(show())]);
   });
 
   it('links to the photos instead of copying them, and leaves them alone', async () => {
@@ -140,41 +144,85 @@ describe('sending a show to the frame', () => {
     const { formatVersion, photos } = await manifest();
     assert.equal(formatVersion, 2);
     assert.deepEqual(photos, [
-      { file: path.join(dir, 'b.jpg'), date: 'June 4, 2019', place: 'Florence' },
-      { file: path.join(dir, 'a.jpg'), date: 'June 4, 2019', place: 'Florence' }
+      { file: path.join(dir, 'b.jpg'), assetId: 'b', date: 'June 4, 2019', place: 'Florence' },
+      { file: path.join(dir, 'a.jpg'), assetId: 'a', date: 'June 4, 2019', place: 'Florence' }
     ]);
     assert.deepEqual(await fs.readdir(show()), ['show.json']);
 
-    // Sending copies with the same name replaces the links, not the photos they point to.
-    await send(['a']);
-    assert.equal((await manifest()).formatVersion, 1);
+    // Deleting the show doesn't delete the photos it links to.
+    const [linked] = await listFrameShows(deps);
+    assert.equal(linked!.links, true);
+    await deleteFrameShow(deps, linked!.id);
     assert.deepEqual(await fs.readFile(path.join(dir, 'a.jpg')), before);
 
     await fs.rm(path.join(dir, 'b.jpg'));
     assert.match((await send(['b'], { links: true })).problem!, /Couldn't read b\.jpg/);
   });
 
-  it('says where the show is if the app does not open', async () => {
+  it('keeps the show if the app does not open', async () => {
     await photo('a', 40, 30);
     deps.openShow = async () => {
       throw new Error('no such app');
     };
     const job = await send(['a']);
     assert.equal(job.status, 'sent');
-    assert.match(job.problem!, /Italy 2019\.tedframe.*no such app/);
+    assert.match(job.problem!, /was saved.*no such app/);
+    assert.deepEqual(await names(), ['Italy 2019']);
   });
 
-  it('keeps show names from becoming paths', async () => {
-    await photo('a', 40, 30);
-    await send(['a'], { name: '../Trip: 1/2' });
-    assert.deepEqual(await fs.readdir(path.join(dir, 'outbox')), ['-Trip- 1-2.tedframe']);
-    assert.equal((await manifest('-Trip- 1-2')).name, '../Trip: 1/2');
-  });
-
-  it('leaves captions out when they are off', async () => {
+  it('saves captions even when they are off, so they can be turned on later', async () => {
     await photo('a', 40, 30);
     await send(['a'], { captions: false });
-    assert.deepEqual((await manifest()).photos, [{ file: 'photos/0001.jpg' }]);
+    const { photos, settings } = await manifest();
+    assert.deepEqual(photos, [{ file: 'photos/0001.jpg', assetId: 'a', date: 'June 4, 2019', place: 'Florence' }]);
+    assert.equal(settings.captions, false);
+  });
+
+  it('lists, plays and renames shows, keeping everything else in them', async () => {
+    assert.deepEqual(await names(), []);
+    await photo('a', 40, 30);
+    await send(['a'], { name: 'Trip 10' });
+    await send(['a'], { name: 'trip 9' });
+    await fs.mkdir(path.join(deps.library!, '.half.partial'));
+    await fs.mkdir(path.join(deps.library!, 'Broken.tedframe'));
+    assert.deepEqual(await names(), ['trip 9', 'Trip 10']);
+
+    const [nine, ten] = await listFrameShows(deps);
+    await playFrameShow(deps, ten!.id);
+    assert.equal(path.basename(show()), `${ten!.id}.tedframe`);
+
+    // Something only the app, or a later version, knows about.
+    const file = path.join(show(), 'show.json');
+    const before = { ...(await manifest()), extra: { kept: true } };
+    await fs.writeFile(file, JSON.stringify(before));
+    await renameFrameShow(deps, ten!.id, ' ../Trip: 1/2 ');
+    assert.deepEqual(await manifest(), { ...before, name: '../Trip: 1/2' });
+    assert.deepEqual((await fs.readdir(show())).sort(), ['photos', 'show.json']);
+
+    const fails = (work: Promise<void>, code: FrameError['code']) => assert.rejects(work, (error: FrameError) => error.code === code);
+    await fails(renameFrameShow(deps, ten!.id, 'TRIP 9'), 'NAME_TAKEN');
+    await renameFrameShow(deps, nine!.id, 'Trip 9');
+    await fails(renameFrameShow(deps, ten!.id, '  '), 'INVALID_INPUT');
+    for (const id of ['gone', '..', `../library/${ten!.id}`, '.half.partial']) {
+      await fails(playFrameShow(deps, id), 'NOT_FOUND');
+      await fails(deleteFrameShow(deps, id), 'NOT_FOUND');
+    }
+  });
+
+  it('moves a deleted show to the Trash under its name, and keeps it if that fails', async () => {
+    await photo('a', 40, 30);
+    await send(['a'], { name: '../Trip: 1/2' });
+    const [trip] = await listFrameShows(deps);
+    const { moveToTrash } = deps;
+    deps.moveToTrash = async () => {
+      throw new Error('no');
+    };
+    await assert.rejects(deleteFrameShow(deps, trip!.id));
+    assert.deepEqual(await listFrameShows(deps), [trip]);
+    deps.moveToTrash = moveToTrash;
+    await deleteFrameShow(deps, trip!.id);
+    assert.deepEqual(await names(), []);
+    assert.deepEqual(await fs.readdir(path.join(dir, 'trash')), ['-Trip- 1-2.tedframe']);
   });
 
   it('sends one show at a time, and refuses bad requests', async () => {
@@ -183,7 +231,7 @@ describe('sending a show to the frame', () => {
     const first = startFrameSend(deps, request);
     assert.throws(() => startFrameSend(deps, request), (error: FrameError) => error.code === 'BUSY');
     await first.finished;
-    assert.throws(() => startFrameSend({ ...deps, outbox: null }, request), (error: FrameError) => error.code === 'DISABLED');
+    assert.throws(() => startFrameSend({ ...deps, library: null }, request), (error: FrameError) => error.code === 'DISABLED');
     for (const bad of [null, { ...request, name: ' ' }, { ...request, secondsPerPhoto: 7 }, { ...request, photos: [] }, { ...request, photos: [{}] }]) {
       assert.throws(() => parseFrameSendRequest(bad), (error: FrameError) => error.code === 'INVALID_INPUT');
     }

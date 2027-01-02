@@ -1,3 +1,4 @@
+import { libraryFolder, requireFreeName } from './frameLibrary.js';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -12,7 +13,7 @@ import {
 } from '@tedography/domain';
 
 /**
- * Builds a `.tedframe` show for the Tedography Frame app and opens it there.
+ * Adds a `.tedframe` show to the Tedography Frame app's library and plays it there.
  * The package format is shared with that app: see Docs/FRAME_APP_DESIGN.md.
  */
 
@@ -25,16 +26,18 @@ const COPIES_AT_ONCE = 4;
 const FINISHED_JOBS_KEPT = 20;
 
 export interface FrameDeps {
-  // TEDOGRAPHY_FRAME_OUTBOX; null means the feature is off.
-  outbox: string | null;
+  // TEDOGRAPHY_FRAME_LIBRARY, the folder of the app's shows; null means the feature is off.
+  library: string | null;
   findAssets: (ids: string[]) => Promise<MediaAsset[]>;
   displayPath: (asset: MediaAsset) => string;
+  // Plays a show that's in the library.
   openShow: (packagePath: string) => Promise<void>;
+  moveToTrash: (packagePath: string) => Promise<void>;
 }
 
 export class FrameError extends Error {
   constructor(
-    readonly code: 'DISABLED' | 'INVALID_INPUT' | 'BUSY',
+    readonly code: 'DISABLED' | 'INVALID_INPUT' | 'BUSY' | 'NOT_FOUND' | 'NAME_TAKEN',
     message: string
   ) {
     super(message);
@@ -62,21 +65,19 @@ export function parseFrameSendRequest(body: unknown): FrameSendRequest {
     throw new FrameError('INVALID_INPUT', 'Choose some photos to send');
   }
 
-  const captions = input.captions === true;
   const photos = input.photos.map((photo: Partial<FrameShowPhotoInput> | null): FrameShowPhotoInput => {
     const assetId = text(photo?.assetId);
     if (!assetId) throw new FrameError('INVALID_INPUT', 'Every photo needs an asset ID');
-    const date = captions ? text(photo?.date) : undefined;
-    const place = captions ? text(photo?.place) : undefined;
+    const date = text(photo?.date);
+    const place = text(photo?.place);
     return { assetId, ...(date ? { date } : {}), ...(place ? { place } : {}) };
   });
-  return { name, secondsPerPhoto: seconds, shuffle: input.shuffle === true, captions, links: input.links === true, photos };
+  return { name, secondsPerPhoto: seconds, shuffle: input.shuffle === true, captions: input.captions === true, links: input.links === true, photos };
 }
 
 /** Starts a send and returns its job; the work carries on after the request ends. */
 export function startFrameSend(deps: FrameDeps, request: FrameSendRequest): { job: FrameSendJob; finished: Promise<void> } {
-  const { outbox } = deps;
-  if (!outbox) throw new FrameError('DISABLED', 'Sending to the frame is not set up (TEDOGRAPHY_FRAME_OUTBOX)');
+  const library = libraryFolder(deps);
   if ([...jobs.values()].some((other) => other.status === 'working')) {
     throw new FrameError('BUSY', 'Another show is being sent. Try again when it finishes.');
   }
@@ -93,19 +94,20 @@ export function startFrameSend(deps: FrameDeps, request: FrameSendRequest): { jo
   for (const id of [...jobs.keys()].slice(0, Math.max(0, jobs.size - FINISHED_JOBS_KEPT + 1))) jobs.delete(id);
   jobs.set(job.id, job);
 
-  const finished = send(deps, outbox, request, job).catch((error: unknown) => {
+  const finished = send(deps, library, request, job).catch((error: unknown) => {
     job.status = 'failed';
     job.problem = error instanceof Error ? error.message : String(error);
   });
   return { job, finished };
 }
 
-async function send(deps: FrameDeps, outbox: string, request: FrameSendRequest, job: FrameSendJob): Promise<void> {
+async function send(deps: FrameDeps, library: string, request: FrameSendRequest, job: FrameSendJob): Promise<void> {
+  await requireFreeName(deps, request.name);
   const photos = await findPhotos(deps, request, job);
   job.total = photos.length;
 
-  await fs.mkdir(outbox, { recursive: true });
-  const partial = path.join(outbox, `.${job.id}.partial`);
+  await fs.mkdir(library, { recursive: true });
+  const partial = path.join(library, `.${job.id}.partial`);
   try {
     await fs.mkdir(partial);
     const files = request.links ? photos.map((photo) => photo.source) : await copyPhotos(photos, partial, job);
@@ -122,21 +124,24 @@ async function send(deps: FrameDeps, outbox: string, request: FrameSendRequest, 
         loop: true,
         captions: request.captions
       },
-      photos: photos.map(({ date, place }, index) => ({
+      photos: photos.map(({ assetId, date, place }, index) => ({
         file: files[index]!,
+        assetId,
         ...(date ? { date } : {}),
         ...(place ? { place } : {})
       }))
     };
     await fs.writeFile(path.join(partial, 'show.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 
-    const finalPath = path.join(outbox, `${packageName(request.name)}.tedframe`);
-    await replaceFolder(partial, finalPath);
+    // Checked again, as copying can take a while. The name isn't the filename, so it can change later.
+    await requireFreeName(deps, request.name);
+    const finalPath = path.join(library, `${job.id}.tedframe`);
+    await fs.rename(partial, finalPath);
     try {
       await deps.openShow(finalPath);
     } catch (error) {
       job.problem =
-        `The show was saved as ${finalPath}, but Tedography Frame didn't open: ` +
+        `The show was saved, but Tedography Frame didn't open: ` +
         (error instanceof Error ? error.message : String(error));
     }
     job.status = 'sent';
@@ -204,29 +209,6 @@ async function copyPhoto(source: string, destination: string): Promise<void> {
     .keepIccProfile()
     .jpeg({ quality: JPEG_QUALITY })
     .toFile(destination);
-}
-
-/** A filename for the show's name. */
-function packageName(name: string): string {
-  return name.replace(/[/\\:\p{Cc}]/gu, '-').replace(/^\.+/, '').trim().slice(0, 80) || 'Show';
-}
-
-async function replaceFolder(from: string, to: string): Promise<void> {
-  const old = `${from}.old`;
-  const hadOld = await fs.rename(to, old).then(
-    () => true,
-    (error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT') return false;
-      throw error;
-    }
-  );
-  try {
-    await fs.rename(from, to);
-  } catch (error) {
-    if (hadOld) await fs.rename(old, to);
-    throw error;
-  }
-  if (hadOld) await fs.rm(old, { recursive: true, force: true });
 }
 
 async function eachAtOnce<T>(items: T[], limit: number, work: (item: T, index: number) => Promise<void>): Promise<void> {

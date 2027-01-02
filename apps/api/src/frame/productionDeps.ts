@@ -6,16 +6,21 @@ import type { FrameDeps } from './frameShow.js';
 
 const FRAME_APP_BUNDLE_ID = 'com.tedography.frame';
 
+function run(command: string, args: string[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    execFile(command, args, (error, _stdout, stderr) => {
+      if (error) reject(new Error(stderr.trim() || error.message));
+      else resolve();
+    });
+  });
+}
+
 export const frameDeps: FrameDeps = {
-  outbox: config.frameOutbox,
+  library: config.frameLibrary,
   findAssets: findByIds,
   displayPath: resolveDisplayAbsolutePathForAsset,
   // macOS `open`: on the Mac the API runs on, not the browser's device.
-  openShow: (packagePath) =>
-    new Promise((resolve, reject) => {
-      execFile('open', ['-b', FRAME_APP_BUNDLE_ID, packagePath], (error, _stdout, stderr) => {
-        if (error) reject(new Error(stderr.trim() || error.message));
-        else resolve();
-      });
-    })
+  // -g leaves the browser in front.
+  openShow: (packagePath) => run('/usr/bin/open', ['-g', '-b', FRAME_APP_BUNDLE_ID, packagePath]),
+  moveToTrash: (packagePath) => run('/usr/bin/trash', [packagePath])
 };
