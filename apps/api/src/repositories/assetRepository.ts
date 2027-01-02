@@ -226,6 +226,20 @@ export async function findByIds(ids: string[]): Promise<MediaAsset[]> {
   return normalizeMediaAssets(assets);
 }
 
+/** Assets whose display image may be at one of these paths, each relative to some storage root. */
+export async function findByDisplayPaths(relativePaths: string[]): Promise<MediaAsset[]> {
+  if (relativePaths.length === 0) {
+    return [];
+  }
+
+  const among = { $in: relativePaths };
+  const assets = await MediaAssetModel.find(
+    { $or: [{ displayDerivedPath: among }, { displayArchivePath: among }, { archivePath: among }] },
+    { _id: 0 }
+  ).lean<MediaAsset[]>();
+  return normalizeMediaAssets(assets);
+}
+
 export async function findByOriginalStorageRootAndArchivePaths(
   originalStorageRootId: string,
   originalArchivePaths: string[]

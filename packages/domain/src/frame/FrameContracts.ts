@@ -27,14 +27,17 @@ export interface FrameSendRequest {
   photos: FrameShowPhotoInput[];
 }
 
+/** A send, or a change to a show's photos. */
 export interface FrameSendJob {
   id: string;
   name: string;
   status: 'working' | 'sent' | 'failed';
-  // Photos copied or linked so far, out of those being sent.
+  // Photos copied or linked so far. In a change to a show, only copies are counted.
   done: number;
   total: number;
   skippedVideos: number;
+  // Photos being added that were already in the show.
+  skippedDuplicates: number;
   // Why it failed; or, when sent, why the app didn't open.
   problem: string | null;
 }
@@ -50,4 +53,27 @@ export interface FrameShowSummary {
   captions: boolean;
   // Links to the photos instead of copies.
   links: boolean;
+}
+
+export interface FrameShowPhoto {
+  // Null for a copy made before January 2027, which can't be refreshed or made a link.
+  assetId: string | null;
+  date: string | null;
+  place: string | null;
+  link: boolean;
+  missing: boolean;
+}
+
+export interface FrameShowDetail extends FrameShowSummary {
+  // Changes whenever the photos do. An edit has to be based on the latest.
+  version: string;
+  photos: FrameShowPhoto[];
+}
+
+export interface FrameShowEdit {
+  version: string;
+  links: boolean;
+  // In the new order: a photo to keep, by its place in that version; or one to get from
+  // Tedography, which is how a photo is refreshed.
+  photos: (number | FrameShowPhotoInput)[];
 }

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { FrameShowSummary } from '@tedography/domain';
-import { FrameError, type FrameDeps } from './frameShow.js';
+import { FrameError, isLink, type FrameDeps } from './frameShow.js';
 
 /**
  * The shows the Tedography Frame app plays. Tedography is the only one that changes this
@@ -10,15 +10,25 @@ import { FrameError, type FrameDeps } from './frameShow.js';
 
 const EXTENSION = '.tedframe';
 
+/** A photo in `show.json`. */
+export interface FramePhotoEntry {
+  // In the package, such as `photos/0001.jpg`; or a link, the full path of a photo outside it.
+  file: string;
+  // Not in shows made before January 2027.
+  assetId?: string;
+  date?: string;
+  place?: string;
+}
+
 interface Manifest {
   formatVersion?: number;
   name: string;
   createdAt?: string;
   settings?: { secondsPerPhoto?: number; shuffle?: boolean; loop?: boolean; captions?: boolean };
-  photos: unknown[];
+  photos: FramePhotoEntry[];
 }
 
-interface StoredShow {
+export interface StoredShow {
   // The package's filename without its extension. It stays the same when the show is renamed.
   id: string;
   folder: string;
@@ -44,6 +54,7 @@ async function readShows(library: string): Promise<StoredShow[]> {
         try {
           const manifest = JSON.parse(await fs.readFile(path.join(folder, 'show.json'), 'utf8')) as Manifest;
           if (typeof manifest.name !== 'string' || !Array.isArray(manifest.photos)) return null;
+          if (manifest.photos.some((photo) => typeof photo?.file !== 'string')) return null;
           return { id: entry.slice(0, -EXTENSION.length), folder, manifest };
         } catch {
           return null;
@@ -54,25 +65,56 @@ async function readShows(library: string): Promise<StoredShow[]> {
 }
 
 /** Looked up among the shows that are there, so an ID can never become a path to something else. */
-async function findShow(deps: FrameDeps, id: string): Promise<StoredShow> {
+export async function findShow(deps: FrameDeps, id: string): Promise<StoredShow> {
   const show = (await readShows(libraryFolder(deps))).find((candidate) => candidate.id === id);
   if (!show) throw new FrameError('NOT_FOUND', 'That show is no longer there.');
   return show;
 }
 
+export function summarize({ id, manifest }: StoredShow): FrameShowSummary {
+  return {
+    id,
+    name: manifest.name,
+    photoCount: manifest.photos.length,
+    createdAt: manifest.createdAt ?? null,
+    secondsPerPhoto: manifest.settings?.secondsPerPhoto ?? 30,
+    shuffle: manifest.settings?.shuffle === true,
+    captions: manifest.settings?.captions === true,
+    links: (manifest.formatVersion ?? 1) >= 2
+  };
+}
+
+/** Where a photo is; null if it's outside the package without being a link. */
+export function photoFile(show: StoredShow, photo: FramePhotoEntry): string | null {
+  if (isLink(photo)) return photo.file;
+  const file = path.resolve(show.folder, photo.file);
+  return file.startsWith(show.folder + path.sep) ? file : null;
+}
+
+let last: Promise<unknown> = Promise.resolve();
+
+/** Runs changes to `show.json` one after another, so none undoes another. */
+export function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const result = last.then(work);
+  last = result.catch(() => undefined);
+  return result;
+}
+
+/** Replaces `show.json` in one step, so the app never reads half of it. */
+export async function writeManifest(show: StoredShow, manifest: Manifest): Promise<void> {
+  const partial = path.join(show.folder, '.show.json.partial');
+  try {
+    await fs.writeFile(partial, `${JSON.stringify(manifest, null, 2)}\n`);
+    await fs.rename(partial, path.join(show.folder, 'show.json'));
+  } finally {
+    await fs.rm(partial, { force: true });
+  }
+}
+
 export async function listFrameShows(deps: FrameDeps): Promise<FrameShowSummary[]> {
   const shows = await readShows(libraryFolder(deps));
   return shows
-    .map(({ id, manifest }) => ({
-      id,
-      name: manifest.name,
-      photoCount: manifest.photos.length,
-      createdAt: manifest.createdAt ?? null,
-      secondsPerPhoto: manifest.settings?.secondsPerPhoto ?? 30,
-      shuffle: manifest.settings?.shuffle === true,
-      captions: manifest.settings?.captions === true,
-      links: (manifest.formatVersion ?? 1) >= 2
-    }))
+    .map(summarize)
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
 }
 
@@ -87,17 +129,11 @@ export async function requireFreeName(deps: FrameDeps, name: string, exceptId?: 
 export async function renameFrameShow(deps: FrameDeps, id: string, newName: unknown): Promise<void> {
   const name = typeof newName === 'string' ? newName.trim().slice(0, 200) : '';
   if (!name) throw new FrameError('INVALID_INPUT', 'Give the show a name');
-  const show = await findShow(deps, id);
-  await requireFreeName(deps, name, id);
-  // Replaced in one step, so the app never reads half of it.
-  const file = path.join(show.folder, 'show.json');
-  const partial = path.join(show.folder, '.show.json.partial');
-  try {
-    await fs.writeFile(partial, `${JSON.stringify({ ...show.manifest, name }, null, 2)}\n`);
-    await fs.rename(partial, file);
-  } finally {
-    await fs.rm(partial, { force: true });
-  }
+  await inTurn(async () => {
+    const show = await findShow(deps, id);
+    await requireFreeName(deps, name, id);
+    await writeManifest(show, { ...show.manifest, name });
+  });
 }
 
 /** Moves the show to the Trash, never the photos it links to. */

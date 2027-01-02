@@ -1,15 +1,32 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import {
   FRAME_SECONDS_PER_PHOTO,
   MediaType,
   type FrameSendJob,
-  type FrameShowPhotoInput,
   type FrameShowSummary,
   type MediaAsset
 } from '@tedography/domain';
-import { getFrameSendJob, listFrameShows, playFrameShow, sendToFrame } from '../../api/frameApi';
-import { frameCaptionDate } from '../../utilities/frameCaption';
-import { describeFrameShow } from './frameShowSummary';
+import { listFrameShows, playFrameShow, sendToFrame } from '../../api/frameApi';
+import { framePhotoInput } from '../../utilities/frameCaption';
+import {
+  bodyStyle,
+  buttonStyle,
+  checkboxStyle,
+  controlStyle,
+  dialogStyle,
+  errorStyle,
+  fieldStyle,
+  footerStyle,
+  headerStyle,
+  hintStyle,
+  overlayStyle,
+  primaryButtonStyle,
+  radioGroupStyle,
+  titleStyle
+} from './frameDialogStyles';
+import { FrameShowList } from './FrameShowList';
+import { photoCount, videoCount } from './frameShowSummary';
+import { useCloseAfter, useFrameJob } from './useFrameJob';
 
 export interface SendToFrameDialogProps {
   // The photos to send, in playing order.
@@ -26,9 +43,6 @@ interface FrameSettings {
   captions: boolean;
   links: boolean;
 }
-
-/** How long “Sent” or “Playing” stays up before the dialog closes itself. */
-const SENT_MESSAGE_MS = 3000;
 
 const settingsStorageKey = 'tedography.frame.settings';
 const defaultSettings: FrameSettings = { secondsPerPhoto: 30, shuffle: true, captions: false, links: false };
@@ -56,102 +70,6 @@ function saveSettings(settings: FrameSettings): void {
   }
 }
 
-const photoCount = (count: number): string => `${count} photo${count === 1 ? '' : 's'}`;
-const videoCount = (count: number): string => `${count} video${count === 1 ? '' : 's'}`;
-
-// ─── Styles (mirrors ExportPhotosDialog.tsx) ─────────────────────────────────
-
-const overlayStyle: CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  backgroundColor: 'rgba(0,0,0,0.55)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  padding: '20px',
-  zIndex: 1300
-};
-
-const dialogStyle: CSSProperties = {
-  width: 'min(460px, 94vw)',
-  borderRadius: '12px',
-  border: '1px solid #d8d8d8',
-  backgroundColor: '#fff',
-  display: 'flex',
-  flexDirection: 'column',
-  overflow: 'hidden',
-  maxHeight: '90vh'
-};
-
-const headerStyle: CSSProperties = { padding: '16px 18px 12px', borderBottom: '1px solid #ececec' };
-const titleStyle: CSSProperties = { margin: 0, fontSize: '16px', fontWeight: 600, color: '#1f2937' };
-const bodyStyle: CSSProperties = {
-  padding: '16px 18px',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '14px',
-  overflowY: 'auto',
-  fontSize: '13px',
-  color: '#374151'
-};
-const fieldStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: '4px', fontWeight: 500 };
-const controlStyle: CSSProperties = {
-  padding: '6px 8px',
-  fontSize: '13px',
-  borderRadius: '6px',
-  border: '1px solid #d1d5db',
-  backgroundColor: '#fff',
-  color: '#1f2937'
-};
-const checkboxStyle: CSSProperties = { display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' };
-const radioGroupStyle: CSSProperties = {
-  margin: 0,
-  padding: 0,
-  border: 'none',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: '6px'
-};
-const showListStyle: CSSProperties = {
-  maxHeight: '320px',
-  overflowY: 'auto',
-  border: '1px solid #e5e7eb',
-  borderRadius: '8px'
-};
-const showRowStyle: CSSProperties = { display: 'flex', alignItems: 'center', gap: '10px', padding: '8px 12px', cursor: 'pointer' };
-const hintStyle: CSSProperties = { fontSize: '12px', fontWeight: 400, color: '#6b7280' };
-const footerStyle: CSSProperties = {
-  padding: '12px 18px',
-  borderTop: '1px solid #ececec',
-  display: 'flex',
-  justifyContent: 'flex-end',
-  gap: '8px'
-};
-const buttonStyle: CSSProperties = {
-  padding: '6px 14px',
-  fontSize: '13px',
-  borderRadius: '6px',
-  border: '1px solid #d1d5db',
-  backgroundColor: '#f9fafb',
-  cursor: 'pointer',
-  color: '#374151'
-};
-const primaryButtonStyle: CSSProperties = {
-  ...buttonStyle,
-  border: '1px solid #2563eb',
-  backgroundColor: '#2563eb',
-  color: '#fff',
-  fontWeight: 500
-};
-const errorStyle: CSSProperties = {
-  backgroundColor: '#fef2f2',
-  border: '1px solid #fecaca',
-  borderRadius: '8px',
-  padding: '10px 12px',
-  color: '#7f1d1d',
-  overflowWrap: 'anywhere'
-};
-
 // ─── Component ───────────────────────────────────────────────────────────────
 
 /** Sends a show to the Tedography Frame app, or plays one sent earlier. Mounted only while open. */
@@ -165,8 +83,8 @@ export function SendToFrameDialog({
   const [name, setName] = useState(suggestedName);
   const [settings, setSettings] = useState(loadSettings);
   const [starting, setStarting] = useState(false);
-  const [job, setJob] = useState<FrameSendJob | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [job, setJob] = useFrameJob(setError);
   const [earlier, setEarlier] = useState(() => assets.every((asset) => asset.mediaType === MediaType.Video));
   // The shows already in the app; null until they're read.
   const [shows, setShows] = useState<FrameShowSummary[] | null>(null);
@@ -194,36 +112,8 @@ export function SendToFrameDialog({
   const chosen = shows?.find((show) => show.id === chosenId) ?? null;
   const canSend = !working && (earlier ? chosen !== null : name.trim().length > 0 && !nameIsTaken && photos.length > 0);
 
-  // Follow the send until it ends. Each answer is a new object, which asks again.
-  useEffect(() => {
-    if (job?.status !== 'working') return;
-    let current = true;
-    const timer = window.setTimeout(() => {
-      getFrameSendJob(job.id)
-        .then((next) => {
-          if (current) setJob(next);
-        })
-        .catch((caught: unknown) => {
-          if (!current) return;
-          setJob(null);
-          setError(caught instanceof Error ? caught.message : String(caught));
-        });
-    }, 500);
-    return () => {
-      current = false;
-      window.clearTimeout(timer);
-    };
-  }, [job]);
-
   // Once sent, close by itself. A message about a problem stays until it's closed.
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-  const sentCleanly = playing !== null || (job?.status === 'sent' && !job.problem);
-  useEffect(() => {
-    if (!sentCleanly) return;
-    const timer = window.setTimeout(() => onCloseRef.current(), SENT_MESSAGE_MS);
-    return () => window.clearTimeout(timer);
-  }, [sentCleanly]);
+  useCloseAfter(playing !== null || (job?.status === 'sent' && !job.problem), onClose);
 
   async function handlePlay(show: FrameShowSummary): Promise<void> {
     setStarting(true);
@@ -248,11 +138,7 @@ export function SendToFrameDialog({
         await sendToFrame({
           name: name.trim(),
           ...settings,
-          photos: assets.map((asset): FrameShowPhotoInput => {
-            const date = frameCaptionDate(asset);
-            const place = placeFor(asset);
-            return { assetId: asset.id, ...(date ? { date } : {}), ...(place ? { place } : {}) };
-          })
+          photos: assets.map((asset) => framePhotoInput(asset, placeFor(asset)))
         })
       );
     } catch (caught) {
@@ -296,29 +182,14 @@ export function SendToFrameDialog({
     if (shows === null) return <div>{error ? null : 'Loading…'}</div>;
     if (shows.length === 0) return <div>There are no earlier shows.</div>;
     return (
-      <div role="radiogroup" aria-label="Earlier shows" style={showListStyle}>
-        {shows.map((show) => (
-          <label
-            key={show.id}
-            style={{ ...showRowStyle, backgroundColor: show.id === chosenId ? '#eff6ff' : undefined }}
-            onDoubleClick={() => {
-              if (!working) void handlePlay(show);
-            }}
-          >
-            <input
-              type="radio"
-              name="frame-earlier"
-              checked={show.id === chosenId}
-              disabled={working}
-              onChange={() => setChosenId(show.id)}
-            />
-            <span style={{ minWidth: 0 }}>
-              <span style={{ display: 'block', fontWeight: 500, overflowWrap: 'anywhere' }}>{show.name}</span>
-              <span style={hintStyle}>{describeFrameShow(show)}</span>
-            </span>
-          </label>
-        ))}
-      </div>
+      <FrameShowList
+        shows={shows}
+        label="Earlier shows"
+        chosenId={chosenId}
+        disabled={working}
+        onChoose={setChosenId}
+        onOpen={(show) => void handlePlay(show)}
+      />
     );
   }
 
@@ -400,7 +271,7 @@ export function SendToFrameDialog({
           </label>
           <span style={hintStyle}>
             {settings.links
-              ? 'Uses almost no space, but the photo drive has to stay connected. If you edit, move or trash a photo, delete the show and send it again: until then it may look out of date or be missing.'
+              ? 'Uses almost no space, but the photo drive has to stay connected. After you edit or move photos, refresh the show in Frame Shows: until then they may look out of date or be missing.'
               : 'The show plays without the photo drive, and later changes to your photos don’t affect it. Uses about 2 MB per photo.'}
           </span>
         </fieldset>

@@ -132,7 +132,7 @@ A RAW original can be imported with a processed display JPEG supplied by the sta
 
 ### Send to Frame
 
-**⋯ → Send to Frame…** sends the selection or current view to Tedography Frame, a separate Mac app (`~/src/tedography-frame`) that plays shows on an external monitor. The API (`/api/frame`, `apps/api/src/frame/`) writes a `.tedframe` package, with copies of the display images or links to them, into the app's library (`TEDOGRAPHY_FRAME_LIBRARY`), and plays it with macOS `open`. **⋯ → Frame Shows** (`/frame-shows`) plays, renames and deletes shows. Only Tedography changes the library; the app just plays from it. The package format is the only thing the two sides share: see `Docs/FRAME_APP_DESIGN.md`, and change both sides together.
+**⋯ → Send to Frame…** sends the selection or current view to Tedography Frame, a separate Mac app (`~/src/tedography-frame`) that plays shows on an external monitor. The API (`/api/frame`, `apps/api/src/frame/`) writes a `.tedframe` package, with copies of the display images or links to them, into the app's library (`TEDOGRAPHY_FRAME_LIBRARY`), and plays it with macOS `open`. **⋯ → Frame Shows** (`/frame-shows`) plays, edits, renames and deletes shows; the editor (`/frame-shows/:showId`) reorders, removes and refreshes photos, and **⋯ → Add to Show…** adds the selection. Only Tedography changes the library; the app just plays from it. The package format is the only thing the two sides share: see `Docs/FRAME_APP_DESIGN.md`, and change both sides together.
 
 ### People Pipeline
 

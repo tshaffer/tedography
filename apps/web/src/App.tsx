@@ -193,6 +193,7 @@ import { usePhotoBridgeAutoImport } from './components/photoBridge/usePhotoBridg
 import { PublishToGooglePhotosDialog } from './components/publish/PublishToGooglePhotosDialog';
 import { PrintDialog } from './components/print/PrintDialog';
 import { ExportPhotosDialog } from './components/export/ExportPhotosDialog';
+import { AddToShowDialog } from './components/frame/AddToShowDialog';
 import { SendToFrameDialog } from './components/frame/SendToFrameDialog';
 import { getFrameStatus } from './api/frameApi';
 import {
@@ -232,7 +233,8 @@ import {
   type SetLocationSaveInput
 } from './components/assets/SetLocationDialog';
 import {
-  defaultGlobalLocationDisplayMode,
+  globalLocationDisplayModeStorageKey,
+  loadGlobalLocationDisplayMode,
   formatAlbumDefaultLocation,
   formatLocationForDisplay,
   locationDisplayModeLabels,
@@ -458,7 +460,6 @@ const showAlbumKeywordStatusBadgeStorageKey = 'tedography.album.showKeywordBadge
 const showAlbumReviewStatusBadgeStorageKey = 'tedography.album.showReviewBadge';
 const showAlbumPeopleStatusBadgeStorageKey = 'tedography.album.showPeopleBadge';
 const showAlbumDateRangeCaptionStorageKey = 'tedography.album.showDateRangeCaption';
-const globalLocationDisplayModeStorageKey = 'tedography.location.displayMode';
 const albumStatusBadgeModeStorageKey = 'tedography.albumStatusBadgeMode';
 const showVisibilityPanelStorageKey = 'tedography.showVisibilityPanel';
 const assetsBootstrapStorageKey = 'tedography.bootstrap.assets';
@@ -4589,6 +4590,7 @@ export default function App() {
   const [printDialogOpen, setPrintDialogOpen] = useState(false);
   const [exportPhotosDialogOpen, setExportPhotosDialogOpen] = useState(false);
   const [sendToFrameOpen, setSendToFrameOpen] = useState(false);
+  const [addToShowOpen, setAddToShowOpen] = useState(false);
   const [frameEnabled, setFrameEnabled] = useState(false);
   useEffect(() => {
     getFrameStatus()
@@ -5139,16 +5141,7 @@ export default function App() {
     return stored === null ? true : stored === 'true';
   });
   // What the Location field shows when neither the photo nor its album has its own choice.
-  const [globalLocationDisplayMode, setGlobalLocationDisplayMode] = useState<LocationDisplayMode>(() => {
-    try {
-      const stored = window.localStorage.getItem(globalLocationDisplayModeStorageKey);
-      return stored && stored in locationDisplayModeLabels
-        ? (stored as LocationDisplayMode)
-        : defaultGlobalLocationDisplayMode;
-    } catch {
-      return defaultGlobalLocationDisplayMode;
-    }
-  });
+  const [globalLocationDisplayMode, setGlobalLocationDisplayMode] = useState<LocationDisplayMode>(loadGlobalLocationDisplayMode);
   const [showAlbumDateRangeCaption, setShowAlbumDateRangeCaption] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true;
     const stored = window.localStorage.getItem(showAlbumDateRangeCaptionStorageKey);
@@ -7135,6 +7128,8 @@ export default function App() {
     () => visibleAssets.filter((asset) => selectedAssetIds.includes(asset.id)),
     [visibleAssets, selectedAssetIds]
   );
+  const framePlaceFor = (asset: MediaAsset): string | null =>
+    resolveAssetLocation(asset, albumNodesById, singleCheckedAlbumId, globalLocationDisplayMode).text;
   const selectedAssetsForKeywordEditing = useMemo(() => {
     if (selectedAssetIds.length === 0) {
       return [];
@@ -15329,8 +15324,19 @@ export default function App() {
                       <button
                         type="button"
                         className="tdg-overflow-item"
+                        onClick={() => { setAddToShowOpen(true); setToolbarOverflowOpen(false); }}
+                        disabled={compareAssets.length === 0}
+                        title="Add the selected photos to a show in the Tedography Frame app"
+                      >
+                        Add to Show…
+                      </button>
+                    ) : null}
+                    {frameEnabled && can('import') ? (
+                      <button
+                        type="button"
+                        className="tdg-overflow-item"
                         onClick={() => { setToolbarOverflowOpen(false); void navigate('/frame-shows'); }}
-                        title="Play, rename or delete the shows in the Tedography Frame app"
+                        title="Play, edit, rename or delete the shows in the Tedography Frame app"
                       >
                         Frame Shows
                       </button>
@@ -16320,11 +16326,12 @@ export default function App() {
           suggestedName={
             (isLibraryArea ? singleCheckedAlbumSection?.albumLabel ?? activeSmartAlbum?.label : undefined) ?? ''
           }
-          placeFor={(asset) =>
-            resolveAssetLocation(asset, albumNodesById, singleCheckedAlbumId, globalLocationDisplayMode).text
-          }
+          placeFor={framePlaceFor}
           onClose={() => setSendToFrameOpen(false)}
         />
+      ) : null}
+      {addToShowOpen ? (
+        <AddToShowDialog assets={compareAssets} placeFor={framePlaceFor} onClose={() => setAddToShowOpen(false)} />
       ) : null}
 
       <ImportAssetsDialog

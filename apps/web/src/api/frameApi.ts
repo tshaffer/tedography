@@ -1,4 +1,13 @@
-import type { FrameSendJob, FrameSendRequest, FrameShowSummary, FrameStatusResponse } from '@tedography/domain';
+import type {
+  FrameSendJob,
+  FrameSendRequest,
+  FrameShowDetail,
+  FrameShowEdit,
+  FrameShowPhotoInput,
+  FrameShowSummary,
+  FrameStatusResponse,
+  MediaAsset
+} from '@tedography/domain';
 
 type ApiErrorPayload = {
   error?: string;
@@ -53,4 +62,33 @@ export async function renameFrameShow(showId: string, name: string): Promise<voi
 
 export async function deleteFrameShow(showId: string): Promise<void> {
   await request(showUrl(showId), { method: 'DELETE' });
+}
+
+export function getFrameShow(showId: string): Promise<FrameShowDetail> {
+  return fetchJson<FrameShowDetail>(showUrl(showId));
+}
+
+/** The photos in Tedography that the show's came from, leaving out any that are gone. */
+export function getFrameShowAssets(showId: string): Promise<MediaAsset[]> {
+  return fetchJson<MediaAsset[]>(`${showUrl(showId)}/assets`);
+}
+
+export function getFrameThumbnailUrl(showId: string, version: string, index: number): string {
+  return `${showUrl(showId)}/thumbnails/${encodeURIComponent(version)}/${index}`;
+}
+
+export function editFrameShow(showId: string, edit: FrameShowEdit): Promise<FrameSendJob> {
+  return fetchJson<FrameSendJob>(`${showUrl(showId)}/photos`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(edit)
+  });
+}
+
+export function addToFrameShow(showId: string, photos: FrameShowPhotoInput[]): Promise<FrameSendJob> {
+  return fetchJson<FrameSendJob>(`${showUrl(showId)}/photos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ photos })
+  });
 }

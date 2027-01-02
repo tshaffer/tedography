@@ -17,6 +17,18 @@ export const locationDisplayModeLabels: Record<LocationDisplayMode, string> = {
 
 export const defaultGlobalLocationDisplayMode: LocationDisplayMode = 'placeNameAndCity';
 
+export const globalLocationDisplayModeStorageKey = 'tedography.location.displayMode';
+
+/** The global choice made in Display Options. */
+export function loadGlobalLocationDisplayMode(): LocationDisplayMode {
+  try {
+    const stored = window.localStorage.getItem(globalLocationDisplayModeStorageKey);
+    return stored && stored in locationDisplayModeLabels ? (stored as LocationDisplayMode) : defaultGlobalLocationDisplayMode;
+  } catch {
+    return defaultGlobalLocationDisplayMode;
+  }
+}
+
 export interface LocationDisplayFields {
   placeName?: string | null | undefined;
   locationLabel?: string | null | undefined;

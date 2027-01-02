@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import sharp from 'sharp';
 import { MediaType, type FrameSendJob, type MediaAsset } from '@tedography/domain';
+import { getFrameShow, getFrameShowAssets, getFrameThumbnail, parseFrameAdd, parseFrameShowEdit, startFrameAdd, startFrameEdit } from './frameEdit.js';
 import { deleteFrameShow, listFrameShows, playFrameShow, renameFrameShow } from './frameLibrary.js';
 import { FrameError, parseFrameSendRequest, startFrameSend, type FrameDeps } from './frameShow.js';
 
@@ -47,6 +48,7 @@ describe('sending a show to the frame', () => {
     deps = {
       library: path.join(dir, 'library'),
       findAssets: async (ids) => assets.filter((asset) => ids.includes(asset.id)),
+      findAssetsByDisplayPath: async (files) => assets.filter((asset) => files.includes(path.join(dir, `${asset.id}.jpg`))),
       displayPath: (asset) => path.join(dir, `${asset.id}.jpg`),
       openShow: async (file) => void opened.push(file),
       moveToTrash: async (file) => {
@@ -235,5 +237,150 @@ describe('sending a show to the frame', () => {
     for (const bad of [null, { ...request, name: ' ' }, { ...request, secondsPerPhoto: 7 }, { ...request, photos: [] }, { ...request, photos: [{}] }]) {
       assert.throws(() => parseFrameSendRequest(bad), (error: FrameError) => error.code === 'INVALID_INPUT');
     }
+  });
+
+  describe('changing its photos', () => {
+    const files = async () => (await fs.readdir(path.join(show(), 'photos'))).sort();
+    const ids = async () => (await manifest()).photos.map((item: { assetId?: string }) => item.assetId);
+    const onlyShow = async () => getFrameShow(deps, (await listFrameShows(deps))[0]!.id);
+    const edit = async (photos: unknown[], links = false): Promise<FrameSendJob> => {
+      const { id, version } = await onlyShow();
+      const { job, finished } = await startFrameEdit(deps, id, parseFrameShowEdit({ version, links, photos }));
+      await finished;
+      return job;
+    };
+    const add = async (...assetIds: string[]): Promise<FrameSendJob> => {
+      const photos = assetIds.map((assetId) => ({ assetId, place: 'Siena' }));
+      const { job, finished } = await startFrameAdd(deps, (await onlyShow()).id, parseFrameAdd({ photos }));
+      await finished;
+      return job;
+    };
+    const rewrite = async (change: (value: any) => void) => {
+      const value = await manifest();
+      change(value);
+      await fs.writeFile(path.join(show(), 'show.json'), JSON.stringify(value));
+    };
+
+    beforeEach(async () => {
+      await photo('a', 40, 30);
+      await photo('b', 30, 40);
+      await photo('c', 50, 30);
+    });
+
+    it('reorders and removes, and keeps everything else in the show', async () => {
+      await send(['a', 'b', 'c']);
+      await rewrite((value) => {
+        value.extra = 1;
+        value.photos[0].extra = 2;
+      });
+      const before = await manifest();
+      const job = await edit([2, 0]);
+      assert.deepEqual([job.status, job.problem, job.total], ['sent', null, 0]);
+      assert.deepEqual(await manifest(), { ...before, photos: [before.photos[2], before.photos[0]] });
+      assert.deepEqual(await files(), ['0001.jpg', '0003.jpg']);
+      assert.equal(opened.length, 1);
+    });
+
+    it('refreshes a copy under a new name, with its new caption', async () => {
+      await send(['a', 'b']);
+      await sharp({ create: { width: 77, height: 30, channels: 3, background: 'blue' } }).jpeg().toFile(path.join(dir, 'a.jpg'));
+      assert.deepEqual((await getFrameShowAssets(deps, (await onlyShow()).id)).map((asset) => asset.id), ['a', 'b']);
+      const job = await edit([{ assetId: 'a', date: 'June 5, 2019' }, 1]);
+      assert.deepEqual([job.done, job.total], [1, 1]);
+      const { photos } = await manifest();
+      assert.equal((await sharp(path.join(show(), photos[0].file)).metadata()).width, 77);
+      assert.deepEqual({ ...photos[0], file: '' }, { file: '', assetId: 'a', date: 'June 5, 2019' });
+      assert.deepEqual(await files(), [path.basename(photos[0].file), '0002.jpg'].sort());
+    });
+
+    it('adds photos at the end, skipping videos and ones already there', async () => {
+      await send(['a']);
+      assets.push({ id: 'v', filename: 'v.mov', mediaType: MediaType.Video } as MediaAsset);
+      const job = await add('a', 'b', 'b', 'v');
+      assert.deepEqual([job.status, job.total, job.skippedDuplicates, job.skippedVideos], ['sent', 1, 2, 1]);
+      assert.deepEqual(await ids(), ['a', 'b']);
+      const before = await manifest();
+      assert.equal((await add('a')).skippedDuplicates, 1);
+      assert.equal((await add('v')).status, 'sent');
+      assert.deepEqual(await manifest(), before);
+    });
+
+    it('switches between copies and links, and never touches the linked photos', async () => {
+      const original = await fs.readFile(path.join(dir, 'a.jpg'));
+      await send(['a', 'b']);
+      // As if the second were from before IDs were kept.
+      await rewrite((value) => delete value.photos[1].assetId);
+      await edit([0, 1], true);
+      let value = await manifest();
+      assert.deepEqual([value.formatVersion, value.photos[0].file, value.photos[1].file], [2, path.join(dir, 'a.jpg'), 'photos/0002.jpg']);
+      assert.deepEqual(await files(), ['0002.jpg']);
+
+      await add('c');
+      assert.equal((await manifest()).photos[2].file, path.join(dir, 'c.jpg'));
+      await edit([0, 2]);
+      value = await manifest();
+      assert.equal(value.formatVersion, 1);
+      assert.deepEqual(await files(), value.photos.map((item: { file: string }) => path.basename(item.file)).sort());
+      assert.deepEqual(await fs.readFile(path.join(dir, 'a.jpg')), original);
+      assert.ok(await fs.stat(path.join(dir, 'c.jpg')));
+    });
+
+    it('matches older links to their photos, and marks missing ones', async () => {
+      await send(['a', 'b'], { links: true });
+      await rewrite((value) => value.photos.forEach((item: { assetId?: string }) => delete item.assetId));
+      await fs.rm(path.join(dir, 'b.jpg'));
+      const { photos } = await onlyShow();
+      assert.deepEqual(photos.map((item) => [item.assetId, item.missing, item.link]), [['a', false, true], ['b', true, true]]);
+      assert.equal((await add('a')).skippedDuplicates, 1);
+    });
+
+    it('leaves the show as it was when a change fails', async () => {
+      await send(['a', 'b']);
+      const before = [await manifest(), await files()];
+      await fs.writeFile(path.join(dir, 'b.jpg'), 'not an image');
+      await fs.rm(path.join(dir, 'c.jpg'));
+      assert.match((await edit([0, { assetId: 'a' }, { assetId: 'b' }])).problem!, /b\.jpg.*Nothing was changed/);
+      assert.match((await add('c')).problem!, /c\.jpg.*drive.*Nothing was changed/);
+      assert.deepEqual([await manifest(), await files()], before);
+    });
+
+    it('refuses a change based on an older version, but not because of a rename', async () => {
+      await send(['a', 'b']);
+      const { id, version } = await onlyShow();
+      const request = parseFrameShowEdit({ version, links: false, photos: [1, 0] });
+      const { finished, job } = await startFrameEdit(deps, id, request);
+      await Promise.all([finished, renameFrameShow(deps, id, 'Renamed')]);
+      assert.equal(job.problem, null);
+      assert.equal((await manifest()).name, 'Renamed');
+      assert.deepEqual(await ids(), ['b', 'a']);
+      await assert.rejects(startFrameEdit(deps, id, request), (error: FrameError) => error.code === 'OUT_OF_DATE');
+      for (const photos of [[], [0, 0], [{}]]) {
+        assert.throws(() => parseFrameShowEdit({ version, links: false, photos }), FrameError);
+      }
+      await assert.rejects(startFrameEdit(deps, id, { ...request, version: (await onlyShow()).version, photos: [7] }), FrameError);
+    });
+
+    it("doesn't bring back a show deleted during a change", async () => {
+      await send(['a', 'b']);
+      const { id } = await onlyShow();
+      const { finished, job } = await startFrameAdd(deps, id, [{ assetId: 'c' }]);
+      await Promise.all([deleteFrameShow(deps, id), finished]);
+      assert.equal(job.status, 'failed');
+      assert.deepEqual(await fs.readdir(deps.library!), []);
+    });
+
+    it('makes thumbnails only of photos in the show', async () => {
+      await photo('big', 800, 400);
+      await send(['big']);
+      const { id, version } = await onlyShow();
+      const size = await sharp(await getFrameThumbnail(deps, id, version, 0)).metadata();
+      assert.deepEqual([size.width, size.height], [320, 160]);
+      await rewrite((value) => (value.photos[0].file = '../../a.jpg'));
+      const now = await onlyShow();
+      assert.equal(now.photos[0]!.missing, true);
+      for (const [v, index] of [[version, 0], [now.version, 0], [now.version, 5], [now.version, NaN]] as const) {
+        await assert.rejects(getFrameThumbnail(deps, id, v, index), (error: FrameError) => error.code === 'NOT_FOUND');
+      }
+    });
   });
 });

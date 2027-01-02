@@ -1,19 +1,11 @@
 import { useCallback, useEffect, useState, type CSSProperties, type ReactElement } from 'react';
+import { Link } from 'react-router-dom';
 import type { FrameShowSummary } from '@tedography/domain';
 import { deleteFrameShow, listFrameShows, playFrameShow, renameFrameShow } from '../../api/frameApi';
 import { TedographyPageShell } from '../shared/TedographyPageShell';
+import { buttonStyle, errorStyle, hintStyle, noticeStyle, panelStyle, primaryButtonStyle } from './framePageStyles';
 import { describeFrameShow } from './frameShowSummary';
 
-const panelStyle: CSSProperties = {
-  maxWidth: '820px',
-  margin: '0 auto',
-  padding: '20px 24px',
-  backgroundColor: '#fff',
-  border: '1px solid #d7dce2',
-  borderRadius: '10px',
-  color: '#1f2937',
-  fontSize: '13px'
-};
 const rowStyle: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
@@ -21,18 +13,7 @@ const rowStyle: CSSProperties = {
   padding: '12px 0',
   borderTop: '1px solid #ececec'
 };
-const hintStyle: CSSProperties = { color: '#6b7280', fontSize: '12px', marginTop: '3px' };
 const actionsStyle: CSSProperties = { display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 };
-const buttonStyle: CSSProperties = {
-  padding: '5px 12px',
-  fontSize: '13px',
-  borderRadius: '6px',
-  border: '1px solid #d1d5db',
-  backgroundColor: '#f9fafb',
-  color: '#374151',
-  cursor: 'pointer'
-};
-const primaryButtonStyle: CSSProperties = { ...buttonStyle, borderColor: '#2563eb', backgroundColor: '#2563eb', color: '#fff' };
 const dangerButtonStyle: CSSProperties = { ...buttonStyle, borderColor: '#dc2626', backgroundColor: '#dc2626', color: '#fff' };
 const inputStyle: CSSProperties = {
   width: '100%',
@@ -42,11 +23,8 @@ const inputStyle: CSSProperties = {
   borderRadius: '6px',
   border: '1px solid #d1d5db'
 };
-const messageStyle: CSSProperties = { borderRadius: '8px', padding: '10px 12px', marginBottom: '12px', overflowWrap: 'anywhere' };
-const errorStyle: CSSProperties = { ...messageStyle, backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#7f1d1d' };
-const noticeStyle: CSSProperties = { ...messageStyle, backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', color: '#0c4a6e' };
 
-/** Every show in the Tedography Frame app, to play, rename or delete. */
+/** Every show in the Tedography Frame app, to play, edit, rename or delete. */
 export function FrameShowsPage(): ReactElement {
   const [shows, setShows] = useState<FrameShowSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -146,6 +124,9 @@ export function FrameShowsPage(): ReactElement {
             >
               Play
             </button>
+            <Link to={`/frame-shows/${encodeURIComponent(show.id)}`} style={{ ...buttonStyle, textDecoration: 'none' }}>
+              Edit
+            </Link>
             <button
               type="button"
               style={buttonStyle}

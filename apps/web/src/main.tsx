@@ -12,6 +12,7 @@ import { AdminPage } from './components/admin/AdminPage';
 import { UsersPage } from './components/admin/UsersPage';
 import { RolesPage } from './components/admin/RolesPage';
 import { PresentationPage } from './components/presentation/PresentationPage';
+import { FrameShowEditorPage } from './components/frame/FrameShowEditorPage';
 import { FrameShowsPage } from './components/frame/FrameShowsPage';
 import { installDialogDragging } from './utilities/dialogDrag';
 
@@ -43,6 +44,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Route path="/admin/users" element={<UsersPage />} />
           <Route path="/admin/roles" element={<RolesPage />} />
           <Route path="/frame-shows" element={<FrameShowsPage />} />
+          <Route path="/frame-shows/:showId" element={<FrameShowEditorPage />} />
           <Route path="/present" element={<PresentationPage />} />
         </Routes>
       </BrowserRouter>

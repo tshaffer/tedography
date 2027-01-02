@@ -686,13 +686,25 @@ The Print feature is subject to role-based permissions. Limited users can print 
 
 To play a show you sent before, choose **Play an earlier show** in the same dialog. Nothing is sent again.
 
-**⋯ → Frame Shows** lists every show, to **Play**, **Rename** or **Delete**. Deleted shows go to the Mac's Trash.
+**⋯ → Frame Shows** lists every show, to **Play**, **Edit**, **Rename** or **Delete**. Deleted shows go to the Mac's Trash.
 
-- **Same name:** a new show can't have the name of an existing one. To replace a show, delete it first.
+**To add photos to a show,** select them, choose **⋯ → Add to Show…**, pick the show and click **Add**. They go at the end. Photos already in the show are skipped.
+
+**To change a show's photos,** click **Edit** in Frame Shows. Nothing changes until you click **Save**; **Undo Changes** goes back to the saved show.
+
+- **Reorder:** drag photos, or use **Earlier**, **Later**, **To Start** and **To End**. Hold Shift or ⌘ to select several.
+- **Remove:** select photos and click **Remove**, or press Delete. This only takes them out of the show.
+- **Refresh:** brings photos and their captions up to date after you've changed them in Tedography, and finds linked photos that have moved. It refreshes the selected photos, or all of them if none are selected.
+- **Copies or links:** switch the whole show from one to the other.
+
+If the show is playing, it changes at the next screen.
+
+- **Same name:** a new show can't have the name of an existing one. To change a show, edit it in **Frame Shows**.
 - **Monitor disconnected:** a full-screen show pauses, and continues when the monitor is back. To use a different monitor, choose it with **Play on**.
 - **Copies or links:** copies use about 2 MB per photo. Links use almost no space and send much faster, but the show plays only while the photo drive is connected. If the drive is disconnected, the show pauses, says which drive it needs, and continues when it's back.
 - **Changes while watching**, such as the time per photo, captions or layouts, are remembered for that show.
-- **Later edits:** after changing a show's photos, delete the show and send it again. Until then, a copy stays as it was. A linked photo may show the change, show the old version, or be missing, depending on the photo and the change. Missing photos are skipped, and the app's controls say how many there are.
+- **Later edits:** after changing a show's photos in Tedography, refresh them: **Frame Shows → Edit → Refresh All → Save**. Until then, a copy stays as it was. A linked photo may show the change, show the old version, or be missing, depending on the photo and the change. Missing photos are skipped, and the app's controls say how many there are.
+- **Older shows:** copies sent before January 2027 can be reordered and removed, but not refreshed or changed to links. To update one, remove it and add it again.
 - **Videos** are skipped, and the dialog says how many.
 - **Captions** (date and place) appear at the bottom left of each photo. They fade after about 8 seconds, or stay for the photo's whole time if that's 5 seconds or less. To turn them on or off during a show, press `C` or use the captions button. **Show captions** in the dialog sets how the show starts. Shows sent before January 2027 have captions only if they were sent with them.
 - **Your originals** are only read, and deleting a show never deletes them. Copies are JPEGs of the versions you see in Tedography, without GPS or other hidden details.
